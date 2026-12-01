@@ -53,7 +53,7 @@ Each case:
 |---|---|
 | `now` | RFC 3339 verifier time |
 | `verifier` | `{rpId, origins}` used for WebAuthn |
-| `initial` | `{machineId, machineKeyId, version, headHash, signers, revokedGrantIds, revokedDeviceKeys}`, where `revokedDeviceKeys` is `[{keyId, revokedAtChainSeq}]`: the chain state before the first step. `signers` is a list of `{userId, chainRootKeyId}` |
+| `initial` | `{machineId, machineKeyId, version, headHash, signers, revokedGrantIds, revokedDeviceKeys}`, where `revokedDeviceKeys` is `[{keyId, revokedAtChainSeq, revokedAtHeadHash}]` (the head is the hash of the link at `revokedAtChainSeq - 1`): the chain state before the first step. `signers` is a list of `{userId, chainRootKeyId}` |
 | `steps` | `[{name, envelope, expect}]`, run in order |
 
 `expect` is either `{"accept": true, "version": n, "headHash": "…"}` or `{"reject": "<code>"}`. A

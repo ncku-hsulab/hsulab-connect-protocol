@@ -20,6 +20,25 @@ type SignerChain struct {
 	RootKeyID string `json:"chainRootKeyId"`
 }
 
+// RevokedKey is the revocation position of one device key (PROTOCOL.md 12.1a). ChainSeq is the chain length
+// at revocation. HeadHash is the canonical chain head at that length: the hash of the link at ChainSeq-1, as
+// LinkHeadHash computes it. A proof that carries a link signed by the key must replay through this head, so
+// every such link is on the canonical chain. A fork of the key's own links does not, and is refused.
+type RevokedKey struct {
+	ChainSeq uint64 `json:"revokedAtChainSeq"`
+	HeadHash string `json:"revokedAtHeadHash"`
+}
+
+// LinkHeadHash returns the chain head hash after env, which is the HeadHash of a DeviceChain that has
+// accepted env as its last link. Connect uses it to build the head of a revocation.
+func LinkHeadHash(env Envelope) (string, error) {
+	raw, err := decodePayloadBytes(env)
+	if err != nil {
+		return "", err
+	}
+	return HashBase64URL(raw), nil
+}
+
 // ChainProof is a device-link chain from its self-signed root (links[0]) to the signing key. It is
 // verified offline by replaying DeviceChain.AcceptLink from the empty chain.
 type ChainProof struct {
@@ -39,15 +58,15 @@ func (c SignerChain) Validate() error {
 
 // VerifySigners verifies env against the pinned chains. The trusted keys are the members of
 // every proven chain whose root is pinned for the same user. revoked maps a revoked device key ID to
-// its revokedAtChainSeq (the chain length at revocation). A new signature by any revoked key is
-// rejected. Passkey links were verified with UV by AcceptLink.
-func (v Verifier) VerifySigners(env Envelope, pins []SignerChain, revoked map[string]uint64) ([]byte, error) {
+// its RevokedKey position. A new signature by any revoked key is rejected. A proof whose links by a revoked
+// key are not on the canonical chain is rejected too (replayState). Passkey links were verified with UV by AcceptLink.
+func (v Verifier) VerifySigners(env Envelope, pins []SignerChain, revoked map[string]RevokedKey) ([]byte, error) {
 	return v.verifySigners(env, pins, revoked, nil)
 }
 
 // verifySigners is VerifySigners with extra trusted keys. The machine policy chain passes its own machine
 // key here when it is pinned, so that a local reset can re-pin the signers (I4 follow-ups).
-func (v Verifier) verifySigners(env Envelope, pins []SignerChain, revoked map[string]uint64, extra []PinnedKey) ([]byte, error) {
+func (v Verifier) verifySigners(env Envelope, pins []SignerChain, revoked map[string]RevokedKey, extra []PinnedKey) ([]byte, error) {
 	if len(env.Signatures) == 0 {
 		return nil, fail(CodeNoSignature, "envelope has no signatures")
 	}
@@ -63,7 +82,7 @@ func (v Verifier) verifySigners(env Envelope, pins []SignerChain, revoked map[st
 	return v.VerifyEnvelope(env, append(trusted, extra...))
 }
 
-func (v Verifier) trustedChainKeys(env Envelope, pins []SignerChain, revoked map[string]uint64) ([]PinnedKey, error) {
+func (v Verifier) trustedChainKeys(env Envelope, pins []SignerChain, revoked map[string]RevokedKey) ([]PinnedKey, error) {
 	if len(env.Chains) > MaxChainProofs {
 		return nil, fail(CodeDocumentInvalid, "more than %d chain proofs", MaxChainProofs)
 	}
@@ -86,9 +105,8 @@ func (v Verifier) trustedChainKeys(env Envelope, pins []SignerChain, revoked map
 }
 
 // replayChain verifies links in order from the empty chain and returns the member keys (root first)
-// and the user ID. A link signed by a revoked key is valid only if its chainSeq is below the key's
-// revokedAtChainSeq: the key may have added devices before it was revoked, never after.
-func (v Verifier) replayChain(links []Envelope, revoked map[string]uint64) ([]PinnedKey, string, error) {
+// and the user ID. The rules of replayState apply.
+func (v Verifier) replayChain(links []Envelope, revoked map[string]RevokedKey) ([]PinnedKey, string, error) {
 	chain, err := v.replayState("", links, revoked)
 	if err != nil {
 		return nil, "", err
@@ -104,7 +122,15 @@ func VerifyChain(userID string, links []Envelope, v Verifier) (DeviceChain, erro
 	return v.replayState(userID, links, nil)
 }
 
-func (v Verifier) replayState(userID string, links []Envelope, revoked map[string]uint64) (DeviceChain, error) {
+// replayState replays links from the empty chain (or from userID's empty chain) with the revocations applied.
+//
+//   - A link signed by a revoked key must sit below the key's ChainSeq (signer_revoked otherwise).
+//   - Every revoked key that signed a link in the proof must have its canonical head reached by the proof:
+//     the chain head must equal the key's HeadHash when the chain length is its ChainSeq. The hash chain
+//     then fixes every earlier link, so a fork signed by the key is refused (revoked_signer_fork). A proof
+//     that stops before ChainSeq cannot show that its links by the key are canonical, so it is refused too.
+//     Connect and the daemon send the full chain of the signer, which reaches every revocation position.
+func (v Verifier) replayState(userID string, links []Envelope, revoked map[string]RevokedKey) (DeviceChain, error) {
 	if len(links) == 0 {
 		return DeviceChain{}, fail(CodeDocumentInvalid, "chain proof has no links")
 	}
@@ -115,10 +141,15 @@ func (v Verifier) replayState(userID string, links []Envelope, revoked map[strin
 		}
 	}
 	chain := NewDeviceChain(userID)
+	signedRevoked := map[string]bool{}
+	canonical := map[string]bool{}
 	for _, link := range links {
 		for _, sig := range link.Signatures {
-			if at, bad := revoked[sig.KeyID]; bad && chain.Length >= at {
-				return DeviceChain{}, fail(CodeSignerRevoked, "chain link %d signed by key %s revoked at chain length %d", chain.Length, sig.KeyID, at)
+			if at, bad := revoked[sig.KeyID]; bad {
+				if chain.Length >= at.ChainSeq {
+					return DeviceChain{}, fail(CodeSignerRevoked, "chain link %d signed by key %s revoked at chain length %d", chain.Length, sig.KeyID, at.ChainSeq)
+				}
+				signedRevoked[sig.KeyID] = true
 			}
 		}
 		_, next, err := chain.AcceptLink(link, v)
@@ -126,6 +157,16 @@ func (v Verifier) replayState(userID string, links []Envelope, revoked map[strin
 			return DeviceChain{}, err
 		}
 		chain = next
+		for id, at := range revoked {
+			if at.ChainSeq == chain.Length && chain.HeadHash == at.HeadHash {
+				canonical[id] = true
+			}
+		}
+	}
+	for id := range signedRevoked {
+		if !canonical[id] {
+			return DeviceChain{}, fail(CodeRevokedSignerFork, "a link signed by revoked key %s is not on the canonical chain", id)
+		}
 	}
 	if chain.HasPendingRoot() {
 		return DeviceChain{}, fail(CodePasskeyRootUnlinked, "passkey root is not followed by a link it signed")
@@ -190,9 +231,9 @@ func validateSignerChains(signers []SignerChain) error {
 }
 
 // cloneRevoked copies a revoked-key map (nil becomes empty).
-func cloneRevoked(m map[string]uint64) map[string]uint64 {
+func cloneRevoked(m map[string]RevokedKey) map[string]RevokedKey {
 	if m == nil {
-		return map[string]uint64{}
+		return map[string]RevokedKey{}
 	}
 	return maps.Clone(m)
 }

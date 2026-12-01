@@ -20,6 +20,7 @@ func TestEnrollmentApprovalVectors(t *testing.T) {
 			Revoked  []struct {
 				KeyID             string `json:"keyId"`
 				RevokedAtChainSeq uint64 `json:"revokedAtChainSeq"`
+				RevokedAtHeadHash string `json:"revokedAtHeadHash"`
 			} `json:"revokedDeviceKeys"`
 			Envelope policy.Envelope `json:"envelope"`
 			Expect   struct {
@@ -33,9 +34,9 @@ func TestEnrollmentApprovalVectors(t *testing.T) {
 	for _, c := range file.Cases {
 		t.Run(c.Name, func(t *testing.T) {
 			v := policy.Verifier{RPID: c.Verifier.RPID, Origins: c.Verifier.Origins}
-			revoked := map[string]uint64{}
+			revoked := map[string]policy.RevokedKey{}
 			for _, r := range c.Revoked {
-				revoked[r.KeyID] = r.RevokedAtChainSeq
+				revoked[r.KeyID] = policy.RevokedKey{ChainSeq: r.RevokedAtChainSeq, HeadHash: r.RevokedAtHeadHash}
 			}
 			now := parseNow(t, c.Now)
 			ap, err := v.AcceptApproval(c.Envelope, c.Pins, revoked, now)

@@ -200,7 +200,7 @@ func sameSignerSet(a, b []SignerChain) bool {
 // whose root is pinned. The MACHINE link must sit at that chain's next position, and the genesis must be version 1
 // for that machine with exactly the pinned signers. A zero now skips the time checks (used when a stored bundle
 // is re-verified).
-func (v Verifier) AcceptApproval(env Envelope, pins []SignerChain, revoked map[string]uint64, now time.Time) (VerifiedApproval, error) {
+func (v Verifier) AcceptApproval(env Envelope, pins []SignerChain, revoked map[string]RevokedKey, now time.Time) (VerifiedApproval, error) {
 	if err := validateSignerChains(pins); err != nil {
 		return VerifiedApproval{}, err
 	}
@@ -239,8 +239,8 @@ func (v Verifier) AcceptApproval(env Envelope, pins []SignerChain, revoked map[s
 		return VerifiedApproval{}, fail(CodeSignerNotInPreviousSet, "signing key %s is not in a pinned chain", signerID)
 	}
 	// A revoked key may not sign at or after its revocation position: the MACHINE link is the signature's position.
-	if at, bad := revoked[signerID]; bad && a.MachineLink.ChainSeq >= at {
-		return VerifiedApproval{}, fail(CodeSignerRevoked, "signing key %s was revoked at chain length %d", signerID, at)
+	if at, bad := revoked[signerID]; bad && a.MachineLink.ChainSeq >= at.ChainSeq {
+		return VerifiedApproval{}, fail(CodeSignerRevoked, "signing key %s was revoked at chain length %d", signerID, at.ChainSeq)
 	}
 	signer, _ := findKey(chain.Keys, signerID)
 	if err := v.VerifyPayload(payload, env.Signatures, []PinnedKey{signer}); err != nil {
@@ -303,7 +303,7 @@ func (s MachineState) AcceptApproval(env Envelope, v Verifier, now time.Time) (M
 
 // VerifyGenesisBundle verifies a stored or forwarded bundle against the signer set it embeds (a target machine's
 // genesis, PROTOCOL.md S6). Callers that also know the pinned signers should use AcceptApproval.
-func (v Verifier) VerifyGenesisBundle(env Envelope, revoked map[string]uint64) (VerifiedApproval, error) {
+func (v Verifier) VerifyGenesisBundle(env Envelope, revoked map[string]RevokedKey) (VerifiedApproval, error) {
 	payload, err := decodePayloadBytes(env)
 	if err != nil {
 		return VerifiedApproval{}, err

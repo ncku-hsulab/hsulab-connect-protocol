@@ -361,7 +361,7 @@
               {
                 "type": "webauthn",
                 "keyId": "sha256:87565478ae88165ba1cd4bcf060080720e7dab3e8290b24ac55bfd306a19a1ba",
-                "signature": "MEYCIQCIKqs0ei3797af1BL1X23v6n3TRseDTVhcGmjwHGgY4AIhAIveepjDOQ60TL-3Ns5F0LVVGwhlwXJnB_30bFg4SSK8",
+                "signature": "MEUCIG9pkjsb0iYM4LhyFyN7AIl-p7SupjkBty1OTHFStXp6AiEA-lV8ZkbITxH_GHJpdjpix6ZkFypirDTZ6MSKsaYtPPk",
                 "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
                 "clientDataJSON": "eyJjaGFsbGVuZ2UiOiI5eVBubzQ3bnZDLUktTWhVdmVaeWpKSl9qbU9VU0FGMWVic2ZhLXB2TExjIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
               }
@@ -1086,7 +1086,8 @@
         "revokedDeviceKeys": [
           {
             "keyId": "sha256:0f9ac27daf8a99304f6538489a03546443dd2f0cb433006715df687de049f888",
-            "revokedAtChainSeq": 2
+            "revokedAtChainSeq": 2,
+            "revokedAtHeadHash": "SwvpYA0JEbwmqFuf4UNl_o2oygDmDF8-IlapqSRAegg"
           }
         ]
       },
@@ -1160,7 +1161,8 @@
         "revokedDeviceKeys": [
           {
             "keyId": "sha256:e04144c8e57b8c308b6b1d535910181a25ad467616defd96c8e2c52b7767ec54",
-            "revokedAtChainSeq": 1
+            "revokedAtChainSeq": 1,
+            "revokedAtHeadHash": "OpLigxVJwKDVIzKrhLBI3vC6aQgdtxArKuJisCC3fnI"
           }
         ]
       },
@@ -1205,6 +1207,91 @@
           },
           "expect": {
             "reject": "signer_revoked"
+          }
+        }
+      ]
+    },
+    {
+      "name": "revoked key signs a link on a fork of the chain",
+      "now": "2026-11-29T12:00:00Z",
+      "verifier": {
+        "rpId": "portal.hsulab.net",
+        "origins": [
+          "https://portal.hsulab.net"
+        ]
+      },
+      "initial": {
+        "machineId": "7d1f4c52-3a8e-4b6d-9c21-5e0a8f2b9d10",
+        "machineKeyId": "sha256:220a99b63e5e71600768b5dc601fb35892a1bdb7e7a9e8e7cf7cf1ab8d709b92",
+        "ownerUserId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+        "version": 0,
+        "headHash": "",
+        "signers": [
+          {
+            "userId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+            "chainRootKeyId": "sha256:e04144c8e57b8c308b6b1d535910181a25ad467616defd96c8e2c52b7767ec54"
+          }
+        ],
+        "revokedGrantIds": [],
+        "revokedDeviceKeys": [
+          {
+            "keyId": "sha256:0f9ac27daf8a99304f6538489a03546443dd2f0cb433006715df687de049f888",
+            "revokedAtChainSeq": 3,
+            "revokedAtHeadHash": "v0AfZVk1S9QJ-n1bLH2GX4uDMFpKoy8HNo2rxq-atlk"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "revoked key signs a link on a fork of the chain",
+          "envelope": {
+            "payload": "eyJhZG1pbnNBbGxvd2VkIjp7InNzaEFjY291bnRzIjpbXSwidHVubmVsIjpmYWxzZX0sImdyYW50cyI6W3siZXhwaXJlc0F0IjoiMjAyNi0xMi0zMVQwMDowMDowMFoiLCJncmFudGVlIjp7ImNoYWluUm9vdEtleUlkIjoic2hhMjU2OmUwNDE0NGM4ZTU3YjhjMzA4YjZiMWQ1MzU5MTAxODFhMjVhZDQ2NzYxNmRlZmQ5NmM4ZTJjNTJiNzc2N2VjNTQiLCJpZCI6IjVhOWUyYjQxLTBjN2QtNGYzZS04YjY1LTFkMmMzZTRmNWE2MCIsInR5cGUiOiJ1c2VyIn0sImlkIjoiMTExMTExMTEtMjIyMi00MzMzLTg0NDQtNTU1NTU1NTU1NTAxIiwicGVybWlzc2lvbnMiOlsiVklFVyIsIkZPUldBUkQiXSwic3NoQWNjb3VudHMiOltdfV0sImlzc3VlZEF0IjoiMjAyNi0xMS0yOVQxMDowMDowMFoiLCJraW5kIjoiTEFCIiwibWFjaGluZUlkIjoiN2QxZjRjNTItM2E4ZS00YjZkLTljMjEtNWUwYThmMmI5ZDEwIiwibWFjaGluZUtleUlkIjoic2hhMjU2OjIyMGE5OWI2M2U1ZTcxNjAwNzY4YjVkYzYwMWZiMzU4OTJhMWJkYjdlN2E5ZThlN2NmN2NmMWFiOGQ3MDliOTIiLCJub2lzZUtleUlkIjoic2hhMjU2OjkxZTMzNTllOTVjYWZiYWNkNzI4ZTg4MzMxN2I1YjI2NmUzODYzYTU0ZmQ0Y2VlNTA0YWM0ZTQyZDQxY2FmYjUiLCJvd25lckFueVBvcnQiOmZhbHNlLCJvd25lclVzZXJJZCI6IjVhOWUyYjQxLTBjN2QtNGYzZS04YjY1LTFkMmMzZTRmNWE2MCIsInByZXZIYXNoIjoiIiwic2VydmljZXMiOlt7Im5hbWUiOiJqdXB5dGVyIiwicG9ydCI6ODg4OCwicHJvdG9jb2wiOiJIVFRQIiwicHVibGljUm91dGUiOmZhbHNlfV0sInNpZ25lcnMiOlt7ImNoYWluUm9vdEtleUlkIjoic2hhMjU2OmUwNDE0NGM4ZTU3YjhjMzA4YjZiMWQ1MzU5MTAxODFhMjVhZDQ2NzYxNmRlZmQ5NmM4ZTJjNTJiNzc2N2VjNTQiLCJ1c2VySWQiOiI1YTllMmI0MS0wYzdkLTRmM2UtOGI2NS0xZDJjM2U0ZjVhNjAifV0sInNzaCI6eyJhY2NvdW50TWFwIjpbXSwiZW5hYmxlZCI6dHJ1ZSwicG9ydGFsQ2VydCI6ZmFsc2UsInNoYXJlZFNlcnZlciI6eyJlbmFibGVkIjpmYWxzZSwiZ3JvdXBzIjpbXX19LCJ0eXBlIjoiaHN1bGFiLm1hY2hpbmUtcG9saWN5LzEiLCJ2ZXJzaW9uIjoxfQ",
+            "signatures": [
+              {
+                "type": "ed25519",
+                "keyId": "sha256:e04144c8e57b8c308b6b1d535910181a25ad467616defd96c8e2c52b7767ec54",
+                "signature": "-3VRp-ra9kduan1sS4BFHD_BPAtooFAR3CFkDtK6xIMlCzNntyW21sECoh4Qh84avuZbGxnU4hoQRMWI-9u6Bw"
+              }
+            ],
+            "chains": [
+              {
+                "links": [
+                  {
+                    "payload": "eyJjaGFpblNlcSI6MCwibGFiZWwiOiJBIHJvb3QiLCJuZXdLZXkiOnsia2V5SWQiOiJzaGEyNTY6ZTA0MTQ0YzhlNTdiOGMzMDhiNmIxZDUzNTkxMDE4MWEyNWFkNDY3NjE2ZGVmZDk2YzhlMmM1MmI3NzY3ZWM1NCIsImxhYmVsIjoiQSByb290IiwicHVibGljS2V5IjoidjM2Z3BtMVZEczBubzBmd3FsTHViazFFN2p0d2JDY0x5WGI3V0FoUG8tVSIsInR5cGUiOiJlZDI1NTE5In0sIm5vaXNlS2V5IjoiVEtLbFBlQ21GSVBBNkV3WDlSdnNIMWl5S3dMVTlKTHlqMWJkMEFOR0J4QSIsInByZXZIYXNoIjoiIiwidHlwZSI6ImhzdWxhYi5kZXZpY2UtbGluay8xIiwidXNlcklkIjoiNWE5ZTJiNDEtMGM3ZC00ZjNlLThiNjUtMWQyYzNlNGY1YTYwIn0",
+                    "signatures": [
+                      {
+                        "type": "ed25519",
+                        "keyId": "sha256:e04144c8e57b8c308b6b1d535910181a25ad467616defd96c8e2c52b7767ec54",
+                        "signature": "O9kgea2I_A9rnLOow5DlK9TKSy7tqDIBk-9ZlR2N9xdMroGXnWZWOp4ND0AM1qUTz_gNBdPUpr31M-V6o3E7DA"
+                      }
+                    ]
+                  },
+                  {
+                    "payload": "eyJjaGFpblNlcSI6MSwibGFiZWwiOiJBMiIsIm5ld0tleSI6eyJrZXlJZCI6InNoYTI1NjowZjlhYzI3ZGFmOGE5OTMwNGY2NTM4NDg5YTAzNTQ2NDQzZGQyZjBjYjQzMzAwNjcxNWRmNjg3ZGUwNDlmODg4IiwibGFiZWwiOiJBMiIsInB1YmxpY0tleSI6IlNQRlh5NlM4TGtFWGVZTnUxV2F2RDM5U2txZUV0MUlBSktMcXRBVUxleWciLCJ0eXBlIjoiZWQyNTUxOSJ9LCJub2lzZUtleSI6InZURktwQ1VaYnItdS1Ydm5QS0N2RTlLOUtiYlQ5Wm1VUWNUZWlWVXV6MjgiLCJwcmV2SGFzaCI6Ik9wTGlneFZKd0tEVkl6S3JoTEJJM3ZDNmFRZ2R0eEFyS3VKaXNDQzNmbkkiLCJ0eXBlIjoiaHN1bGFiLmRldmljZS1saW5rLzEiLCJ1c2VySWQiOiI1YTllMmI0MS0wYzdkLTRmM2UtOGI2NS0xZDJjM2U0ZjVhNjAifQ",
+                    "signatures": [
+                      {
+                        "type": "ed25519",
+                        "keyId": "sha256:e04144c8e57b8c308b6b1d535910181a25ad467616defd96c8e2c52b7767ec54",
+                        "signature": "Gr7D0hetlupMuzf9MfoxPnxs3EcL8_HXSxiz60SRE2eG5Q74mu_rV4P3jE8EczfOAOpyqsPjxRlL6WipWPTwDw"
+                      }
+                    ]
+                  },
+                  {
+                    "payload": "eyJjaGFpblNlcSI6MiwibGFiZWwiOiJmb3JrIGRldmljZSIsIm5ld0tleSI6eyJrZXlJZCI6InNoYTI1Njo2Yjk1MDcyODZmMTFjN2IxYjcxNDYxZDJjYTFlMDMwNjU0YTAxNjg4ZWNlYzA2MzAyOGVhYTFjZWJlMDFjMTdiIiwibGFiZWwiOiJmb3JrIGRldmljZSIsInB1YmxpY0tleSI6ImVHVkJHanNUMzY5cjBJNlAtZXFmUHg2NjYwdlhrTUNDR3FGSjVtcTRKWmsiLCJ0eXBlIjoiZWQyNTUxOSJ9LCJub2lzZUtleSI6ImVRUml4eWVXUlVpOWRlODY1ZGIzRHRNcVVLbm9rUEtaU3Jndmd1UUVRekkiLCJwcmV2SGFzaCI6IlN3dnBZQTBKRWJ3bXFGdWY0VU5sX28yb3lnRG1ERjgtSWxhcHFTUkFlZ2ciLCJ0eXBlIjoiaHN1bGFiLmRldmljZS1saW5rLzEiLCJ1c2VySWQiOiI1YTllMmI0MS0wYzdkLTRmM2UtOGI2NS0xZDJjM2U0ZjVhNjAifQ",
+                    "signatures": [
+                      {
+                        "type": "ed25519",
+                        "keyId": "sha256:0f9ac27daf8a99304f6538489a03546443dd2f0cb433006715df687de049f888",
+                        "signature": "l7FCgj_7s9JYVGB_9yMptMO1yKRWSgfB_wCo0_t4DscQXILxXbCaqqNxWWHqPKBglTu2KRbxq5vSeSYdB16NDA"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "expect": {
+            "reject": "revoked_signer_fork"
           }
         }
       ]
@@ -1380,7 +1467,7 @@
               {
                 "type": "webauthn",
                 "keyId": "sha256:87565478ae88165ba1cd4bcf060080720e7dab3e8290b24ac55bfd306a19a1ba",
-                "signature": "MEYCIQDbheqpUlJt6wWGb-RUmTjrqM0mB0nLGvnUBl5IQfp07wIhAOKLoAPuPKv0pDFJdWEmyq1sw-2XDsmqmJwvJe2ovAM_",
+                "signature": "MEQCIEwZCj1h8GjaRsraY02yucdjkho_TQI8oXRVmfAmCPBVAiBRoHrPToHyrX6mw-EHvo5Ux4JixtX1LgPYucKVYe2kSg",
                 "authenticatorData": "nBgN4M1pnueIl8R8_bPn7h11kG4xt3RqR0fepTaQmDcFAAAAAQ",
                 "clientDataJSON": "eyJjaGFsbGVuZ2UiOiI5eVBubzQ3bnZDLUktTWhVdmVaeWpKSl9qbU9VU0FGMWVic2ZhLXB2TExjIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
               }
@@ -1451,7 +1538,7 @@
               {
                 "type": "webauthn",
                 "keyId": "sha256:87565478ae88165ba1cd4bcf060080720e7dab3e8290b24ac55bfd306a19a1ba",
-                "signature": "MEQCIFiLVyRLetSc2ud1stp4j0Q2hR8ayDKuE3F2Gsyv9XGcAiAYAEjjz6zgK36dQtNepKdAlkeq0tx7sPMhMy_bpXkWpg",
+                "signature": "MEQCIBQVzIjgf1yII1KIkA4ambcHXQq07iKOB0-nfw0x3ypNAiBjyXvjZt07UJWd23doq4f_9xwRafkLH50XszAOyiSD_A",
                 "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgBAAAAAQ",
                 "clientDataJSON": "eyJjaGFsbGVuZ2UiOiI5eVBubzQ3bnZDLUktTWhVdmVaeWpKSl9qbU9VU0FGMWVic2ZhLXB2TExjIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
               }
@@ -1522,7 +1609,7 @@
               {
                 "type": "webauthn",
                 "keyId": "sha256:87565478ae88165ba1cd4bcf060080720e7dab3e8290b24ac55bfd306a19a1ba",
-                "signature": "MEQCID78Dd_eASdKxvDnUq5epWnHUk5teS7xdwUmjer0lXVDAiB6p7DhjoXl0oZJYjCMa7P04fGUkxOJZUi33d5vz7Pv6Q",
+                "signature": "MEQCIC5OuqHgI9PFK72VGHHFmBQ2h-MgunhXW5JqqoMTl-0NAiBPlt01E_c8LMQuT_3TejlVN9vyvQ8j0m8yx2qPqoQ-8Q",
                 "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
                 "clientDataJSON": "eyJjaGFsbGVuZ2UiOiI5eVBubzQ3bnZDLUktTWhVdmVaeWpKSl9qbU9VU0FGMWVic2ZhLXB2TExjIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2V2aWwuZXhhbXBsZSIsInR5cGUiOiJ3ZWJhdXRobi5nZXQifQ"
               }
@@ -1585,7 +1672,8 @@
         "revokedDeviceKeys": [
           {
             "keyId": "sha256:e04144c8e57b8c308b6b1d535910181a25ad467616defd96c8e2c52b7767ec54",
-            "revokedAtChainSeq": 2
+            "revokedAtChainSeq": 2,
+            "revokedAtHeadHash": "SwvpYA0JEbwmqFuf4UNl_o2oygDmDF8-IlapqSRAegg"
           }
         ]
       },

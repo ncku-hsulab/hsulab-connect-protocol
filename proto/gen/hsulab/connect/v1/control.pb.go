@@ -2280,6 +2280,9 @@ type Revocation struct {
 	SubjectId string `protobuf:"bytes,4,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
 	// device_key only: links signed by the key at chain_seq >= this value are invalid (S0b follow-ups).
 	RevokedAtChainSeq uint64 `protobuf:"varint,5,opt,name=revoked_at_chain_seq,json=revokedAtChainSeq,proto3" json:"revoked_at_chain_seq,omitempty"`
+	// device_key only: the canonical chain head hash at revoked_at_chain_seq (PROTOCOL.md 12.1a). A link by the key
+	// is valid only on a chain that replays through this head.
+	RevokedAtHeadHash string `protobuf:"bytes,6,opt,name=revoked_at_head_hash,json=revokedAtHeadHash,proto3" json:"revoked_at_head_hash,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -2347,6 +2350,13 @@ func (x *Revocation) GetRevokedAtChainSeq() uint64 {
 		return x.RevokedAtChainSeq
 	}
 	return 0
+}
+
+func (x *Revocation) GetRevokedAtHeadHash() string {
+	if x != nil {
+		return x.RevokedAtHeadHash
+	}
+	return ""
 }
 
 type Command struct {
@@ -3820,7 +3830,7 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"\benvelope\x18\x01 \x01(\fR\benvelope\"T\n" +
 	"\vRevocations\x12\x10\n" +
 	"\x03seq\x18\x01 \x01(\x04R\x03seq\x123\n" +
-	"\x05items\x18\x02 \x03(\v2\x1d.hsulab.connect.v1.RevocationR\x05items\"\x9d\x01\n" +
+	"\x05items\x18\x02 \x03(\v2\x1d.hsulab.connect.v1.RevocationR\x05items\"\xce\x01\n" +
 	"\n" +
 	"Revocation\x12\x10\n" +
 	"\x03seq\x18\x01 \x01(\x04R\x03seq\x12\x12\n" +
@@ -3828,7 +3838,8 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"\bgrant_id\x18\x03 \x01(\tR\agrantId\x12\x1d\n" +
 	"\n" +
 	"subject_id\x18\x04 \x01(\tR\tsubjectId\x12/\n" +
-	"\x14revoked_at_chain_seq\x18\x05 \x01(\x04R\x11revokedAtChainSeq\"g\n" +
+	"\x14revoked_at_chain_seq\x18\x05 \x01(\x04R\x11revokedAtChainSeq\x12/\n" +
+	"\x14revoked_at_head_hash\x18\x06 \x01(\tR\x11revokedAtHeadHash\"g\n" +
 	"\aCommand\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x122\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x1e.hsulab.connect.v1.CommandKindR\x04kind\x12\x18\n" +

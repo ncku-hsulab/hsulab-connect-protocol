@@ -118,8 +118,8 @@ type MachineState struct {
 	HeadHash    string
 	Signers     []SignerChain
 	Revoked     map[string]struct{}
-	// RevokedKeys maps revoked device key IDs to their revokedAtChainSeq.
-	RevokedKeys map[string]uint64
+	// RevokedKeys maps revoked device key IDs to their revocation position (chain length and canonical head).
+	RevokedKeys map[string]RevokedKey
 	// MachineKey is the machine's own Ed25519 key, pinned when the state is loaded (WithMachineKey). Only a
 	// pinned machine key is trusted to sign a policy: that is the local reset-lock path (I4 follow-ups),
 	// where a version signed by the machine key re-pins the signer chains after a chain reset. The zero
@@ -156,7 +156,7 @@ func NewMachineState(machineID, machineKeyID string, genesisSigners []SignerChai
 		MachineKeyID: machineKeyID,
 		Signers:      slices.Clone(genesisSigners),
 		Revoked:      map[string]struct{}{},
-		RevokedKeys:  map[string]uint64{},
+		RevokedKeys:  map[string]RevokedKey{},
 	}
 }
 
@@ -172,13 +172,13 @@ func (s MachineState) WithRevocation(grantID string) MachineState {
 	return next
 }
 
-// WithDeviceKeyRevocation records a device key revoked on the feed, with its revokedAtChainSeq. The
-// key can no longer sign, and it can no longer sign chain links from that position on. Earlier
-// versions are not changed.
-func (s MachineState) WithDeviceKeyRevocation(keyID string, revokedAtChainSeq uint64) MachineState {
+// WithDeviceKeyRevocation records a device key revoked on the feed, with its revocation position. The
+// key can no longer sign, and it can no longer sign chain links from that position on, nor on a fork of
+// the chain (PROTOCOL.md 12.1a). Earlier versions are not changed.
+func (s MachineState) WithDeviceKeyRevocation(keyID string, revoked RevokedKey) MachineState {
 	next := s
 	next.RevokedKeys = cloneRevoked(s.RevokedKeys)
-	next.RevokedKeys[keyID] = revokedAtChainSeq
+	next.RevokedKeys[keyID] = revoked
 	return next
 }
 

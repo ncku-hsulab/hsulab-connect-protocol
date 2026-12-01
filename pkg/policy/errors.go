@@ -50,6 +50,7 @@ const (
 	CodeWebAuthnSignatureInvalid    = "webauthn_signature_invalid"
 	CodeKeyInvalid                  = "key_invalid"
 	CodeSignerRevoked               = "signer_revoked"
+	CodeRevokedSignerFork           = "revoked_signer_fork"
 	CodeMachineKeyMismatch          = "machine_key_mismatch"
 	CodeJoinTokenInvalid            = "join_token_invalid"
 	CodeOwnerMismatch               = "owner_mismatch"

@@ -24,6 +24,7 @@ type vectorExpect struct {
 type revokedKeyVector struct {
 	KeyID             string `json:"keyId"`
 	RevokedAtChainSeq uint64 `json:"revokedAtChainSeq"`
+	RevokedAtHeadHash string `json:"revokedAtHeadHash"`
 }
 
 type vectorVerifier struct {
@@ -118,7 +119,7 @@ func TestPolicyChainVectors(t *testing.T) {
 				state = state.WithRevocation(id)
 			}
 			for _, rk := range c.Initial.RevokedDeviceKeys {
-				state = state.WithDeviceKeyRevocation(rk.KeyID, rk.RevokedAtChainSeq)
+				state = state.WithDeviceKeyRevocation(rk.KeyID, policy.RevokedKey{ChainSeq: rk.RevokedAtChainSeq, HeadHash: rk.RevokedAtHeadHash})
 			}
 			v := policy.Verifier{RPID: c.Verifier.RPID, Origins: c.Verifier.Origins}
 			now := parseNow(t, c.Now)

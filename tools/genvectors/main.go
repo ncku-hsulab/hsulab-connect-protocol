@@ -269,6 +269,14 @@ type stateJSON struct {
 type revokedKeyJSON struct {
 	KeyID             string `json:"keyId"`
 	RevokedAtChainSeq uint64 `json:"revokedAtChainSeq"`
+	RevokedAtHeadHash string `json:"revokedAtHeadHash"`
+}
+
+// revokedAtLen revokes keyID at chain length n of a chain whose links are links: the head is the hash of link n-1.
+func revokedAtLen(keyID string, links []policy.Envelope, n int) revokedKeyJSON {
+	h, err := policy.LinkHeadHash(links[n-1])
+	must(err)
+	return revokedKeyJSON{KeyID: keyID, RevokedAtChainSeq: uint64(n), RevokedAtHeadHash: h} //nolint:gosec // test-vector chain lengths are small
 }
 
 type expectJSON struct {
@@ -584,19 +592,37 @@ func negativePolicyCases(userA *userChain, a2 keyPair, userB *userChain, es keyP
 	expiredCase := single("expired grant", genesis, signedBy(expP, a2, chainA), "grant_expired")
 
 	// Signer revoked: the signing device was revoked on the feed.
-	revSigner := single("signer key revoked", oneAt(0, "", signersA, nil, []revokedKeyJSON{{a2.pin.ID, 2}}),
+	revSigner := single("signer key revoked", oneAt(0, "", signersA, nil, []revokedKeyJSON{revokedAtLen(a2.pin.ID, userA.links, 2)}),
 		signedBy(p, a2, chainA), "signer_revoked")
 
 	// Chain link signed by a revoked key after its revocation: the root was revoked at chain length 1,
 	// so the link at index 1 (which adds device A2) was made after the revocation.
-	revLink := single("chain link signed by revoked key after revocation", oneAt(0, "", signersA, nil, []revokedKeyJSON{{userA.root.pin.ID, 1}}),
+	revLink := single("chain link signed by revoked key after revocation", oneAt(0, "", signersA, nil, []revokedKeyJSON{revokedAtLen(userA.root.pin.ID, userA.links, 1)}),
 		signedBy(p, a2, chainA), "signer_revoked")
+
+	// Fork: A2 was revoked at chain length 3, and the canonical link 2 is by the root (adding forkX). A2 then signs
+	// its own link at chainSeq 2 on a fork of the chain. The fork is below the revocation position, so only the
+	// canonical head at that position (revokedAtHeadHash) tells it apart. The proof must be refused.
+	forkCanon := newUserChain(userA.userID, userA.root, "A root")
+	forkCanon.add(userA.root, a2, "A2")
+	forkX := ed25519Key("fork canonical X")
+	forkCanon.add(userA.root, forkX, "fork canonical X")
+	forkDev := ed25519Key("fork device on a fork")
+	forkPrev, err := policy.LinkHeadHash(forkCanon.links[1])
+	must(err)
+	forkPayload := devicePayload(userA.userID, 2, forkPrev, forkDev.pin.Ref("fork device"), noiseKeyB64("fork device"), "fork device")
+	forkLinks := append(append([]policy.Envelope{}, forkCanon.links[:2]...), policy.NewEnvelope(forkPayload, a2.sign(forkPayload)))
+	forkHead, err := policy.LinkHeadHash(forkCanon.links[2])
+	must(err)
+	forkRevoked := []revokedKeyJSON{{KeyID: a2.pin.ID, RevokedAtChainSeq: 3, RevokedAtHeadHash: forkHead}}
+	forkCase := single("revoked key signs a link on a fork of the chain", oneAt(0, "", signersA, nil, forkRevoked),
+		signedBy(p, userA.root, proof(forkLinks...)), "revoked_signer_fork")
 
 	// Revocation after the link: the root was revoked at chain length 2, so its link at index 1
 	// stays valid and A2 may still sign.
 	revAfter := policyCase{
 		Name: "device linked before its root was revoked stays valid", Now: nowString(), Verifier: verifier(),
-		Initial: oneAt(0, "", signersA, nil, []revokedKeyJSON{{userA.root.pin.ID, 2}}),
+		Initial: oneAt(0, "", signersA, nil, []revokedKeyJSON{revokedAtLen(userA.root.pin.ID, userA.links, 2)}),
 		Steps:   []stepJSON{{Name: "v1 by A2", Envelope: validV1, Expect: expectJSON{Accept: true, Version: 1, HeadHash: policy.HashBase64URL(p)}}},
 	}
 
@@ -625,7 +651,7 @@ func negativePolicyCases(userA *userChain, a2 keyPair, userB *userChain, es keyP
 
 	return []policyCase{
 		rollback, gap, wrongPrev, strangerCase, unpinnedCase, tampered, nonCanon, resurrect, expiredCase,
-		revSigner, revLink, noMachineKey, wrongKey,
+		revSigner, revLink, forkCase, noMachineKey, wrongKey,
 		badRP, noUV, badOrigin, revAfter,
 		// Control: the valid v1 is accepted, so the negative cases above fail for their stated reason only.
 		{

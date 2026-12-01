@@ -81,7 +81,7 @@
           {
             "type": "webauthn",
             "keyId": "sha256:ca04bc811834cd9274c62e59feb0567de5ad749c1778e8d8c7773b747018d7d3",
-            "signature": "MEQCIA755xXiFWbc5WG01o-9cZ-wGRrN_otgCh9TgFRePuP1AiA8nf4i2iKKB0tF66aCZx3tcRk1W2vTzf15s1ijR98YhQ",
+            "signature": "MEUCIQDcc0pXgQ88Q2u704oI6_gBxJjd2SHB9LhUd7RF1UY-ogIgWHuVsi7qhWRST0pEzfcYEuXzRi7qvvBqKBRvolFaHXs",
             "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
             "clientDataJSON": "eyJjaGFsbGVuZ2UiOiIzOWtGenJ4UUlvZDB5dWdSei1uWEY0dFZYbm5NWnU0ZERlOUNPZklQdEIwIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
           }
@@ -146,7 +146,8 @@
       "revokedDeviceKeys": [
         {
           "keyId": "sha256:786b1a9c3f616f8dd729ddd95e1ea7fac6b421cdb264df2ccdde3e4c509bbc1d",
-          "revokedAtChainSeq": 5
+          "revokedAtChainSeq": 5,
+          "revokedAtHeadHash": ""
         }
       ],
       "envelope": {
@@ -329,7 +330,7 @@
           {
             "type": "webauthn",
             "keyId": "sha256:ca04bc811834cd9274c62e59feb0567de5ad749c1778e8d8c7773b747018d7d3",
-            "signature": "MEQCIEvBH0qkZCwT42IUsQ0ivU1_gl-K0EmZ5sYSQTjsvQKMAiBwMMmjXpAuAlM9pbNxzsLAh47zH-4Z3qW771qLx3t50A",
+            "signature": "MEUCIAfzbiWrRs8nAtSye8w_c2rBwocsgHHpxB7324P3Wyy3AiEAysmVGjxBB3KbLJawZgTIOEMXCi_9Set7HiWSNCJ2SWY",
             "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
             "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJPbjBVZkNkX3pzbHpjdk9tQVZKQmZJTkg4WUYzVWdIaGxrb2RObkF1bl9NIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
           }
@@ -943,7 +944,8 @@
       "revokedDeviceKeys": [
         {
           "keyId": "sha256:786b1a9c3f616f8dd729ddd95e1ea7fac6b421cdb264df2ccdde3e4c509bbc1d",
-          "revokedAtChainSeq": 2
+          "revokedAtChainSeq": 2,
+          "revokedAtHeadHash": "cTLFzss40l40WeZUMobaB_vo8PHbvWMJxuI0w4qIRTU"
         }
       ],
       "envelope": {
