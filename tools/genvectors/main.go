@@ -1297,4 +1297,6 @@ func main() {
 	write(dir, "passkey-root.json", passkeyRootVectors())
 
 	write(dir, "enrollment-approval.json", approvalVectors())
+
+	write(dir, "session-key.json", sessionKeyVectors())
 }

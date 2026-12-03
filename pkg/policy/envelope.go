@@ -10,6 +10,7 @@ import (
 	"errors"
 	"io"
 	"slices"
+	"time"
 
 	"github.com/ncku-hsulab/hsulab-connect-protocol/pkg/jcs"
 )
@@ -49,6 +50,8 @@ type Verifier struct {
 	RPID string
 	// Origins are the allowed origins of the assertion's clientDataJSON.
 	Origins []string
+	// Now is the clock for session-key delegations (expiry, PROTOCOL.md 12.3); nil is the system clock.
+	Now func() time.Time
 }
 
 // PinnedKey is a signer or device key the verifier trusts. ID is "sha256:" followed by the
@@ -57,6 +60,9 @@ type PinnedKey struct {
 	ID     string
 	Type   string
 	Public []byte
+	// Session is set for a session key trusted through a delegation (PROTOCOL.md 12.3): it signs only within
+	// the delegation's rules and is never a chain member.
+	Session *SessionGrant
 }
 
 // SignerRef is how a key appears inside a signed document (signers, device links).
@@ -247,6 +253,8 @@ func (v Verifier) verifySignature(key PinnedKey, sig Signature, payload []byte) 
 		return nil
 	case key.Type == KeyTypeWebAuthn && sig.Type == KeyTypeWebAuthn:
 		return v.verifyWebAuthn(key, sig, payload)
+	case key.Type == KeyTypeP256 && sig.Type == KeyTypeP256:
+		return verifyP256(key, sig, payload)
 	default:
 		return fail(CodeSignatureTypeMismatch, "signature type %q does not match key type %q", sig.Type, key.Type)
 	}

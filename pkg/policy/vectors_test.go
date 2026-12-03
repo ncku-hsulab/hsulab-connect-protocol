@@ -374,3 +374,65 @@ func TestPasskeyRootVectors(t *testing.T) {
 		})
 	}
 }
+
+// TestSessionKeyVectors: login-bound browser signing (PROTOCOL.md 12.3). Each case accepts version 2 after the
+// given version 1, at the vector's clock.
+func TestSessionKeyVectors(t *testing.T) {
+	var file struct {
+		Cases []struct {
+			Name     string         `json:"name"`
+			Now      string         `json:"now"`
+			Verifier vectorVerifier `json:"verifier"`
+			Initial  struct {
+				MachineID         string               `json:"machineId"`
+				MachineKeyID      string               `json:"machineKeyId"`
+				OwnerUserID       string               `json:"ownerUserId"`
+				Version           uint64               `json:"version"`
+				HeadHash          string               `json:"headHash"`
+				Signers           []policy.SignerChain `json:"signers"`
+				RevokedDeviceKeys []revokedKeyVector   `json:"revokedDeviceKeys"`
+			} `json:"initial"`
+			Previous string          `json:"previous"`
+			Envelope policy.Envelope `json:"envelope"`
+			Expect   vectorExpect    `json:"expect"`
+		} `json:"cases"`
+	}
+	loadVectors(t, "session-key.json", &file)
+	if len(file.Cases) == 0 {
+		t.Fatal("no cases")
+	}
+	for _, c := range file.Cases {
+		t.Run(c.Name, func(t *testing.T) {
+			state := policy.NewMachineState(c.Initial.MachineID, c.Initial.MachineKeyID, c.Initial.Signers)
+			state.Version = c.Initial.Version
+			state.HeadHash = c.Initial.HeadHash
+			state.OwnerUserID = c.Initial.OwnerUserID
+			for _, rk := range c.Initial.RevokedDeviceKeys {
+				state = state.WithDeviceKeyRevocation(rk.KeyID, policy.RevokedKey{ChainSeq: rk.RevokedAtChainSeq, HeadHash: rk.RevokedAtHeadHash})
+			}
+			raw, err := policy.DecodeBase64URL(c.Previous)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var prev policy.MachinePolicy
+			if err := json.Unmarshal(raw, &prev); err != nil {
+				t.Fatal(err)
+			}
+			state.Previous = &prev
+			v := policy.Verifier{RPID: c.Verifier.RPID, Origins: c.Verifier.Origins}
+			doc, next, err := state.AcceptPolicy(c.Envelope, v, parseNow(t, c.Now))
+			if c.Expect.Reject != "" {
+				if got := policy.CodeOf(err); got != c.Expect.Reject {
+					t.Fatalf("code %q (%v), want %q", got, err, c.Expect.Reject)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("rejected: %v", err)
+			}
+			if doc.Version != c.Expect.Version || next.HeadHash != c.Expect.HeadHash || next.Previous == nil {
+				t.Fatalf("version %d head %s", doc.Version, next.HeadHash)
+			}
+		})
+	}
+}

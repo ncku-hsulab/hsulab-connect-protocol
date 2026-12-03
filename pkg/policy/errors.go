@@ -60,6 +60,12 @@ const (
 	CodePortalKeyPinInvalid         = "portal_key_pin_invalid"
 	CodePasskeyRootUnlinked         = "passkey_root_unlinked" //nolint:gosec // a stable error code, not a credential
 	CodeApprovalInvalid             = "enrollment_approval_invalid"
+	// Login-bound browser signing (PROTOCOL.md 12.3).
+	CodeSessionKeyInvalid    = "session_key_invalid"
+	CodeSessionKeyExpired    = "session_key_expired"
+	CodeSessionKeyStale      = "session_key_stale"
+	CodeSessionKeyNotAllowed = "session_key_not_allowed"
+	CodeIssuedBeforePrevious = "issued_before_previous"
 )
 
 // Error is a verification or acceptance failure with a stable Code.

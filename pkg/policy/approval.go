@@ -224,7 +224,7 @@ func (v Verifier) AcceptApproval(env Envelope, pins []SignerChain, revoked map[s
 		if len(proof.Links) == 0 || len(proof.Links) > MaxChainLinks {
 			return VerifiedApproval{}, fail(CodeDocumentInvalid, "chain proof must have 1 to %d links", MaxChainLinks)
 		}
-		state, err := v.replayState("", proof.Links, revoked)
+		state, err := v.replayState("", proof.Links, revoked, false)
 		if err != nil {
 			return VerifiedApproval{}, err
 		}

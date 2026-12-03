@@ -45,7 +45,12 @@ func AcceptPortalKeyPin(env Envelope, state MachineState, v Verifier, now time.T
 	if doc.IssuedAt.After(now.Add(MaxClockSkew)) {
 		return PortalKeyPin{}, fail(CodeIssuedInFuture, "issuedAt is ahead of the clock")
 	}
-	if _, err := v.VerifySigners(env, state.Signers, state.RevokedKeys); err != nil {
+	_, signers, err := v.verifySigners(env, state.Signers, state.RevokedKeys, nil, now)
+	if err != nil {
+		return PortalKeyPin{}, err
+	}
+	// Pinning Portal's SSH certificate keys grants SSH through Portal: high-risk (PROTOCOL.md 12.3).
+	if err := CheckHighRisk(signers, doc.IssuedAt.Time); err != nil {
 		return PortalKeyPin{}, err
 	}
 	return doc, nil

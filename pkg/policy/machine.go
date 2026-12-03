@@ -8,6 +8,9 @@ import (
 	"time"
 )
 
+// PermSSH is the grant permission that opens SSH.
+const PermSSH = "SSH"
+
 // TypeMachinePolicy is the `type` of a machine-policy/1 document.
 const TypeMachinePolicy = "hsulab.machine-policy/1"
 
@@ -120,6 +123,10 @@ type MachineState struct {
 	Revoked     map[string]struct{}
 	// RevokedKeys maps revoked device key IDs to their revocation position (chain length and canonical head).
 	RevokedKeys map[string]RevokedKey
+	// Previous is the last accepted version (nil before genesis, or when the caller does not have it). The
+	// session-key rules compare against it: what a new version grants, and that a session-signed high-risk
+	// version is not dated before it (PROTOCOL.md 12.3). Without it every SSH or admin grant counts as new.
+	Previous *MachinePolicy
 	// MachineKey is the machine's own Ed25519 key, pinned when the state is loaded (WithMachineKey). Only a
 	// pinned machine key is trusted to sign a policy: that is the local reset-lock path (I4 follow-ups),
 	// where a version signed by the machine key re-pins the signer chains after a chain reset. The zero
@@ -220,7 +227,7 @@ func (s MachineState) AcceptPolicy(env Envelope, v Verifier, now time.Time) (Mac
 	if s.MachineKey.Public != nil {
 		extra = []PinnedKey{s.MachineKey}
 	}
-	payload, err := v.verifySigners(env, s.Signers, s.RevokedKeys, extra)
+	payload, signers, err := v.verifySigners(env, s.Signers, s.RevokedKeys, extra, now)
 	if err != nil {
 		return MachinePolicy{}, MachineState{}, err
 	}
@@ -244,6 +251,17 @@ func (s MachineState) AcceptPolicy(env Envelope, v Verifier, now time.Time) (Mac
 			return MachinePolicy{}, MachineState{}, fail(CodeGrantExpired, "grant %s expired", g.ID)
 		}
 	}
+	// A session key signs a high-risk version only within HighRiskWindow of its sign-in, and never dates one
+	// before the version it replaces (PROTOCOL.md 12.3). A machine-key (local reset) version is not a session one.
+	if signedBySession(signers) && HighRisk(s.Previous, doc) {
+		if err := CheckHighRisk(signers, doc.IssuedAt.Time); err != nil {
+			return MachinePolicy{}, MachineState{}, err
+		}
+		if s.Previous != nil && doc.IssuedAt.Before(s.Previous.IssuedAt.Time) {
+			return MachinePolicy{}, MachineState{}, fail(CodeIssuedBeforePrevious, "a session-signed high-risk version is dated before the previous version")
+		}
+	}
+	accepted := doc
 	next := MachineState{
 		MachineID:    s.MachineID,
 		MachineKeyID: s.MachineKeyID,
@@ -253,6 +271,7 @@ func (s MachineState) AcceptPolicy(env Envelope, v Verifier, now time.Time) (Mac
 		Signers:      slices.Clone(doc.Signers),
 		Revoked:      s.Revoked,
 		RevokedKeys:  s.RevokedKeys,
+		Previous:     &accepted,
 		MachineKey:   s.MachineKey,
 	}
 	return doc, next, nil
@@ -363,4 +382,62 @@ func validateGrantee(g Grantee) error {
 		}
 	}
 	return nil
+}
+
+// HighRisk reports whether next grants SSH or administration that prev did not (PROTOCOL.md 12.3): a grant
+// gains SSH or SSH accounts, an account map or the administrators' SSH accounts gain an account, SSH or the
+// shared server turns on, the shared server gains a group, a signer is added, or administrators gain the
+// tunnel. prev nil compares against an empty policy, so any such grant counts.
+func HighRisk(prev *MachinePolicy, next MachinePolicy) bool {
+	var before MachinePolicy
+	if prev != nil {
+		before = *prev
+	}
+	if (next.SSH.Enabled && !before.SSH.Enabled) ||
+		(next.SSH.SharedServer.Enabled && !before.SSH.SharedServer.Enabled) ||
+		(next.SSH.PortalCert && !before.SSH.PortalCert) ||
+		(next.AdminsAllowed.Tunnel && !before.AdminsAllowed.Tunnel) ||
+		gains(before.AdminsAllowed.SSHAccounts, next.AdminsAllowed.SSHAccounts) ||
+		gains(before.SSH.SharedServer.Groups, next.SSH.SharedServer.Groups) {
+		return true
+	}
+	for _, signer := range next.Signers {
+		if !slices.Contains(before.Signers, signer) {
+			return true
+		}
+	}
+	oldMaps := map[Grantee][]string{}
+	for _, m := range before.SSH.AccountMap {
+		oldMaps[m.Grantee] = m.Accounts
+	}
+	for _, m := range next.SSH.AccountMap {
+		if gains(oldMaps[m.Grantee], m.Accounts) {
+			return true
+		}
+	}
+	oldGrants := map[string]Grant{}
+	for _, g := range before.Grants {
+		oldGrants[g.ID] = g
+	}
+	for _, g := range next.Grants {
+		old, known := oldGrants[g.ID]
+		hadSSH := known && slices.Contains(old.Permissions, PermSSH)
+		if slices.Contains(g.Permissions, PermSSH) && !hadSSH {
+			return true
+		}
+		if gains(old.SSHAccounts, g.SSHAccounts) {
+			return true
+		}
+	}
+	return false
+}
+
+// gains reports whether next holds an entry that prev does not.
+func gains(prev, next []string) bool {
+	for _, item := range next {
+		if !slices.Contains(prev, item) {
+			return true
+		}
+	}
+	return false
 }

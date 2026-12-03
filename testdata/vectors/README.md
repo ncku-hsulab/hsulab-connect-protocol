@@ -83,12 +83,34 @@ Entry 0 is one of two forms:
 - **Implicit root:** `{type: "hsulab.chain-root/1", credentialId, publicKey}` with `signatures: []`. It has no
   document of its own, so the head before link 1 is the empty string. Link 1 is a device link at `chainSeq 1`
   with `prevHash: ""`, signed by that passkey (WebAuthn, UP and UV). The root is trusted only through that link.
-  A proof that ends after the implicit root is rejected with `passkey_root_unlinked`.
+  `VerifyChain` rejects a proof that ends after the implicit root with `passkey_root_unlinked`. A signer proof
+  (`chains` of an envelope) may end there when the same Passkey signs the envelope or a delegation; see
+  `session-key.json`.
 - **Signed root document:** the same fields plus `issuedAt`, signed by the passkey itself. Its head is
   `base64url(SHA-256(payload))`, and the next link's `prevHash` must equal it.
 
 A passkey root carries no user ID. The user comes from the link that follows it, or from the expected
 `userId` when the proof is only a signed root document.
+
+### `session-key.json` (suite `session-key`)
+
+Login-bound browser signing (hsulab-connect PROTOCOL.md 12.3). Each case is `{name, now, verifier, initial,
+previous, envelope, expect}`: `initial` is a policy state at version 1 (as in `policy-chain.json`), `previous` the
+accepted version 1 payload (base64url), which becomes `MachineState.Previous`. The runner calls
+`state.AcceptPolicy(envelope, verifier, now)` once.
+
+- A **session key** is a P-256 point (65 bytes, uncompressed); `keyId` is `sha256:` of those bytes. Its
+  signature is `{"type": "p256", "keyId", "signature": <base64url r‖s, 64 bytes>}` over the payload bytes
+  (ECDSA with SHA-256, as WebCrypto signs).
+- A chain proof may carry `delegation`: a `hsulab.session-key/1` envelope `{type, publicKey, keyId, label, nonce,
+  issuedAt, expiresAt}` signed by one WebAuthn Passkey that is an active member of that proof's chain. The session
+  key is trusted for this envelope while `now < expiresAt`.
+- **High-risk** (`policy.HighRisk(previous, next)`): a new version that grants SSH or administration. A session key
+  signs one only when `issuedAt` is within 10 minutes after the delegation's `issuedAt` (`session_key_stale`
+  otherwise), and never dated before `previous.issuedAt` (`issued_before_previous`).
+- A proof that is only an **implicit passkey root** trusts that root when the same Passkey signs the envelope or the
+  proof's delegation; otherwise it trusts nothing.
+- A session key never signs a chain link (unit test `TestSessionKeyNeverSignsAChainLink`).
 
 ### `single-signer.json` (suite `single-signer`)
 
