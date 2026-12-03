@@ -127,10 +127,17 @@ func (c DeviceChain) acceptApprovalEntry(env Envelope, v Verifier) (DeviceLink, 
 	if err != nil {
 		return DeviceLink{}, DeviceChain{}, err
 	}
-	if _, err := v.VerifyEnvelope(env, c.Keys); err != nil {
+	signers := c.Keys
+	if c.pendingRoot != nil {
+		// The bundle completes an implicit passkey root only when that passkey signs it.
+		signers = []PinnedKey{*c.pendingRoot}
+	}
+	if _, err := v.VerifyEnvelope(env, signers); err != nil {
 		return DeviceLink{}, DeviceChain{}, err
 	}
-	machine, err := c.checkMachineEntry(a.MachineLink)
+	completed := c
+	completed.Keys, completed.pendingRoot = signers, nil
+	machine, err := completed.checkMachineEntry(a.MachineLink)
 	if err != nil {
 		return DeviceLink{}, DeviceChain{}, err
 	}
@@ -141,7 +148,7 @@ func (c DeviceChain) acceptApprovalEntry(env Envelope, v Verifier) (DeviceLink, 
 		UserID:   c.UserID,
 		Length:   c.Length + 1,
 		HeadHash: HashBase64URL(raw.machineLink),
-		Keys:     slices.Clone(c.Keys),
+		Keys:     slices.Clone(signers),
 		Machines: append(slices.Clone(c.Machines), machine),
 	}
 	return a.MachineLink, next, nil
@@ -224,9 +231,19 @@ func (v Verifier) AcceptApproval(env Envelope, pins []SignerChain, revoked map[s
 		if len(proof.Links) == 0 || len(proof.Links) > MaxChainLinks {
 			return VerifiedApproval{}, fail(CodeDocumentInvalid, "chain proof must have 1 to %d links", MaxChainLinks)
 		}
-		state, err := v.replayState("", proof.Links, revoked, false)
+		state, err := v.replayState("", proof.Links, revoked, true)
 		if err != nil {
 			return VerifiedApproval{}, err
+		}
+		if state.HasPendingRoot() {
+			// An implicit passkey root (the sign-in rooted the chain, PROTOCOL.md 12.3.4) is completed by the
+			// MACHINE link the same passkey signs, as a device link would complete it.
+			root := *state.pendingRoot
+			if root.ID != signerID {
+				continue
+			}
+			state.Keys = []PinnedKey{root}
+			state.pendingRoot = nil
 		}
 		if rootPinned(pins, state.UserID, state.Keys[0].ID) {
 			if _, ok := findKey(state.Keys, signerID); ok {
