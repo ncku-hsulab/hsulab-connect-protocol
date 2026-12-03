@@ -296,6 +296,7 @@ func (s MachineState) AcceptApproval(env Envelope, v Verifier, now time.Time) (M
 		Signers:      slices.Clone(g.Signers),
 		Revoked:      s.Revoked,
 		RevokedKeys:  s.RevokedKeys,
+		Previous:     &g,
 		MachineKey:   s.MachineKey,
 	}
 	return g, next, nil
