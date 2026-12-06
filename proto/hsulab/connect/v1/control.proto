@@ -268,12 +268,42 @@ message Metrics {
   // Network throughput since the previous sample (bytes per second), summed over the interfaces.
   double network_rx_bytes_per_sec = 6;
   double network_tx_bytes_per_sec = 7;
+  // Fields 8-14 (v0.4.1): unset when the machine cannot read them, never 0 for unknown.
+  // Load average over 1, 5 and 15 minutes (runnable and, on Linux, uninterruptible tasks).
+  optional double load1 = 8;
+  optional double load5 = 9;
+  optional double load15 = 10;
+  // Swap in use and configured. A machine without swap sends both as 0.
+  optional uint64 swap_used_bytes = 11;
+  optional uint64 swap_total_bytes = 12;
+  // Reclaimable file cache: Linux buffers + page cache + reclaimable slab (free's buff/cache),
+  // macOS file-backed pages. Not part of memory_used_bytes.
+  optional uint64 memory_cache_bytes = 13;
+  // Throughput per interface since the previous sample, busiest first, at most 8. Loopback,
+  // container veth pairs and interfaces that moved nothing are left out, as is every interface
+  // until its rate is known (the first sample). Unlike the totals, virtual interfaces (bridges,
+  // VPN tunnels) are listed, so the entries may add up to more than the totals.
+  repeated InterfaceUsage interfaces = 14;
 }
 
 message GpuUsage {
   // Unset when the GPU does not report it (a vGPU): the dashboard shows "—", never 0%.
   optional double utilization_percent = 1;
   uint64 memory_used_bytes = 2;
+  // Fields 3-6 (v0.4.1): unset when the GPU reports "[N/A]" or "[Not Supported]" (vGPUs, Apple).
+  optional double temperature_celsius = 3;
+  // Board power draw and the enforced power limit, in watts.
+  optional double power_watts = 4;
+  optional double power_limit_watts = 5;
+  // Current streaming-multiprocessor (graphics shader) clock.
+  optional uint32 sm_clock_mhz = 6;
+}
+
+// InterfaceUsage is one network interface's throughput, named as the operating system names it.
+message InterfaceUsage {
+  string name = 1;
+  double rx_bytes_per_sec = 2;
+  double tx_bytes_per_sec = 3;
 }
 
 message DiskUsage {
