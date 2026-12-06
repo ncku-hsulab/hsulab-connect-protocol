@@ -268,7 +268,8 @@ message Metrics {
 }
 
 message GpuUsage {
-  double utilization_percent = 1;
+  // Unset when the GPU does not report it (a vGPU): the dashboard shows "—", never 0%.
+  optional double utilization_percent = 1;
   uint64 memory_used_bytes = 2;
 }
 

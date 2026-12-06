@@ -2253,9 +2253,10 @@ func (x *Metrics) GetNetworkTxBytesPerSec() float64 {
 }
 
 type GpuUsage struct {
-	state              protoimpl.MessageState `protogen:"open.v1"`
-	UtilizationPercent float64                `protobuf:"fixed64,1,opt,name=utilization_percent,json=utilizationPercent,proto3" json:"utilization_percent,omitempty"`
-	MemoryUsedBytes    uint64                 `protobuf:"varint,2,opt,name=memory_used_bytes,json=memoryUsedBytes,proto3" json:"memory_used_bytes,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Unset when the GPU does not report it (a vGPU): the dashboard shows "—", never 0%.
+	UtilizationPercent *float64 `protobuf:"fixed64,1,opt,name=utilization_percent,json=utilizationPercent,proto3,oneof" json:"utilization_percent,omitempty"`
+	MemoryUsedBytes    uint64   `protobuf:"varint,2,opt,name=memory_used_bytes,json=memoryUsedBytes,proto3" json:"memory_used_bytes,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -2291,8 +2292,8 @@ func (*GpuUsage) Descriptor() ([]byte, []int) {
 }
 
 func (x *GpuUsage) GetUtilizationPercent() float64 {
-	if x != nil {
-		return x.UtilizationPercent
+	if x != nil && x.UtilizationPercent != nil {
+		return *x.UtilizationPercent
 	}
 	return 0
 }
@@ -4072,10 +4073,11 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"\x04gpus\x18\x04 \x03(\v2\x1b.hsulab.connect.v1.GpuUsageR\x04gpus\x122\n" +
 	"\x05disks\x18\x05 \x03(\v2\x1c.hsulab.connect.v1.DiskUsageR\x05disks\x126\n" +
 	"\x18network_rx_bytes_per_sec\x18\x06 \x01(\x01R\x14networkRxBytesPerSec\x126\n" +
-	"\x18network_tx_bytes_per_sec\x18\a \x01(\x01R\x14networkTxBytesPerSec\"g\n" +
-	"\bGpuUsage\x12/\n" +
-	"\x13utilization_percent\x18\x01 \x01(\x01R\x12utilizationPercent\x12*\n" +
-	"\x11memory_used_bytes\x18\x02 \x01(\x04R\x0fmemoryUsedBytes\"@\n" +
+	"\x18network_tx_bytes_per_sec\x18\a \x01(\x01R\x14networkTxBytesPerSec\"\x84\x01\n" +
+	"\bGpuUsage\x124\n" +
+	"\x13utilization_percent\x18\x01 \x01(\x01H\x00R\x12utilizationPercent\x88\x01\x01\x12*\n" +
+	"\x11memory_used_bytes\x18\x02 \x01(\x04R\x0fmemoryUsedBytesB\x16\n" +
+	"\x14_utilization_percent\"@\n" +
 	"\tDiskUsage\x12\x14\n" +
 	"\x05mount\x18\x01 \x01(\tR\x05mount\x12\x1d\n" +
 	"\n" +
@@ -4399,6 +4401,7 @@ func file_hsulab_connect_v1_control_proto_init() {
 		(*Envelope_AccountCreateResult)(nil),
 		(*Envelope_DirectoryStatus)(nil),
 	}
+	file_hsulab_connect_v1_control_proto_msgTypes[21].OneofWrappers = []any{}
 	file_hsulab_connect_v1_control_proto_msgTypes[38].OneofWrappers = []any{}
 	file_hsulab_connect_v1_control_proto_msgTypes[40].OneofWrappers = []any{}
 	type x struct{}
