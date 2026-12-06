@@ -74,6 +74,9 @@ message Envelope {
     // Daemon to relay: whether the Portal key set trusts the directory snapshot's signing kid. Sent when it
     // changes; an untrusted kid means the machine needs a Portal key re-pin (12.1a, portal_key_untrusted).
     DirectoryStatus directory_status = 17;
+    // Daemon to relay: whether sshd answers and has host keys, and which of the accounts the policy maps
+    // exist on the machine. Sent when the session starts and when it changes.
+    SshdStatus sshd_status = 18;
   }
 }
 
@@ -325,6 +328,25 @@ message HostKeys {
   repeated HostKey keys = 1;
   // Envelope signed by the machine key, type hsulab.host-keys/1.
   bytes signed_document = 2;
+}
+
+// SshdStatus is what hsulabd sees of the machine's sshd, for the SSH page and the CLI preflight. It is
+// display information, not a security decision: sshd and the principals index decide logins.
+message SshdStatus {
+  // Something accepts TCP connections on 127.0.0.1:22.
+  bool listening = 1;
+  // At least one /etc/ssh/ssh_host_*_key.pub exists (sshd has created its host keys).
+  bool host_keys = 2;
+  // The accounts the signed policy maps (account map, grant accounts, admin accounts and the same-name
+  // defaults), each with whether it exists on the machine. Never the full account list of the machine.
+  repeated SshAccountPresence accounts = 3;
+}
+
+message SshAccountPresence {
+  string username = 1;
+  bool exists = 2;
+  // A system account (uid below 1000 on Linux, below 500 or "_" on macOS): never a same-name default.
+  bool system = 3;
 }
 
 message Goodbye {
