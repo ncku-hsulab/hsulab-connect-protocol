@@ -201,19 +201,56 @@ message Pong {
   uint64 nonce = 1;
 }
 
+// Inventory is the machine's hardware, sent when the session starts and again when it changes.
+// Hardware facts only: never serial numbers, UUIDs, MAC addresses or other identifiers. An empty
+// string or zero means the daemon could not read it on this machine; it is shown as absent.
 message Inventory {
   // Hash of the canonical inventory; the relay stores the document only when this changes.
   string hash = 1;
   string cpu_model = 2;
+  // Logical processors (threads).
   uint32 cpu_cores = 3;
   uint64 memory_total_bytes = 4;
   repeated Gpu gpus = 5;
   repeated Disk disks = 6;
+  // "Intel", "AMD", "Apple", ...
+  string cpu_vendor = 7;
+  uint32 cpu_physical_cores = 8;
+  uint64 cpu_base_hz = 9;
+  uint64 cpu_max_hz = 10;
+  // "DDR5", "LPDDR5", ... and the configured speed in MT/s.
+  string memory_type = 11;
+  uint32 memory_speed_mts = 12;
+  // The computer or board maker and model ("Apple" "MacBook Pro"; "Supermicro" "X13DEI").
+  string system_vendor = 13;
+  string system_model = 14;
+  repeated Drive drives = 15;
+  repeated NetworkInterface interfaces = 16;
 }
 
 message Gpu {
   string name = 1;
   uint64 memory_total_bytes = 2;
+  // "NVIDIA", "AMD", "Intel", "Apple".
+  string vendor = 3;
+  string driver_version = 4;
+}
+
+// Drive is one physical disk (not a mount).
+message Drive {
+  string model = 1;
+  uint64 size_bytes = 2;
+  // "nvme", "ssd" or "hdd".
+  string kind = 3;
+}
+
+// NetworkInterface is one physical or virtual network interface, without its MAC address.
+message NetworkInterface {
+  string name = 1;
+  // "ethernet", "wifi" or "other".
+  string kind = 2;
+  // Link speed; zero when unknown or down.
+  uint32 speed_mbps = 3;
 }
 
 message Disk {
@@ -234,7 +271,8 @@ message Metrics {
 }
 
 message GpuUsage {
-  double utilization_percent = 1;
+  // Unset when the GPU does not report it (a vGPU): the dashboard shows "—", never 0%.
+  optional double utilization_percent = 1;
   uint64 memory_used_bytes = 2;
 }
 
