@@ -49,6 +49,9 @@ type MachinePolicy struct {
 	OwnerAnyPort  bool          `json:"ownerAnyPort"`
 	Grants        []Grant       `json:"grants"`
 	IssuedAt      Timestamp     `json:"issuedAt"`
+	// AuthorityChange is present only on a version whose authority (kind and owner) differs from the previous
+	// version (PROTOCOL.md 12.1b). Absent means the authority repeats.
+	AuthorityChange *AuthorityChange `json:"authorityChange,omitempty"`
 }
 
 // AdminsAllowed is what administrators may do on the machine. An empty SSHAccounts means none.
@@ -117,10 +120,12 @@ type MachineState struct {
 	MachineKeyID string
 	// OwnerUserID is fixed by the genesis document. It is empty before version 1 is accepted.
 	OwnerUserID string
-	Version     uint64
-	HeadHash    string
-	Signers     []SignerChain
-	Revoked     map[string]struct{}
+	// Kind is PERSONAL or LAB, fixed by the genesis document. It changes only through a handover or a local reset.
+	Kind     string
+	Version  uint64
+	HeadHash string
+	Signers  []SignerChain
+	Revoked  map[string]struct{}
 	// RevokedKeys maps revoked device key IDs to their revocation position (chain length and canonical head).
 	RevokedKeys map[string]RevokedKey
 	// Previous is the last accepted version (nil before genesis, or when the caller does not have it). The
@@ -237,8 +242,16 @@ func (s MachineState) AcceptPolicy(env Envelope, v Verifier, now time.Time) (Mac
 	if doc.MachineKeyID != s.MachineKeyID {
 		return MachinePolicy{}, MachineState{}, fail(CodeMachineKeyMismatch, "machineKeyId is not the machine key")
 	}
-	if s.Version > 0 && doc.OwnerUserID != s.OwnerUserID {
-		return MachinePolicy{}, MachineState{}, fail(CodeOwnerMismatch, "ownerUserId changed after genesis")
+	// Kind and owner change only through a handover (or a local reset signed by the machine key). Acceptance is
+	// verified here, against the proposed signer set, so the server cannot move the machine on its own.
+	needAcceptance, err := s.checkAuthority(doc, s.SignedByMachineKey(env))
+	if err != nil {
+		return MachinePolicy{}, MachineState{}, err
+	}
+	if needAcceptance {
+		if err := verifyAuthorityAccept(v, doc, s, now); err != nil {
+			return MachinePolicy{}, MachineState{}, err
+		}
 	}
 	if doc.IssuedAt.After(now.Add(MaxClockSkew)) {
 		return MachinePolicy{}, MachineState{}, fail(CodeIssuedInFuture, "issuedAt is ahead of the clock")
@@ -266,6 +279,7 @@ func (s MachineState) AcceptPolicy(env Envelope, v Verifier, now time.Time) (Mac
 		MachineID:    s.MachineID,
 		MachineKeyID: s.MachineKeyID,
 		OwnerUserID:  doc.OwnerUserID,
+		Kind:         doc.Kind,
 		Version:      doc.Version,
 		HeadHash:     HashBase64URL(payload),
 		Signers:      slices.Clone(doc.Signers),
@@ -302,6 +316,9 @@ func (p MachinePolicy) Validate() error {
 	}
 	if !uuidPattern.MatchString(p.OwnerUserID) {
 		return fail(CodeDocumentInvalid, "ownerUserId is not a UUID")
+	}
+	if err := validAuthorityChange(p.AuthorityChange); err != nil {
+		return err
 	}
 	if p.AdminsAllowed.SSHAccounts == nil || p.SSH.AccountMap == nil || p.SSH.SharedServer.Groups == nil {
 		return fail(CodeDocumentInvalid, "adminsAllowed.sshAccounts, ssh.accountMap and ssh.sharedServer.groups must be arrays")
@@ -392,6 +409,11 @@ func HighRisk(prev *MachinePolicy, next MachinePolicy) bool {
 	var before MachinePolicy
 	if prev != nil {
 		before = *prev
+	}
+	// A kind or owner change is a handover (or reset): always high risk, never by a session key alone. Genesis
+	// (no previous version) is not a change.
+	if prev != nil && (next.Kind != before.Kind || next.OwnerUserID != before.OwnerUserID) {
+		return true
 	}
 	if (next.SSH.Enabled && !before.SSH.Enabled) ||
 		(next.SSH.SharedServer.Enabled && !before.SSH.SharedServer.Enabled) ||

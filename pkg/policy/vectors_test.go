@@ -85,6 +85,7 @@ func TestPolicyChainVectors(t *testing.T) {
 				MachineID         string               `json:"machineId"`
 				MachineKeyID      string               `json:"machineKeyId"`
 				OwnerUserID       string               `json:"ownerUserId"`
+				Kind              string               `json:"kind"`
 				Version           uint64               `json:"version"`
 				HeadHash          string               `json:"headHash"`
 				Signers           []policy.SignerChain `json:"signers"`
@@ -106,6 +107,7 @@ func TestPolicyChainVectors(t *testing.T) {
 			state.Version = c.Initial.Version
 			state.HeadHash = c.Initial.HeadHash
 			state.OwnerUserID = c.Initial.OwnerUserID
+			state.Kind = c.Initial.Kind
 			if c.Initial.MachinePublicKey != "" {
 				pub, err := policy.DecodeBase64URL(c.Initial.MachinePublicKey)
 				if err != nil {
@@ -387,6 +389,7 @@ func TestSessionKeyVectors(t *testing.T) {
 				MachineID         string               `json:"machineId"`
 				MachineKeyID      string               `json:"machineKeyId"`
 				OwnerUserID       string               `json:"ownerUserId"`
+				Kind              string               `json:"kind"`
 				Version           uint64               `json:"version"`
 				HeadHash          string               `json:"headHash"`
 				Signers           []policy.SignerChain `json:"signers"`
@@ -407,6 +410,7 @@ func TestSessionKeyVectors(t *testing.T) {
 			state.Version = c.Initial.Version
 			state.HeadHash = c.Initial.HeadHash
 			state.OwnerUserID = c.Initial.OwnerUserID
+			state.Kind = c.Initial.Kind
 			for _, rk := range c.Initial.RevokedDeviceKeys {
 				state = state.WithDeviceKeyRevocation(rk.KeyID, policy.RevokedKey{ChainSeq: rk.RevokedAtChainSeq, HeadHash: rk.RevokedAtHeadHash})
 			}

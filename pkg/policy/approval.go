@@ -308,6 +308,7 @@ func (s MachineState) AcceptApproval(env Envelope, v Verifier, now time.Time) (M
 		MachineID:    g.MachineID,
 		MachineKeyID: s.MachineKeyID,
 		OwnerUserID:  g.OwnerUserID,
+		Kind:         g.Kind,
 		Version:      1,
 		HeadHash:     ap.HeadHash,
 		Signers:      slices.Clone(g.Signers),

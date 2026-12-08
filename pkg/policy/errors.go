@@ -71,6 +71,9 @@ const (
 	CodeTerminalKeyExpired    = "terminal_key_expired"
 	CodeTerminalKeyClosed     = "terminal_key_closed"
 	CodeRequesterProofInvalid = "requester_proof_invalid"
+	// Machine kind and owner changes (PROTOCOL.md 12.1b). Only a handover (or a local reset) changes them.
+	CodeAuthorityInvalid     = "authority_invalid"
+	CodeAuthorityNotAccepted = "authority_not_accepted"
 )
 
 // Error is a verification or acceptance failure with a stable Code.
