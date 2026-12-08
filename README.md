@@ -14,6 +14,7 @@ server, no database and no network listener.
 | `pkg/noise` | Noise IK handshake and transport encryption over one protocol stream; the static key may be held outside the process (WebCrypto) |
 | `pkg/clientstream` | Client side of a data stream over any `io.ReadWriteCloser`: StreamHeader and proof framing, the Noise prologue, the relay's browser challenge and hello, and the open sequences for a device and a browser terminal |
 | `pkg/transport` | Client side of the `hsulab-connect/1` transports: QUIC, TLS over TCP with yamux, and WebSocket with yamux; the dial race, path upgrades, path memory and reconnect backoff |
+| `cmd/webterm` | The browser web terminal (Go to WebAssembly): relay hello, Noise and SSH end to end, keys in WebCrypto through callbacks; see below |
 | `pkg/wordlist` | Six-word fingerprint rendering (EFF Short Wordlist #1, see `pkg/wordlist/NOTICE`) |
 | `proto/hsulab/connect/v1` | `control.proto`, the control and data stream messages; generated Go in `proto/gen` |
 | `testdata/vectors` | Deterministic, test-only vectors for the signed-document rules; the TypeScript dashboard checks the same expectations |
@@ -25,6 +26,28 @@ exposes the same signature and key-ID rules to the server.
 
 Keys in `testdata/vectors` are derived from public labels. They are test material and authorize
 nothing.
+
+## Web terminal (`cmd/webterm`)
+
+`mise run webterm` builds `dist/webterm/webterm.wasm` and copies Go's `wasm_exec.js` next to it. Loading
+the module sets `globalThis.hsulabWebterm = {version, open(config)}`. `open` returns a handle
+`{write(Uint8Array | string), resize(cols, rows), close()}` at once and connects in the background. Call the
+handle's methods on the handle; after the session ends they become no-ops.
+
+`config` carries `relayURL` (`wss://`, or `ws://` to localhost only), `userId`, `machineId`, `grantId`,
+`terminalKeyId`, `proof` (v2 requester proof JSON), `targetNoiseKey`, `machinePublicKey`, `genesisKeyId`,
+`hostKeys` (the signed `hsulab.host-keys/1` envelope), `sshUser`, `sshCertificate`, `sshPublicKey`,
+`noisePublicKey`, `cols`, `rows`, `term`, and the callbacks:
+
+- `signHello(message)`, `noiseDH(peerPublic)`, `sshSign(data)`: WebCrypto operations; each returns a
+  `Promise` of a `Uint8Array` or `ArrayBuffer`.
+- `onData(bytes)`, `onState(state, detail?)`, `onLatency(ms)` (optional).
+
+`onState` reports `connecting`, `connected`, then exactly once `closed` with a reason: `closed`, `network`,
+`host_key`, `handshake`, `invalid_config`, or the relay's refusal code (close 4403, for example
+`browser_key_closed` or `target_offline`). Input written before `connected` is kept up to 64 KiB, after
+that up to 4 MiB may wait for the SSH window; a write that does not fit is dropped whole. The logic is in
+`cmd/webterm/internal/core` and is tested on the host against an in-process relay, target and SSH server.
 
 ## Stability
 
@@ -39,6 +62,7 @@ Tooling is pinned with [mise](https://mise.jdx.dev) (`mise.toml`).
 mise run check            # golangci-lint, go vet, go test -race, and generated-code check
 mise run generate         # regenerate proto/gen with buf (proto/ changes)
 mise run vectors          # regenerate testdata/vectors (ECDSA bytes change; run the tests after)
+mise run webterm          # build the browser web terminal to dist/webterm
 ```
 
 Protobuf code is generated with `buf` and the `protoc-gen-go` tool declared in `go.mod`. The
