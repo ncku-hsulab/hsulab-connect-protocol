@@ -196,3 +196,85 @@ func noiseKeyPair(t *testing.T) ([]byte, error) {
 	_, err := rand.Read(b)
 	return b, err
 }
+
+// TestPasskeyGenesis: the chain's passkey signs the enrollment approval. It verifies with the relying party ID the
+// passkey asserted for and is refused with any other.
+func TestPasskeyGenesis(t *testing.T) {
+	f := newFixture(t)
+	pk := newTestPasskey(t)
+	c := f.config("wss://connect.hsulab.net/v1/browser")
+	c.Genesis = string(f.passkeyGenesisBundle(t, pk, testRPID))
+
+	p, err := c.parse()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := verifyGenesis(p); err != nil {
+		t.Fatalf("passkey genesis with its own rpId: %v", err)
+	}
+
+	for _, rpID := range []string{"other.example", "portal.example.net", "hsulab.net"} {
+		c.RPID = rpID
+		p, err := c.parse()
+		if err != nil {
+			t.Fatalf("rpId %s does not parse: %v", rpID, err)
+		}
+		if err := verifyGenesis(p); err == nil {
+			t.Errorf("rpId %s: passkey genesis accepted", rpID)
+		} else {
+			t.Log(rpID, err)
+		}
+	}
+}
+
+func TestCheckRPID(t *testing.T) {
+	long := strings.Repeat("a", 63) + "." + strings.Repeat("b", 63) + "." + strings.Repeat("c", 63) + "." +
+		strings.Repeat("d", 61)
+	for _, ok := range []string{"portal.hsulab.net", "localhost", "a-b.c1.example", long[:253]} {
+		if err := CheckRPID(ok); err != nil {
+			t.Errorf("%q: %v", ok, err)
+		}
+	}
+	for _, bad := range []string{
+		"", "Portal.hsulab.net", "portal.hsulab.net.", ".hsulab.net", "a..b", "-a.b", "a-.b",
+		"[::1]", "a b", "https://portal.hsulab.net", "portal.hsulab.net:443", "a_b.example",
+		strings.Repeat("a", 64) + ".net", long + "e",
+	} {
+		if err := CheckRPID(bad); err == nil {
+			t.Errorf("%q: accepted", bad)
+		}
+	}
+}
+
+func TestCheckTrustAnchors(t *testing.T) {
+	id := "sha256:" + strings.Repeat("0", 64)
+	if err := CheckTrustAnchors(nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckTrustAnchors(slices.Repeat([]string{id}, MaxTrustAnchors)); err != nil {
+		t.Fatal(err)
+	}
+	for name, anchors := range map[string][]string{
+		"too many":   slices.Repeat([]string{id}, MaxTrustAnchors+1),
+		"bare hex":   {strings.Repeat("0", 64)},
+		"short":      {"sha256:00"},
+		"one of two": {id, "sha256:XYZ"},
+	} {
+		if err := CheckTrustAnchors(anchors); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+// TestConfigParseRPID: rpId is required and must be a hostname; anything else is invalid_config.
+func TestConfigParseRPID(t *testing.T) {
+	f := newFixture(t)
+	good := f.config("wss://connect.hsulab.net/v1/browser")
+	for _, bad := range []string{"", "https://portal.hsulab.net", "Portal.hsulab.net"} {
+		c := good
+		c.RPID = bad
+		if _, err := c.parse(); err == nil {
+			t.Errorf("rpId %q: accepted", bad)
+		}
+	}
+}

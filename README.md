@@ -36,12 +36,13 @@ handle's methods on the handle; after the session ends they become no-ops.
 
 `config` carries `relayURL` (`wss://`, or `ws://` to localhost only), `userId`, `machineId`, `grantId`,
 `terminalKeyId`, `proof` (v2 requester proof JSON), `targetNoiseKey`, `machinePublicKey`, `genesisKeyId`,
-`genesis` (the machine's genesis bundle JSON: the signed `hsulab.enrollment-approval/1` envelope that installed
-version 1 of its policy), `trustAnchors` (an array of `sha256:` passkey key IDs that Portal lists for the owner),
+`genesis` (the machine's enrollment approval bundle JSON: the signed `hsulab.enrollment-approval/1` envelope that
+carries the genesis (version 1 of the machine policy) and the MACHINE link), `trustAnchors` (an array of at most
+256 `sha256:` passkey key IDs that Portal lists for the owner), `rpId` (the WebAuthn relying party ID: the page's
+`location.hostname`, a lowercase DNS name; passkey signatures must be for it, with origin `https://` + `rpId`),
 `hostKeys` (the signed `hsulab.host-keys/1` envelope), `sshUser`, `sshCertificate`, `sshPublicKey`,
-`noisePublicKey`, `cols`, `rows`, `term`, and the callbacks. The genesis is checked before anything is dialed,
-without a WebAuthn relying-party ID, so a genesis whose chain signatures are passkeys is refused as
-`target_unverified`:
+`noisePublicKey`, `cols`, `rows`, `term`, and the callbacks. The approval is checked before anything is dialed;
+a bundle that does not verify, or pins another machine, is refused as `target_unverified`:
 
 - `signHello(message)`, `noiseDH(peerPublic)`, `sshSign(data)`: WebCrypto operations; each returns a
   `Promise` of a `Uint8Array` or `ArrayBuffer`.

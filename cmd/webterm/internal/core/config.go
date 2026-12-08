@@ -44,12 +44,14 @@ type Config struct {
 	MachinePublicKey string
 	GenesisKeyID     string
 	HostKeys         string
-	// Genesis is the JSON of the machine's genesis bundle, the enrollment approval that installed version 1 of its
-	// policy (PROTOCOL.md 12.1a), as Connect returns it. TrustAnchors are sha256: passkey key IDs that Portal lists
-	// for the owner; one genesis signer chain must be rooted in one of them. Together they anchor the machine
-	// key before anything is connected (VerifyGenesis).
+	// Genesis is the JSON of the machine's enrollment approval bundle (genesis + MACHINE link, PROTOCOL.md
+	// 12.1a), as Connect returns it. TrustAnchors are sha256: passkey key IDs that Portal lists for the owner;
+	// one genesis signer chain must be rooted in one of them. RPID is the WebAuthn relying party ID the page is
+	// served from (location.hostname); the origin is https://RPID. Together they anchor the machine key before
+	// anything is connected (verifyGenesis).
 	Genesis      string
 	TrustAnchors []string
+	RPID         string
 	SSHUser      string
 	// SSHCertificate is the OpenSSH authorized_keys line of the user certificate; SSHPublicKey the raw
 	// Ed25519 key it certifies, base64url.
@@ -76,6 +78,7 @@ type params struct {
 	genesisKeyID  string
 	genesis       []byte
 	trustAnchors  []string
+	rpID          string
 	hostKeysDoc   []byte
 	sshUser       string
 	sshCert       *ssh.Certificate
@@ -92,10 +95,37 @@ var (
 	termRE = regexp.MustCompile(`^[A-Za-z0-9._+-]{1,64}$`)
 	// keyIDRE is a sha256: key ID (policy.KeyIDFor).
 	keyIDRE = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
+	// rpIDRE is a lowercase DNS hostname (labels of 1 to 63 characters), as location.hostname gives it.
+	rpIDRE = regexp.MustCompile(`^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`)
 )
 
-// MaxTrustAnchors bounds the trust anchors a config may carry.
-const MaxTrustAnchors = 256
+// MaxTrustAnchors bounds the trust anchors a config may carry; maxRPIDLength is the longest DNS name.
+const (
+	MaxTrustAnchors = 256
+	maxRPIDLength   = 253
+)
+
+// CheckTrustAnchors checks that there are at most MaxTrustAnchors entries and each is a sha256: key ID.
+func CheckTrustAnchors(anchors []string) error {
+	if len(anchors) > MaxTrustAnchors {
+		return fmt.Errorf("trustAnchors has more than %d entries", MaxTrustAnchors)
+	}
+	for _, a := range anchors {
+		if !keyIDRE.MatchString(a) {
+			return errors.New("trustAnchors entries are sha256: key IDs")
+		}
+	}
+	return nil
+}
+
+// CheckRPID checks that s is a lowercase DNS hostname of at most 253 characters (letters, digits, hyphens and
+// dots), the WebAuthn relying party ID of the page.
+func CheckRPID(s string) error {
+	if len(s) > maxRPIDLength || !rpIDRE.MatchString(s) {
+		return errors.New("rpId is not a lowercase DNS hostname")
+	}
+	return nil
+}
 
 // parse checks every field and decodes the keys. It does not verify signatures: the genesis is verified by
 // VerifyGenesis, the host-keys document by VerifyHostKeys, the proof by the target.
@@ -118,15 +148,14 @@ func (c Config) parse() (params, error) {
 	if !strings.HasPrefix(c.TerminalKeyID, "sha256:") || !strings.HasPrefix(c.GenesisKeyID, "sha256:") {
 		return params{}, errors.New("terminalKeyId and genesisKeyId are sha256: key IDs")
 	}
-	if len(c.TrustAnchors) > MaxTrustAnchors {
-		return params{}, fmt.Errorf("trustAnchors has more than %d entries", MaxTrustAnchors)
-	}
-	for _, a := range c.TrustAnchors {
-		if !keyIDRE.MatchString(a) {
-			return params{}, errors.New("trustAnchors entries are sha256: key IDs")
-		}
+	if err := CheckTrustAnchors(c.TrustAnchors); err != nil {
+		return params{}, err
 	}
 	p.trustAnchors = c.TrustAnchors
+	if err := CheckRPID(c.RPID); err != nil {
+		return params{}, err
+	}
+	p.rpID = c.RPID
 	if !userRE.MatchString(c.SSHUser) {
 		return params{}, errors.New("sshUser is invalid")
 	}

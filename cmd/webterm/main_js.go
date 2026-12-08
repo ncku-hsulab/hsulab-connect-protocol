@@ -110,6 +110,7 @@ func readConfig(v js.Value) (cfg core.Config, ok bool) {
 		GenesisKeyID:     str("genesisKeyId"),
 		Genesis:          str("genesis"),
 		TrustAnchors:     anchors,
+		RPID:             str("rpId"),
 		HostKeys:         str("hostKeys"),
 		SSHUser:          str("sshUser"),
 		SSHCertificate:   str("sshCertificate"),
@@ -122,7 +123,8 @@ func readConfig(v js.Value) (cfg core.Config, ok bool) {
 }
 
 // readTrustAnchors reads the trustAnchors array of strings. Undefined or null is no anchors; any other value
-// that is not an array, or an element that is not a string, is refused (ok false).
+// that is not an array, or an element that is not a string, is refused (ok false). The format of the entries is
+// checked by core.CheckTrustAnchors, which the config parse calls.
 func readTrustAnchors(a js.Value) (anchors []string, ok bool) {
 	if a.Type() == js.TypeUndefined || a.Type() == js.TypeNull {
 		return nil, true

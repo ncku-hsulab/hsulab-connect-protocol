@@ -10,16 +10,18 @@ import (
 )
 
 // verifyGenesis checks that the target machine is the one the owner enrolled, before anything is connected
-// (PROTOCOL.md S6, and the trust anchor rule of the web terminal). The genesis bundle is verified by the same
-// rules hsulab-cli's VerifyTarget uses: the bundle's own signatures and chain proofs against the signer set it
-// embeds, with no revocation list and no clock. Then it must name this machine and its keys, and one of its
+// (PROTOCOL.md S6, and the trust anchor rule of the web terminal). The enrollment approval bundle is verified by
+// the rules hsulab-cli's VerifyTarget uses: the bundle's own signatures and chain proofs against the signer set it
+// embeds, with no revocation list and no clock. Passkey signatures are checked for the page's relying party ID,
+// with the origin https://RPID (the same Verifier shape hsulab-connect uses: RPID and allowed origins). Then it must name this machine and its keys, and one of its
 // signer chains must be rooted in a trust anchor that Portal lists for the owner.
 func verifyGenesis(p params) error {
 	env, err := policy.DecodeEnvelope(p.genesis)
 	if err != nil {
 		return fmt.Errorf("genesis: %w", err)
 	}
-	ap, err := policy.Verifier{}.VerifyGenesisBundle(env, nil)
+	v := policy.Verifier{RPID: p.rpID, Origins: []string{"https://" + p.rpID}}
+	ap, err := v.VerifyGenesisBundle(env, nil)
 	if err != nil {
 		return fmt.Errorf("genesis: %w", err)
 	}

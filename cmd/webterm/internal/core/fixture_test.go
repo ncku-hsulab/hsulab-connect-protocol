@@ -26,6 +26,8 @@ const (
 	testMachineID = "11111111-2222-4333-8444-555555555555"
 	testGrantID   = "owner"
 	testSSHUser   = "alice"
+	// testRPID is the relying party ID of the page (portal.hsulab.net in production).
+	testRPID = "portal.hsulab.net"
 )
 
 // fixture holds every key of one terminal: the browser's (terminal, Noise, SSH user), the machine's
@@ -73,11 +75,23 @@ func newFixture(t *testing.T) *fixture {
 	return f
 }
 
-// genesisBundle builds the enrollment approval that installed version 1 of the machine policy (PROTOCOL.md
+// genesisBundle builds the enrollment approval bundle that installed version 1 of the machine policy (PROTOCOL.md
 // 12.1a), as Portal does: the owner's chain (a root key, then the MACHINE link of the machine key and its Noise
 // key), the genesis pinning the chain root, and one signature by the root. edit may change the genesis or the
 // MACHINE link before they are signed. The result is the canonical envelope JSON.
 func (f *fixture) genesisBundle(t *testing.T, edit func(*policy.MachinePolicy, *policy.DeviceLink)) []byte {
+	t.Helper()
+	return f.buildGenesis(t, nil, "", edit)
+}
+
+// passkeyGenesisBundle is genesisBundle with a passkey in the owner's chain: the root adds the passkey, and the
+// passkey, which holds the MACHINE link, signs the bundle. rpID is the relying party the assertion is made for.
+func (f *fixture) passkeyGenesisBundle(t *testing.T, pk testPasskey, rpID string) []byte {
+	t.Helper()
+	return f.buildGenesis(t, &pk, rpID, nil)
+}
+
+func (f *fixture) buildGenesis(t *testing.T, pk *testPasskey, rpID string, edit func(*policy.MachinePolicy, *policy.DeviceLink)) []byte {
 	t.Helper()
 	root, err := policy.NewEd25519Key(f.rootPub)
 	if err != nil {
@@ -97,12 +111,30 @@ func (f *fixture) genesisBundle(t *testing.T, edit func(*policy.MachinePolicy, *
 	if err != nil {
 		t.Fatal(err)
 	}
+	links := []policy.Envelope{policy.NewEnvelope(rootPayload, rootSig)}
+	head := policy.HashBase64URL(rootPayload)
+	if pk != nil {
+		add := policy.DeviceLink{
+			Type: policy.TypeDeviceLink, UserID: testUserID, ChainSeq: 1, PrevHash: head,
+			NewKey: pk.pin.Ref("passkey"), Label: "passkey",
+		}
+		payload, err := jcs.Marshal(add)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sig, err := policy.SignEd25519(root, f.rootPriv, payload)
+		if err != nil {
+			t.Fatal(err)
+		}
+		links = append(links, policy.NewEnvelope(payload, sig))
+		head = policy.HashBase64URL(payload)
+	}
 	machine, err := policy.NewEd25519Key(f.machinePub)
 	if err != nil {
 		t.Fatal(err)
 	}
 	link := policy.DeviceLink{
-		Type: policy.TypeDeviceLink, UserID: testUserID, ChainSeq: 1, PrevHash: policy.HashBase64URL(rootPayload),
+		Type: policy.TypeDeviceLink, UserID: testUserID, ChainSeq: uint64(len(links)), PrevHash: head,
 		NewKey: machine.Ref("machine"), NoiseKey: policy.EncodeBase64URL(f.targetNoise.Public), Label: "machine",
 		Kind: policy.KindMachine,
 	}
@@ -122,12 +154,14 @@ func (f *fixture) genesisBundle(t *testing.T, edit func(*policy.MachinePolicy, *
 	if err != nil {
 		t.Fatal(err)
 	}
-	sig, err := policy.SignEd25519(root, f.rootPriv, payload)
-	if err != nil {
+	var sig policy.Signature
+	if pk != nil {
+		sig = pk.assert(t, payload, rpID)
+	} else if sig, err = policy.SignEd25519(root, f.rootPriv, payload); err != nil {
 		t.Fatal(err)
 	}
 	env := policy.NewEnvelope(payload, sig)
-	env.Chains = []policy.ChainProof{{Links: []policy.Envelope{policy.NewEnvelope(rootPayload, rootSig)}}}
+	env.Chains = []policy.ChainProof{{Links: links}}
 	out, err := env.Canonical()
 	if err != nil {
 		t.Fatal(err)
@@ -234,7 +268,7 @@ func (f *fixture) config(relayURL string) Config {
 		TerminalKeyID: policy.KeyIDFor(f.terminalPub), Proof: string(f.proof),
 		TargetNoiseKey:   policy.EncodeBase64URL(f.targetNoise.Public),
 		MachinePublicKey: policy.EncodeBase64URL(f.machinePub), GenesisKeyID: policy.KeyIDFor(f.machinePub),
-		Genesis: string(f.genesis), TrustAnchors: []string{policy.KeyIDFor(f.rootPub)},
+		Genesis: string(f.genesis), TrustAnchors: []string{policy.KeyIDFor(f.rootPub)}, RPID: testRPID,
 		HostKeys: string(f.hostKeys), SSHUser: testSSHUser,
 		SSHCertificate: string(ssh.MarshalAuthorizedKey(f.cert)), SSHPublicKey: policy.EncodeBase64URL(f.userPub),
 		NoisePublicKey: policy.EncodeBase64URL(f.browserNoise.Public), Cols: 80, Rows: 24,
