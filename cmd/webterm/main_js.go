@@ -40,7 +40,8 @@ func open(config js.Value) js.Value {
 		return handle
 	}
 	cb := newJSCallbacks(config)
-	if !cb.valid() {
+	cfg, ok := readConfig(config)
+	if !ok || !cb.valid() {
 		if cb.onState.Type() == js.TypeFunction {
 			go func() {
 				cb.OnState(core.StateConnecting, "")
@@ -49,7 +50,7 @@ func open(config js.Value) js.Value {
 		}
 		return handle
 	}
-	s := core.Start(readConfig(config), cb, dialWS)
+	s := core.Start(cfg, cb, dialWS)
 
 	write := js.FuncOf(func(_ js.Value, args []js.Value) any {
 		v := arg(args, 0)
@@ -83,13 +84,19 @@ func open(config js.Value) js.Value {
 	return handle
 }
 
-func readConfig(v js.Value) core.Config {
+// readConfig reads the config fields. ok is false when trustAnchors is present but is not an array of at most
+// core.MaxTrustAnchors strings; the session then ends with invalid_config.
+func readConfig(v js.Value) (cfg core.Config, ok bool) {
 	str := func(name string) string {
 		f := v.Get(name)
 		if f.Type() != js.TypeString {
 			return ""
 		}
 		return f.String()
+	}
+	anchors, anchorsOK := readTrustAnchors(v.Get("trustAnchors"))
+	if !anchorsOK {
+		return core.Config{}, false
 	}
 	return core.Config{
 		RelayURL:         str("relayURL"),
@@ -101,6 +108,8 @@ func readConfig(v js.Value) core.Config {
 		TargetNoiseKey:   str("targetNoiseKey"),
 		MachinePublicKey: str("machinePublicKey"),
 		GenesisKeyID:     str("genesisKeyId"),
+		Genesis:          str("genesis"),
+		TrustAnchors:     anchors,
 		HostKeys:         str("hostKeys"),
 		SSHUser:          str("sshUser"),
 		SSHCertificate:   str("sshCertificate"),
@@ -109,7 +118,31 @@ func readConfig(v js.Value) core.Config {
 		Cols:             intField(v.Get("cols")),
 		Rows:             intField(v.Get("rows")),
 		Term:             str("term"),
+	}, true
+}
+
+// readTrustAnchors reads the trustAnchors array of strings. Undefined or null is no anchors; any other value
+// that is not an array, or an element that is not a string, is refused (ok false).
+func readTrustAnchors(a js.Value) (anchors []string, ok bool) {
+	if a.Type() == js.TypeUndefined || a.Type() == js.TypeNull {
+		return nil, true
 	}
+	if !js.Global().Get("Array").Call("isArray", a).Bool() {
+		return nil, false
+	}
+	n := a.Get("length").Int()
+	if n > core.MaxTrustAnchors {
+		return nil, false
+	}
+	anchors = make([]string, 0, n)
+	for i := range n {
+		e := a.Index(i)
+		if e.Type() != js.TypeString {
+			return nil, false
+		}
+		anchors = append(anchors, e.String())
+	}
+	return anchors, true
 }
 
 // intField reads a JS number; undefined is 0 (the default) and anything else that is not a whole number

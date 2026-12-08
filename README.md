@@ -36,15 +36,19 @@ handle's methods on the handle; after the session ends they become no-ops.
 
 `config` carries `relayURL` (`wss://`, or `ws://` to localhost only), `userId`, `machineId`, `grantId`,
 `terminalKeyId`, `proof` (v2 requester proof JSON), `targetNoiseKey`, `machinePublicKey`, `genesisKeyId`,
+`genesis` (the machine's genesis bundle JSON: the signed `hsulab.enrollment-approval/1` envelope that installed
+version 1 of its policy), `trustAnchors` (an array of `sha256:` passkey key IDs that Portal lists for the owner),
 `hostKeys` (the signed `hsulab.host-keys/1` envelope), `sshUser`, `sshCertificate`, `sshPublicKey`,
-`noisePublicKey`, `cols`, `rows`, `term`, and the callbacks:
+`noisePublicKey`, `cols`, `rows`, `term`, and the callbacks. The genesis is checked before anything is dialed,
+without a WebAuthn relying-party ID, so a genesis whose chain signatures are passkeys is refused as
+`target_unverified`:
 
 - `signHello(message)`, `noiseDH(peerPublic)`, `sshSign(data)`: WebCrypto operations; each returns a
   `Promise` of a `Uint8Array` or `ArrayBuffer`.
 - `onData(bytes)`, `onState(state, detail?)`, `onLatency(ms)` (optional).
 
 `onState` reports `connecting`, `connected`, then exactly once `closed` with a reason: `closed`, `network`,
-`host_key`, `handshake`, `invalid_config`, or the relay's refusal code (close 4403, for example
+`host_key`, `handshake`, `invalid_config`, `target_unverified`, or the relay's refusal code (close 4403, for example
 `browser_key_closed` or `target_offline`). Input written before `connected` is kept up to 64 KiB, after
 that up to 4 MiB may wait for the SSH window; a write that does not fit is dropped whole. The logic is in
 `cmd/webterm/internal/core` and is tested on the host against an in-process relay, target and SSH server.

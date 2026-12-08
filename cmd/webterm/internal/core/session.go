@@ -125,6 +125,9 @@ func (s *Session) connect() string {
 	if err != nil {
 		return ReasonInvalidConfig
 	}
+	if err := verifyGenesis(p); err != nil {
+		return ReasonTargetUnverified
+	}
 	s.sizeMu.Lock()
 	if s.cols == 0 && s.rows == 0 {
 		s.cols, s.rows = p.cols, p.rows

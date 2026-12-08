@@ -26,6 +26,9 @@ const (
 	ReasonHandshake = "handshake"
 	// ReasonInvalidConfig is a config that does not parse.
 	ReasonInvalidConfig = "invalid_config"
+	// ReasonTargetUnverified is a machine whose genesis does not verify, or does not pin this machine and an
+	// anchored owner. Nothing is connected.
+	ReasonTargetUnverified = "target_unverified"
 	// ReasonRefused stands for a 4403 refusal whose reason is not a well-formed code.
 	ReasonRefused = "refused"
 )

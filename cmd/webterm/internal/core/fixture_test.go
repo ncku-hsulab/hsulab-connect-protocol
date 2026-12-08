@@ -37,13 +37,17 @@ type fixture struct {
 	targetNoise  noise.Keypair
 	machinePub   ed25519.PublicKey
 	machinePriv  ed25519.PrivateKey
-	hostSigner   ssh.Signer
-	caSigner     ssh.Signer
-	userPub      ed25519.PublicKey
-	userPriv     ed25519.PrivateKey
-	cert         *ssh.Certificate
-	proof        []byte
-	hostKeys     []byte
+	// rootPub and rootPriv are the owner's chain root: the trust anchor of the genesis.
+	rootPub    ed25519.PublicKey
+	rootPriv   ed25519.PrivateKey
+	hostSigner ssh.Signer
+	caSigner   ssh.Signer
+	userPub    ed25519.PublicKey
+	userPriv   ed25519.PrivateKey
+	cert       *ssh.Certificate
+	proof      []byte
+	hostKeys   []byte
+	genesis    []byte
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -51,6 +55,7 @@ func newFixture(t *testing.T) *fixture {
 	f := &fixture{}
 	f.terminalPub, f.terminalPriv = edKey(t)
 	f.machinePub, f.machinePriv = edKey(t)
+	f.rootPub, f.rootPriv = edKey(t)
 	f.userPub, f.userPriv = edKey(t)
 	var err error
 	if f.browserNoise, err = noise.GenerateKeypair(); err != nil {
@@ -64,7 +69,70 @@ func newFixture(t *testing.T) *fixture {
 	f.cert = f.userCert(t, f.caSigner)
 	f.proof = f.makeProof(t)
 	f.hostKeys = signedHostKeys(t, testMachineID, f.machinePub, f.machinePriv, f.hostSigner.PublicKey())
+	f.genesis = f.genesisBundle(t, nil)
 	return f
+}
+
+// genesisBundle builds the enrollment approval that installed version 1 of the machine policy (PROTOCOL.md
+// 12.1a), as Portal does: the owner's chain (a root key, then the MACHINE link of the machine key and its Noise
+// key), the genesis pinning the chain root, and one signature by the root. edit may change the genesis or the
+// MACHINE link before they are signed. The result is the canonical envelope JSON.
+func (f *fixture) genesisBundle(t *testing.T, edit func(*policy.MachinePolicy, *policy.DeviceLink)) []byte {
+	t.Helper()
+	root, err := policy.NewEd25519Key(f.rootPub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rootNoise := make([]byte, 32)
+	_, _ = rand.Read(rootNoise)
+	rootLink := policy.DeviceLink{
+		Type: policy.TypeDeviceLink, UserID: testUserID, ChainSeq: 0,
+		NewKey: root.Ref("root"), NoiseKey: policy.EncodeBase64URL(rootNoise), Label: "root",
+	}
+	rootPayload, err := jcs.Marshal(rootLink)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rootSig, err := policy.SignEd25519(root, f.rootPriv, rootPayload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	machine, err := policy.NewEd25519Key(f.machinePub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	link := policy.DeviceLink{
+		Type: policy.TypeDeviceLink, UserID: testUserID, ChainSeq: 1, PrevHash: policy.HashBase64URL(rootPayload),
+		NewKey: machine.Ref("machine"), NoiseKey: policy.EncodeBase64URL(f.targetNoise.Public), Label: "machine",
+		Kind: policy.KindMachine,
+	}
+	g := policy.MachinePolicy{
+		Type: policy.TypeMachinePolicy, MachineID: testMachineID, MachineKeyID: machine.ID,
+		NoiseKeyID: policy.KeyIDFor(f.targetNoise.Public), OwnerUserID: testUserID, Version: 1, Kind: "PERSONAL",
+		Signers:       []policy.SignerChain{{UserID: testUserID, RootKeyID: root.ID}},
+		AdminsAllowed: policy.AdminsAllowed{SSHAccounts: []string{}},
+		SSH:           policy.SSHPolicy{AccountMap: []policy.AccountMap{}, SharedServer: policy.SharedServer{Groups: []string{}}},
+		Services:      []policy.Service{}, Grants: []policy.Grant{},
+		IssuedAt: policy.NewTimestamp(time.Now().Add(-time.Hour)),
+	}
+	if edit != nil {
+		edit(&g, &link)
+	}
+	payload, err := policy.NewApprovalPayload(g, link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sig, err := policy.SignEd25519(root, f.rootPriv, payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := policy.NewEnvelope(payload, sig)
+	env.Chains = []policy.ChainProof{{Links: []policy.Envelope{policy.NewEnvelope(rootPayload, rootSig)}}}
+	out, err := env.Canonical()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
 }
 
 func edKey(t *testing.T) (ed25519.PublicKey, ed25519.PrivateKey) {
@@ -166,6 +234,7 @@ func (f *fixture) config(relayURL string) Config {
 		TerminalKeyID: policy.KeyIDFor(f.terminalPub), Proof: string(f.proof),
 		TargetNoiseKey:   policy.EncodeBase64URL(f.targetNoise.Public),
 		MachinePublicKey: policy.EncodeBase64URL(f.machinePub), GenesisKeyID: policy.KeyIDFor(f.machinePub),
+		Genesis: string(f.genesis), TrustAnchors: []string{policy.KeyIDFor(f.rootPub)},
 		HostKeys: string(f.hostKeys), SSHUser: testSSHUser,
 		SSHCertificate: string(ssh.MarshalAuthorizedKey(f.cert)), SSHPublicKey: policy.EncodeBase64URL(f.userPub),
 		NoisePublicKey: policy.EncodeBase64URL(f.browserNoise.Public), Cols: 80, Rows: 24,

@@ -44,7 +44,13 @@ type Config struct {
 	MachinePublicKey string
 	GenesisKeyID     string
 	HostKeys         string
-	SSHUser          string
+	// Genesis is the JSON of the machine's genesis bundle, the enrollment approval that installed version 1 of its
+	// policy (PROTOCOL.md 12.1a), as Connect returns it. TrustAnchors are sha256: passkey key IDs that Portal lists
+	// for the owner; one genesis signer chain must be rooted in one of them. Together they anchor the machine
+	// key before anything is connected (VerifyGenesis).
+	Genesis      string
+	TrustAnchors []string
+	SSHUser      string
 	// SSHCertificate is the OpenSSH authorized_keys line of the user certificate; SSHPublicKey the raw
 	// Ed25519 key it certifies, base64url.
 	SSHCertificate string
@@ -68,6 +74,8 @@ type params struct {
 	noisePublic   []byte
 	machineKey    ed25519.PublicKey
 	genesisKeyID  string
+	genesis       []byte
+	trustAnchors  []string
 	hostKeysDoc   []byte
 	sshUser       string
 	sshCert       *ssh.Certificate
@@ -82,14 +90,19 @@ var (
 	// userRE is a POSIX-ish login name (the sshLogin accounts Portal lists).
 	userRE = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9._-]{0,63}$`)
 	termRE = regexp.MustCompile(`^[A-Za-z0-9._+-]{1,64}$`)
+	// keyIDRE is a sha256: key ID (policy.KeyIDFor).
+	keyIDRE = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 )
 
-// parse checks every field and decodes the keys. It does not verify signatures: the host-keys document is
-// verified by VerifyHostKeys, the proof by the target.
+// MaxTrustAnchors bounds the trust anchors a config may carry.
+const MaxTrustAnchors = 256
+
+// parse checks every field and decodes the keys. It does not verify signatures: the genesis is verified by
+// VerifyGenesis, the host-keys document by VerifyHostKeys, the proof by the target.
 func (c Config) parse() (params, error) {
 	p := params{
 		userID: c.UserID, machineID: c.MachineID, grantID: c.GrantID, terminalKeyID: c.TerminalKeyID,
-		genesisKeyID: c.GenesisKeyID, hostKeysDoc: []byte(c.HostKeys), sshUser: c.SSHUser,
+		genesisKeyID: c.GenesisKeyID, genesis: []byte(c.Genesis), hostKeysDoc: []byte(c.HostKeys), sshUser: c.SSHUser,
 		cols: c.Cols, rows: c.Rows, term: c.Term,
 	}
 	var err error
@@ -105,6 +118,15 @@ func (c Config) parse() (params, error) {
 	if !strings.HasPrefix(c.TerminalKeyID, "sha256:") || !strings.HasPrefix(c.GenesisKeyID, "sha256:") {
 		return params{}, errors.New("terminalKeyId and genesisKeyId are sha256: key IDs")
 	}
+	if len(c.TrustAnchors) > MaxTrustAnchors {
+		return params{}, fmt.Errorf("trustAnchors has more than %d entries", MaxTrustAnchors)
+	}
+	for _, a := range c.TrustAnchors {
+		if !keyIDRE.MatchString(a) {
+			return params{}, errors.New("trustAnchors entries are sha256: key IDs")
+		}
+	}
+	p.trustAnchors = c.TrustAnchors
 	if !userRE.MatchString(c.SSHUser) {
 		return params{}, errors.New("sshUser is invalid")
 	}
