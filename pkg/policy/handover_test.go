@@ -91,12 +91,12 @@ func errOfAuth(_ bool, err error) error { return err }
 
 func TestOfferHashIgnoresAcceptance(t *testing.T) {
 	doc := changeTo(authDoc("PERSONAL", authUserB, authUserB))
-	bare, err := offerHash(doc)
+	bare, err := OfferHash(doc)
 	if err != nil {
 		t.Fatal(err)
 	}
 	doc.AuthorityChange.Acceptance = &Envelope{Payload: "eyJ9", Signatures: []Signature{{Type: "ed25519", KeyID: "sha256:00"}}}
-	withAcc, err := offerHash(doc)
+	withAcc, err := OfferHash(doc)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +104,7 @@ func TestOfferHashIgnoresAcceptance(t *testing.T) {
 		t.Fatal("the offer hash depends on the acceptance it is signed into")
 	}
 	doc.OwnerUserID = authAdmin
-	if other, _ := offerHash(doc); other == bare {
+	if other, _ := OfferHash(doc); other == bare {
 		t.Fatal("the offer hash ignores the new owner")
 	}
 }

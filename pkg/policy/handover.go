@@ -49,8 +49,8 @@ func authorityOf(kind, ownerUserID string) Authority {
 	return Authority{Type: "user", UserID: ownerUserID}
 }
 
-// offerHash is the hash the acceptance signs: the canonical document with the acceptance removed.
-func offerHash(doc MachinePolicy) (string, error) {
+// OfferHash is the hash the acceptance signs: the canonical document with the acceptance removed.
+func OfferHash(doc MachinePolicy) (string, error) {
 	offer := doc
 	if doc.AuthorityChange != nil {
 		c := *doc.AuthorityChange
@@ -128,7 +128,7 @@ func verifyAuthorityAccept(v Verifier, doc MachinePolicy, s MachineState, now ti
 	if a.Type != TypeAuthorityAccept {
 		return fail(CodeAuthorityInvalid, "acceptance type %q", a.Type)
 	}
-	want, err := offerHash(doc)
+	want, err := OfferHash(doc)
 	if err != nil {
 		return err
 	}
