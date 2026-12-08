@@ -408,6 +408,14 @@ message SshdStatus {
   // The accounts the signed policy maps (account map, grant accounts, admin accounts and the same-name
   // defaults), each with whether it exists on the machine. Never the full account list of the machine.
   repeated SshAccountPresence accounts = 3;
+  // The ordinary login accounts on the machine, sorted, at most 200: usernames only, never UIDs, homes or
+  // GECOS. A login account is one with a UID from UID_MIN (login.defs, default 1000; 500 on macOS) below 60000,
+  // a shell other than nologin or false, and not a reserved or underscore-prefixed name. Connect shows the list
+  // only to people who manage the machine; it is a convenience for choosing an account, never an authorization.
+  repeated string login_accounts = 4;
+  // True when the daemon listed the login accounts (login_accounts is its answer). An older daemon does not
+  // send the field, so Portal keeps its earlier behavior (PROTOCOL.md 12.5).
+  bool login_accounts_reported = 5;
 }
 
 message SshAccountPresence {

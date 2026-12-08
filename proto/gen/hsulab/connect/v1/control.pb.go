@@ -3101,9 +3101,17 @@ type SshdStatus struct {
 	HostKeys bool `protobuf:"varint,2,opt,name=host_keys,json=hostKeys,proto3" json:"host_keys,omitempty"`
 	// The accounts the signed policy maps (account map, grant accounts, admin accounts and the same-name
 	// defaults), each with whether it exists on the machine. Never the full account list of the machine.
-	Accounts      []*SshAccountPresence `protobuf:"bytes,3,rep,name=accounts,proto3" json:"accounts,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Accounts []*SshAccountPresence `protobuf:"bytes,3,rep,name=accounts,proto3" json:"accounts,omitempty"`
+	// The ordinary login accounts on the machine, sorted, at most 200: usernames only, never UIDs, homes or
+	// GECOS. A login account is one with a UID from UID_MIN (login.defs, default 1000; 500 on macOS) below 60000,
+	// a shell other than nologin or false, and not a reserved or underscore-prefixed name. Connect shows the list
+	// only to people who manage the machine; it is a convenience for choosing an account, never an authorization.
+	LoginAccounts []string `protobuf:"bytes,4,rep,name=login_accounts,json=loginAccounts,proto3" json:"login_accounts,omitempty"`
+	// True when the daemon listed the login accounts (login_accounts is its answer). An older daemon does not
+	// send the field, so Portal keeps its earlier behavior (PROTOCOL.md 12.5).
+	LoginAccountsReported bool `protobuf:"varint,5,opt,name=login_accounts_reported,json=loginAccountsReported,proto3" json:"login_accounts_reported,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *SshdStatus) Reset() {
@@ -3155,6 +3163,20 @@ func (x *SshdStatus) GetAccounts() []*SshAccountPresence {
 		return x.Accounts
 	}
 	return nil
+}
+
+func (x *SshdStatus) GetLoginAccounts() []string {
+	if x != nil {
+		return x.LoginAccounts
+	}
+	return nil
+}
+
+func (x *SshdStatus) GetLoginAccountsReported() bool {
+	if x != nil {
+		return x.LoginAccountsReported
+	}
+	return false
 }
 
 type SshAccountPresence struct {
@@ -4583,12 +4605,14 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"\aHostKey\x12\x1c\n" +
 	"\talgorithm\x18\x01 \x01(\tR\talgorithm\x12\x1d\n" +
 	"\n" +
-	"public_key\x18\x02 \x01(\tR\tpublicKey\"\x8a\x01\n" +
+	"public_key\x18\x02 \x01(\tR\tpublicKey\"\xe9\x01\n" +
 	"\n" +
 	"SshdStatus\x12\x1c\n" +
 	"\tlistening\x18\x01 \x01(\bR\tlistening\x12\x1b\n" +
 	"\thost_keys\x18\x02 \x01(\bR\bhostKeys\x12A\n" +
-	"\baccounts\x18\x03 \x03(\v2%.hsulab.connect.v1.SshAccountPresenceR\baccounts\"`\n" +
+	"\baccounts\x18\x03 \x03(\v2%.hsulab.connect.v1.SshAccountPresenceR\baccounts\x12%\n" +
+	"\x0elogin_accounts\x18\x04 \x03(\tR\rloginAccounts\x126\n" +
+	"\x17login_accounts_reported\x18\x05 \x01(\bR\x15loginAccountsReported\"`\n" +
 	"\x12SshAccountPresence\x12\x1a\n" +
 	"\busername\x18\x01 \x01(\tR\busername\x12\x16\n" +
 	"\x06exists\x18\x02 \x01(\bR\x06exists\x12\x16\n" +
