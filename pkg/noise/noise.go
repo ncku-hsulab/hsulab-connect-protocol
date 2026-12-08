@@ -1,4 +1,4 @@
-// Package noise wraps a transport.Stream in the Noise IK handshake and transport encryption used
+// Package noise wraps a Stream in the Noise IK handshake and transport encryption used
 // by FORWARD, SSH and UDP data streams (protocol section 8.7, Q4).
 //
 // Pattern: Noise_IK_25519_ChaChaPoly_BLAKE2s. The initiator is the requester (a CLI device or a
@@ -21,6 +21,7 @@ import (
 	"context"
 	"crypto/ecdh"
 	"crypto/rand"
+	"crypto/subtle"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -29,8 +30,6 @@ import (
 	"time"
 
 	flynn "github.com/flynn/noise"
-
-	"github.com/ncku-hsulab/hsulab-connect-protocol/pkg/transport"
 )
 
 // ProtocolName is the Noise protocol name. It is fixed by the protocol; changing it is a new ALPN.
@@ -63,10 +62,36 @@ var ErrHandshake = errors.New("noise: handshake failed")
 // ErrMessageTooLarge means a frame does not fit the length prefix or exceeds MaxMessage.
 var ErrMessageTooLarge = errors.New("noise: message too large")
 
+// Stream is the byte stream a handshake runs over. transport.Stream satisfies it; it is declared here so
+// that the package does not depend on the transports (the browser client runs it over a WebSocket).
+type Stream interface {
+	io.ReadWriteCloser
+	// CloseWrite half-closes the stream.
+	CloseWrite() error
+	// SetDeadline sets the read and write deadline, as net.Conn does.
+	SetDeadline(t time.Time) error
+}
+
+// StaticKey is an X25519 static key whose private half may live elsewhere, for example a non-extractable
+// WebCrypto key: DH computes X25519(private, peerPublic) and must fail on an all-zero result, as X25519
+// implementations do for low-order points. Keypair is a StaticKey that holds its private key.
+type StaticKey interface {
+	PublicKey() []byte
+	DH(peerPublic []byte) ([]byte, error)
+}
+
 // Keypair is an X25519 static key.
 type Keypair struct {
 	Private []byte
 	Public  []byte
+}
+
+// PublicKey returns the public key. It makes Keypair a StaticKey.
+func (k Keypair) PublicKey() []byte { return bytes.Clone(k.Public) }
+
+// DH computes X25519 with the private key.
+func (k Keypair) DH(peerPublic []byte) ([]byte, error) {
+	return flynn.DH25519.DH(k.Private, peerPublic)
 }
 
 // GenerateKeypair creates a fresh X25519 key pair.
@@ -94,7 +119,7 @@ type Authorize func(initiatorStatic []byte) error
 // Conn is an established, encrypted stream. Read and Write may run concurrently with each other;
 // concurrent writers are serialized.
 type Conn struct {
-	stream transport.Stream
+	stream Stream
 	remote []byte
 
 	writeMu sync.Mutex
@@ -112,7 +137,12 @@ func (c *Conn) RemoteStatic() []byte { return bytes.Clone(c.remote) }
 
 // Initiate runs the initiator side over stream. remoteStatic is the responder's pinned key.
 // prologue must be the same bytes the responder uses (the canonical StreamHeader).
-func Initiate(ctx context.Context, stream transport.Stream, local Keypair, remoteStatic, prologue []byte) (*Conn, error) {
+func Initiate(ctx context.Context, stream Stream, local Keypair, remoteStatic, prologue []byte) (*Conn, error) {
+	return InitiateWith(ctx, stream, local, remoteStatic, prologue)
+}
+
+// InitiateWith is Initiate with a static key whose private half may be held outside this process.
+func InitiateWith(ctx context.Context, stream Stream, local StaticKey, remoteStatic, prologue []byte) (*Conn, error) {
 	if len(remoteStatic) != KeySize {
 		return nil, fmt.Errorf("noise: remote static key must be %d bytes", KeySize)
 	}
@@ -148,7 +178,7 @@ func Initiate(ctx context.Context, stream transport.Stream, local Keypair, remot
 
 // Respond runs the responder side over stream. It reads the initiator's first message, runs
 // authorize on the initiator's static key, and only then answers.
-func Respond(ctx context.Context, stream transport.Stream, local Keypair, prologue []byte, authorize Authorize) (conn *Conn, err error) {
+func Respond(ctx context.Context, stream Stream, local Keypair, prologue []byte, authorize Authorize) (conn *Conn, err error) {
 	hs, err := newHandshake(false, local, nil, prologue)
 	if err != nil {
 		return nil, err
@@ -190,14 +220,33 @@ func Respond(ctx context.Context, stream transport.Stream, local Keypair, prolog
 	return newConn(stream, remote, cs2, cs1), nil
 }
 
-func newHandshake(initiator bool, local Keypair, remoteStatic, prologue []byte) (*flynn.HandshakeState, error) {
-	cs := flynn.NewCipherSuite(flynn.DH25519, flynn.CipherChaChaPoly, flynn.HashBLAKE2s)
+func newHandshake(initiator bool, local StaticKey, remoteStatic, prologue []byte) (*flynn.HandshakeState, error) {
+	dh := flynn.DH25519
+	var static flynn.DHKey
+	switch k := local.(type) {
+	case Keypair:
+		static = flynn.DHKey{Private: bytes.Clone(k.Private), Public: bytes.Clone(k.Public)}
+	case nil:
+		return nil, errors.New("noise: no static key")
+	default:
+		public := local.PublicKey()
+		if len(public) != KeySize {
+			return nil, fmt.Errorf("noise: static public key must be %d bytes", KeySize)
+		}
+		handle := make([]byte, KeySize)
+		if _, err := rand.Read(handle); err != nil {
+			return nil, err
+		}
+		dh = externalDH{static: local, handle: handle}
+		static = flynn.DHKey{Private: handle, Public: public}
+	}
+	cs := flynn.NewCipherSuite(dh, flynn.CipherChaChaPoly, flynn.HashBLAKE2s)
 	hs, err := flynn.NewHandshakeState(flynn.Config{
 		CipherSuite:   cs,
 		Pattern:       flynn.HandshakeIK,
 		Initiator:     initiator,
 		Prologue:      bytes.Clone(prologue),
-		StaticKeypair: flynn.DHKey{Private: bytes.Clone(local.Private), Public: bytes.Clone(local.Public)},
+		StaticKeypair: static,
 		PeerStatic:    bytes.Clone(remoteStatic),
 	})
 	if err != nil {
@@ -206,13 +255,43 @@ func newHandshake(initiator bool, local Keypair, remoteStatic, prologue []byte) 
 	return hs, nil
 }
 
-func newConn(stream transport.Stream, remote []byte, send, recv *flynn.CipherState) *Conn {
+// externalDH is X25519 where the static private key is held by a StaticKey. The handshake state carries a
+// random per-handshake handle in place of that private key; a DH with the handle goes to the StaticKey, and
+// every other DH (the ephemeral key, generated here) is computed locally. The name stays "25519", so the
+// protocol name and every handshake byte are those of flynn.DH25519.
+type externalDH struct {
+	static StaticKey
+	handle []byte
+}
+
+func (d externalDH) GenerateKeypair(rng io.Reader) (flynn.DHKey, error) {
+	return flynn.DH25519.GenerateKeypair(rng)
+}
+
+func (d externalDH) DH(private, public []byte) ([]byte, error) {
+	if subtle.ConstantTimeCompare(private, d.handle) == 1 {
+		out, err := d.static.DH(public)
+		if err != nil {
+			return nil, err
+		}
+		if len(out) != KeySize || subtle.ConstantTimeCompare(out, make([]byte, KeySize)) == 1 {
+			return nil, errors.New("noise: static DH result is not a valid X25519 shared secret")
+		}
+		return out, nil
+	}
+	return flynn.DH25519.DH(private, public)
+}
+
+func (d externalDH) DHLen() int     { return flynn.DH25519.DHLen() }
+func (d externalDH) DHName() string { return flynn.DH25519.DHName() }
+
+func newConn(stream Stream, remote []byte, send, recv *flynn.CipherState) *Conn {
 	return &Conn{stream: stream, remote: remote, send: send, recv: recv}
 }
 
 // watchContext closes the stream if ctx ends during the handshake. The returned func stops the
 // watch once the handshake has returned.
-func watchContext(ctx context.Context, stream transport.Stream) func() {
+func watchContext(ctx context.Context, stream Stream) func() {
 	done := make(chan struct{})
 	go func() {
 		select {

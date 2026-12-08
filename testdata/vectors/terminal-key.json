@@ -1,0 +1,681 @@
+{
+  "format": "hsulab-vectors/1",
+  "suite": "terminal-key",
+  "cases": [
+    {
+      "name": "accepted: signed by a Passkey of the chain",
+      "now": "2026-11-29T12:00:00Z",
+      "verifier": {
+        "rpId": "portal.hsulab.net",
+        "origins": [
+          "https://portal.hsulab.net"
+        ]
+      },
+      "userId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+      "links": [
+        {
+          "payload": "eyJjaGFpblNlcSI6MCwibGFiZWwiOiJBIHJvb3QiLCJuZXdLZXkiOnsia2V5SWQiOiJzaGEyNTY6NzA4NjNiY2MwMGY3ODYxYWIwNjEwMTU1MmMwM2IwZDllYThlYjA4MWEyMjQ0NjA0MjhiNzk0NmI5OGI2YTJmMCIsImxhYmVsIjoiQSByb290IiwicHVibGljS2V5IjoidnNXUTBlbkJsWnhBYS1pWFBzZDJhVTM2a1ZqMk52N3ZFZ3BMc2VTVjF1MCIsInR5cGUiOiJlZDI1NTE5In0sIm5vaXNlS2V5IjoiVEtLbFBlQ21GSVBBNkV3WDlSdnNIMWl5S3dMVTlKTHlqMWJkMEFOR0J4QSIsInByZXZIYXNoIjoiIiwidHlwZSI6ImhzdWxhYi5kZXZpY2UtbGluay8xIiwidXNlcklkIjoiNWE5ZTJiNDEtMGM3ZC00ZjNlLThiNjUtMWQyYzNlNGY1YTYwIn0",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "0wHkF7PaPBsfOB4phF6EV_OiNtn7169wY3rNbABh767LrI-tzi_NLLgXIUYzzlUkVocmHA-l4m8x2mx5PywFDA"
+            }
+          ]
+        },
+        {
+          "payload": "eyJjaGFpblNlcSI6MSwibGFiZWwiOiJpQ2xvdWQg6ZGw5YyZ5ZyIIiwibmV3S2V5Ijp7ImtleUlkIjoic2hhMjU2Ojc1OGMwMDE1NjVjMzMxYmRiZjNhNDI1ZjIzZjFhZWE4MTg5ODMxZDQ1NzY4NjNhZTI0MDVmNjhjNDU5YjY2NDEiLCJsYWJlbCI6ImlDbG91ZCDpkbDljJnlnIgiLCJwdWJsaWNLZXkiOiJwUUVDQXlZZ0FTRllJT2hCZTk0SXRMS24xeWdZTlJJVmtlUDBDMmZVQmg1eDFTWkp4ZG5WZXhobUlsZ2diTUdvMnZLemlTQk9QVWg4SjJUczNzUjJMZzJHeWx6SEpWekxUMFpLNGhnIiwidHlwZSI6IndlYmF1dGhuIn0sInByZXZIYXNoIjoiZFVjdXFOYlpYU3FDS1RkbTJnSktQMnUxUHEwbVVxWEViTXE4dVF3MWdyZyIsInR5cGUiOiJoc3VsYWIuZGV2aWNlLWxpbmsvMSIsInVzZXJJZCI6IjVhOWUyYjQxLTBjN2QtNGYzZS04YjY1LTFkMmMzZTRmNWE2MCJ9",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "FVVDlnXzBjJb514P5k_KiJLON6abhzzze5Pg7yVqlgESG_R6zcqAfx924on8D5cH0SzmjkD75cYyy08FDhdAAg"
+            }
+          ]
+        }
+      ],
+      "envelope": {
+        "payload": "eyJleHBpcmVzQXQiOiIyMDI2LTExLTI5VDIwOjAwOjAwWiIsImlzc3VlZEF0IjoiMjAyNi0xMS0yOVQxMjowMDowMFoiLCJrZXlJZCI6InNoYTI1NjozZWQ1Y2VkZTA1Mzg1OTJiOWIwYjJiYjNjNDBiZDYwOGI1MDUyZGU3YmMzNmRhNmUxMmU2NjkzNWFhZDE5YWJjIiwibGFiZWwiOiLntYLnq6_mqZ8gwrcgU2FmYXJpIiwibWFjaGluZUlkIjoiN2QxZjRjNTItM2E4ZS00YjZkLTljMjEtNWUwYThmMmI5ZDEwIiwibm9pc2VLZXkiOiJFTlo5UmJWTFFXbE1jTHRVT2JiRnpUYnl1c013NHVCdlFmMUFuS0tGalRVIiwibm9pc2VLZXlJZCI6InNoYTI1NjoyNjMwNWFiNDk0YTA5MjI4NWMzN2YxMTgzYWUyOWViODMzMTFkNmZlM2QxNjZmYTA2OGI4MDIxMDMyOTk3NDkzIiwibm9uY2UiOiJ2S3ptTUxueXljRUdQdjVOZEFqak9RIiwicHVibGljS2V5IjoiRDNaakVTUmNxbXNGcFl1VEhDaC00NlZtX2FXdXptTGllWXVvWEM4WWxGSSIsInR5cGUiOiJoc3VsYWIudGVybWluYWwta2V5LzEiLCJ1c2VySWQiOiI1YTllMmI0MS0wYzdkLTRmM2UtOGI2NS0xZDJjM2U0ZjVhNjAifQ",
+        "signatures": [
+          {
+            "type": "webauthn",
+            "keyId": "sha256:758c001565c331bdbf3a425f23f1aea8189831d4576863ae2405f68c459b6641",
+            "signature": "MEQCIDBr4vB69thnV9CEzVonqdneXxlb_v-XoZUQhBY9e6kPAiBpPtaGXPO_DOvq314FyS6n-cqwAn9gtN6YZiYELzmB0w",
+            "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
+            "clientDataJSON": "eyJjaGFsbGVuZ2UiOiItQVNabWcyQ1Ixa01KNVYxWVRxN2poVEZGbGZaVWpOekhReVMyZkJIV3VvIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
+          }
+        ]
+      },
+      "expect": {
+        "accept": true,
+        "keyId": "sha256:3ed5cede0538592b9b0b2bb3c40bd608b5052de7bc36da6e12e66935aad19abc",
+        "signerKeyId": "sha256:758c001565c331bdbf3a425f23f1aea8189831d4576863ae2405f68c459b6641"
+      }
+    },
+    {
+      "name": "accepted: signed by a session key within 10 minutes of its sign-in",
+      "now": "2026-11-29T12:00:00Z",
+      "verifier": {
+        "rpId": "portal.hsulab.net",
+        "origins": [
+          "https://portal.hsulab.net"
+        ]
+      },
+      "userId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+      "links": [
+        {
+          "payload": "eyJjaGFpblNlcSI6MCwibGFiZWwiOiJBIHJvb3QiLCJuZXdLZXkiOnsia2V5SWQiOiJzaGEyNTY6NzA4NjNiY2MwMGY3ODYxYWIwNjEwMTU1MmMwM2IwZDllYThlYjA4MWEyMjQ0NjA0MjhiNzk0NmI5OGI2YTJmMCIsImxhYmVsIjoiQSByb290IiwicHVibGljS2V5IjoidnNXUTBlbkJsWnhBYS1pWFBzZDJhVTM2a1ZqMk52N3ZFZ3BMc2VTVjF1MCIsInR5cGUiOiJlZDI1NTE5In0sIm5vaXNlS2V5IjoiVEtLbFBlQ21GSVBBNkV3WDlSdnNIMWl5S3dMVTlKTHlqMWJkMEFOR0J4QSIsInByZXZIYXNoIjoiIiwidHlwZSI6ImhzdWxhYi5kZXZpY2UtbGluay8xIiwidXNlcklkIjoiNWE5ZTJiNDEtMGM3ZC00ZjNlLThiNjUtMWQyYzNlNGY1YTYwIn0",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "0wHkF7PaPBsfOB4phF6EV_OiNtn7169wY3rNbABh767LrI-tzi_NLLgXIUYzzlUkVocmHA-l4m8x2mx5PywFDA"
+            }
+          ]
+        },
+        {
+          "payload": "eyJjaGFpblNlcSI6MSwibGFiZWwiOiJpQ2xvdWQg6ZGw5YyZ5ZyIIiwibmV3S2V5Ijp7ImtleUlkIjoic2hhMjU2Ojc1OGMwMDE1NjVjMzMxYmRiZjNhNDI1ZjIzZjFhZWE4MTg5ODMxZDQ1NzY4NjNhZTI0MDVmNjhjNDU5YjY2NDEiLCJsYWJlbCI6ImlDbG91ZCDpkbDljJnlnIgiLCJwdWJsaWNLZXkiOiJwUUVDQXlZZ0FTRllJT2hCZTk0SXRMS24xeWdZTlJJVmtlUDBDMmZVQmg1eDFTWkp4ZG5WZXhobUlsZ2diTUdvMnZLemlTQk9QVWg4SjJUczNzUjJMZzJHeWx6SEpWekxUMFpLNGhnIiwidHlwZSI6IndlYmF1dGhuIn0sInByZXZIYXNoIjoiZFVjdXFOYlpYU3FDS1RkbTJnSktQMnUxUHEwbVVxWEViTXE4dVF3MWdyZyIsInR5cGUiOiJoc3VsYWIuZGV2aWNlLWxpbmsvMSIsInVzZXJJZCI6IjVhOWUyYjQxLTBjN2QtNGYzZS04YjY1LTFkMmMzZTRmNWE2MCJ9",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "FVVDlnXzBjJb514P5k_KiJLON6abhzzze5Pg7yVqlgESG_R6zcqAfx924on8D5cH0SzmjkD75cYyy08FDhdAAg"
+            }
+          ]
+        }
+      ],
+      "envelope": {
+        "payload": "eyJleHBpcmVzQXQiOiIyMDI2LTExLTI5VDIwOjAwOjAwWiIsImlzc3VlZEF0IjoiMjAyNi0xMS0yOVQxMjowMDowMFoiLCJrZXlJZCI6InNoYTI1NjozZWQ1Y2VkZTA1Mzg1OTJiOWIwYjJiYjNjNDBiZDYwOGI1MDUyZGU3YmMzNmRhNmUxMmU2NjkzNWFhZDE5YWJjIiwibGFiZWwiOiLntYLnq6_mqZ8gwrcgU2FmYXJpIiwibWFjaGluZUlkIjoiN2QxZjRjNTItM2E4ZS00YjZkLTljMjEtNWUwYThmMmI5ZDEwIiwibm9pc2VLZXkiOiJFTlo5UmJWTFFXbE1jTHRVT2JiRnpUYnl1c013NHVCdlFmMUFuS0tGalRVIiwibm9pc2VLZXlJZCI6InNoYTI1NjoyNjMwNWFiNDk0YTA5MjI4NWMzN2YxMTgzYWUyOWViODMzMTFkNmZlM2QxNjZmYTA2OGI4MDIxMDMyOTk3NDkzIiwibm9uY2UiOiJ2S3ptTUxueXljRUdQdjVOZEFqak9RIiwicHVibGljS2V5IjoiRDNaakVTUmNxbXNGcFl1VEhDaC00NlZtX2FXdXptTGllWXVvWEM4WWxGSSIsInR5cGUiOiJoc3VsYWIudGVybWluYWwta2V5LzEiLCJ1c2VySWQiOiI1YTllMmI0MS0wYzdkLTRmM2UtOGI2NS0xZDJjM2U0ZjVhNjAifQ",
+        "signatures": [
+          {
+            "type": "p256",
+            "keyId": "sha256:d763396498a395d67c62b9b5ee0bcda21c5f971ad8af7f9f6a178f1e0ec05da0",
+            "signature": "kQBrTjjjr1aZijSI-iXltqIeBNopHn0MJT9XoF08Y3yzzqNsoYeu2pet0RmKxf0mQKGZqvgCBUYji-9vuEqrfQ"
+          }
+        ]
+      },
+      "delegation": {
+        "payload": "eyJleHBpcmVzQXQiOiIyMDI2LTEyLTI5VDExOjU1OjAwWiIsImlzc3VlZEF0IjoiMjAyNi0xMS0yOVQxMTo1NTowMFoiLCJrZXlJZCI6InNoYTI1NjpkNzYzMzk2NDk4YTM5NWQ2N2M2MmI5YjVlZTBiY2RhMjFjNWY5NzFhZDhhZjdmOWY2YTE3OGYxZTBlYzA1ZGEwIiwibGFiZWwiOiJTYWZhcmkgwrcgTWFjQm9vayIsIm5vbmNlIjoiZWFxdFppekpaQXFFM0k2UGVOQUpvdyIsInB1YmxpY0tleSI6IkJGYW9LY1V6WmFjVklZVnF4VGlmLUVoLWg2R3E5U21ueGJJTm9JUkJQd1dVbnNxNEZMVWRacUFqYVE3OElIR1c0VUdWbThLYTBzaDJxRlNBaUNrWWxlYyIsInR5cGUiOiJoc3VsYWIuc2Vzc2lvbi1rZXkvMSJ9",
+        "signatures": [
+          {
+            "type": "webauthn",
+            "keyId": "sha256:758c001565c331bdbf3a425f23f1aea8189831d4576863ae2405f68c459b6641",
+            "signature": "MEUCIGW3E8eMNfLiVryUKxRdvxMooDgg_bCMKwj02mrVEYNoAiEAjVoT1AlpboGJqFXfdDDUFSqLA6lwC4JnteoDRazggrk",
+            "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
+            "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJmRF9iOHdlYTBGdkl1SzlCZzRjMExFQjJnNnlzdlJyTUJNTEJHRGV6eHlvIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
+          }
+        ]
+      },
+      "expect": {
+        "accept": true,
+        "keyId": "sha256:3ed5cede0538592b9b0b2bb3c40bd608b5052de7bc36da6e12e66935aad19abc",
+        "signerKeyId": "sha256:d763396498a395d67c62b9b5ee0bcda21c5f971ad8af7f9f6a178f1e0ec05da0",
+        "delegationKeyId": "sha256:758c001565c331bdbf3a425f23f1aea8189831d4576863ae2405f68c459b6641"
+      }
+    },
+    {
+      "name": "accepted, but no new stream: issued more than 10 minutes ago",
+      "now": "2026-11-29T12:00:00Z",
+      "verifier": {
+        "rpId": "portal.hsulab.net",
+        "origins": [
+          "https://portal.hsulab.net"
+        ]
+      },
+      "userId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+      "links": [
+        {
+          "payload": "eyJjaGFpblNlcSI6MCwibGFiZWwiOiJBIHJvb3QiLCJuZXdLZXkiOnsia2V5SWQiOiJzaGEyNTY6NzA4NjNiY2MwMGY3ODYxYWIwNjEwMTU1MmMwM2IwZDllYThlYjA4MWEyMjQ0NjA0MjhiNzk0NmI5OGI2YTJmMCIsImxhYmVsIjoiQSByb290IiwicHVibGljS2V5IjoidnNXUTBlbkJsWnhBYS1pWFBzZDJhVTM2a1ZqMk52N3ZFZ3BMc2VTVjF1MCIsInR5cGUiOiJlZDI1NTE5In0sIm5vaXNlS2V5IjoiVEtLbFBlQ21GSVBBNkV3WDlSdnNIMWl5S3dMVTlKTHlqMWJkMEFOR0J4QSIsInByZXZIYXNoIjoiIiwidHlwZSI6ImhzdWxhYi5kZXZpY2UtbGluay8xIiwidXNlcklkIjoiNWE5ZTJiNDEtMGM3ZC00ZjNlLThiNjUtMWQyYzNlNGY1YTYwIn0",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "0wHkF7PaPBsfOB4phF6EV_OiNtn7169wY3rNbABh767LrI-tzi_NLLgXIUYzzlUkVocmHA-l4m8x2mx5PywFDA"
+            }
+          ]
+        },
+        {
+          "payload": "eyJjaGFpblNlcSI6MSwibGFiZWwiOiJpQ2xvdWQg6ZGw5YyZ5ZyIIiwibmV3S2V5Ijp7ImtleUlkIjoic2hhMjU2Ojc1OGMwMDE1NjVjMzMxYmRiZjNhNDI1ZjIzZjFhZWE4MTg5ODMxZDQ1NzY4NjNhZTI0MDVmNjhjNDU5YjY2NDEiLCJsYWJlbCI6ImlDbG91ZCDpkbDljJnlnIgiLCJwdWJsaWNLZXkiOiJwUUVDQXlZZ0FTRllJT2hCZTk0SXRMS24xeWdZTlJJVmtlUDBDMmZVQmg1eDFTWkp4ZG5WZXhobUlsZ2diTUdvMnZLemlTQk9QVWg4SjJUczNzUjJMZzJHeWx6SEpWekxUMFpLNGhnIiwidHlwZSI6IndlYmF1dGhuIn0sInByZXZIYXNoIjoiZFVjdXFOYlpYU3FDS1RkbTJnSktQMnUxUHEwbVVxWEViTXE4dVF3MWdyZyIsInR5cGUiOiJoc3VsYWIuZGV2aWNlLWxpbmsvMSIsInVzZXJJZCI6IjVhOWUyYjQxLTBjN2QtNGYzZS04YjY1LTFkMmMzZTRmNWE2MCJ9",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "FVVDlnXzBjJb514P5k_KiJLON6abhzzze5Pg7yVqlgESG_R6zcqAfx924on8D5cH0SzmjkD75cYyy08FDhdAAg"
+            }
+          ]
+        }
+      ],
+      "envelope": {
+        "payload": "eyJleHBpcmVzQXQiOiIyMDI2LTExLTI5VDE5OjQwOjAwWiIsImlzc3VlZEF0IjoiMjAyNi0xMS0yOVQxMTo0MDowMFoiLCJrZXlJZCI6InNoYTI1NjozZWQ1Y2VkZTA1Mzg1OTJiOWIwYjJiYjNjNDBiZDYwOGI1MDUyZGU3YmMzNmRhNmUxMmU2NjkzNWFhZDE5YWJjIiwibGFiZWwiOiLntYLnq6_mqZ8gwrcgU2FmYXJpIiwibWFjaGluZUlkIjoiN2QxZjRjNTItM2E4ZS00YjZkLTljMjEtNWUwYThmMmI5ZDEwIiwibm9pc2VLZXkiOiJFTlo5UmJWTFFXbE1jTHRVT2JiRnpUYnl1c013NHVCdlFmMUFuS0tGalRVIiwibm9pc2VLZXlJZCI6InNoYTI1NjoyNjMwNWFiNDk0YTA5MjI4NWMzN2YxMTgzYWUyOWViODMzMTFkNmZlM2QxNjZmYTA2OGI4MDIxMDMyOTk3NDkzIiwibm9uY2UiOiJ2S3ptTUxueXljRUdQdjVOZEFqak9RIiwicHVibGljS2V5IjoiRDNaakVTUmNxbXNGcFl1VEhDaC00NlZtX2FXdXptTGllWXVvWEM4WWxGSSIsInR5cGUiOiJoc3VsYWIudGVybWluYWwta2V5LzEiLCJ1c2VySWQiOiI1YTllMmI0MS0wYzdkLTRmM2UtOGI2NS0xZDJjM2U0ZjVhNjAifQ",
+        "signatures": [
+          {
+            "type": "webauthn",
+            "keyId": "sha256:758c001565c331bdbf3a425f23f1aea8189831d4576863ae2405f68c459b6641",
+            "signature": "MEUCIQC6mxop4jL4hmr1lvDaE-dWHqVLKyIPcD5wRsGYFvh7OAIgYlNz6bowtaYdI1xsXJ7Id33ZpE8NjgcaXb4PcvKsNNY",
+            "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
+            "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJtRHRZNFJJTmdKaWxLcVBPQjRzY2F0UXo0UXFhSkZtbDA2bkFJRTF1MzNVIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
+          }
+        ]
+      },
+      "expect": {
+        "accept": true,
+        "keyId": "sha256:3ed5cede0538592b9b0b2bb3c40bd608b5052de7bc36da6e12e66935aad19abc",
+        "signerKeyId": "sha256:758c001565c331bdbf3a425f23f1aea8189831d4576863ae2405f68c459b6641",
+        "open": "terminal_key_closed"
+      }
+    },
+    {
+      "name": "rejected: signed by a session key hours after its sign-in",
+      "now": "2026-11-29T12:00:00Z",
+      "verifier": {
+        "rpId": "portal.hsulab.net",
+        "origins": [
+          "https://portal.hsulab.net"
+        ]
+      },
+      "userId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+      "links": [
+        {
+          "payload": "eyJjaGFpblNlcSI6MCwibGFiZWwiOiJBIHJvb3QiLCJuZXdLZXkiOnsia2V5SWQiOiJzaGEyNTY6NzA4NjNiY2MwMGY3ODYxYWIwNjEwMTU1MmMwM2IwZDllYThlYjA4MWEyMjQ0NjA0MjhiNzk0NmI5OGI2YTJmMCIsImxhYmVsIjoiQSByb290IiwicHVibGljS2V5IjoidnNXUTBlbkJsWnhBYS1pWFBzZDJhVTM2a1ZqMk52N3ZFZ3BMc2VTVjF1MCIsInR5cGUiOiJlZDI1NTE5In0sIm5vaXNlS2V5IjoiVEtLbFBlQ21GSVBBNkV3WDlSdnNIMWl5S3dMVTlKTHlqMWJkMEFOR0J4QSIsInByZXZIYXNoIjoiIiwidHlwZSI6ImhzdWxhYi5kZXZpY2UtbGluay8xIiwidXNlcklkIjoiNWE5ZTJiNDEtMGM3ZC00ZjNlLThiNjUtMWQyYzNlNGY1YTYwIn0",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "0wHkF7PaPBsfOB4phF6EV_OiNtn7169wY3rNbABh767LrI-tzi_NLLgXIUYzzlUkVocmHA-l4m8x2mx5PywFDA"
+            }
+          ]
+        },
+        {
+          "payload": "eyJjaGFpblNlcSI6MSwibGFiZWwiOiJpQ2xvdWQg6ZGw5YyZ5ZyIIiwibmV3S2V5Ijp7ImtleUlkIjoic2hhMjU2Ojc1OGMwMDE1NjVjMzMxYmRiZjNhNDI1ZjIzZjFhZWE4MTg5ODMxZDQ1NzY4NjNhZTI0MDVmNjhjNDU5YjY2NDEiLCJsYWJlbCI6ImlDbG91ZCDpkbDljJnlnIgiLCJwdWJsaWNLZXkiOiJwUUVDQXlZZ0FTRllJT2hCZTk0SXRMS24xeWdZTlJJVmtlUDBDMmZVQmg1eDFTWkp4ZG5WZXhobUlsZ2diTUdvMnZLemlTQk9QVWg4SjJUczNzUjJMZzJHeWx6SEpWekxUMFpLNGhnIiwidHlwZSI6IndlYmF1dGhuIn0sInByZXZIYXNoIjoiZFVjdXFOYlpYU3FDS1RkbTJnSktQMnUxUHEwbVVxWEViTXE4dVF3MWdyZyIsInR5cGUiOiJoc3VsYWIuZGV2aWNlLWxpbmsvMSIsInVzZXJJZCI6IjVhOWUyYjQxLTBjN2QtNGYzZS04YjY1LTFkMmMzZTRmNWE2MCJ9",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "FVVDlnXzBjJb514P5k_KiJLON6abhzzze5Pg7yVqlgESG_R6zcqAfx924on8D5cH0SzmjkD75cYyy08FDhdAAg"
+            }
+          ]
+        }
+      ],
+      "envelope": {
+        "payload": "eyJleHBpcmVzQXQiOiIyMDI2LTExLTI5VDIwOjAwOjAwWiIsImlzc3VlZEF0IjoiMjAyNi0xMS0yOVQxMjowMDowMFoiLCJrZXlJZCI6InNoYTI1NjozZWQ1Y2VkZTA1Mzg1OTJiOWIwYjJiYjNjNDBiZDYwOGI1MDUyZGU3YmMzNmRhNmUxMmU2NjkzNWFhZDE5YWJjIiwibGFiZWwiOiLntYLnq6_mqZ8gwrcgU2FmYXJpIiwibWFjaGluZUlkIjoiN2QxZjRjNTItM2E4ZS00YjZkLTljMjEtNWUwYThmMmI5ZDEwIiwibm9pc2VLZXkiOiJFTlo5UmJWTFFXbE1jTHRVT2JiRnpUYnl1c013NHVCdlFmMUFuS0tGalRVIiwibm9pc2VLZXlJZCI6InNoYTI1NjoyNjMwNWFiNDk0YTA5MjI4NWMzN2YxMTgzYWUyOWViODMzMTFkNmZlM2QxNjZmYTA2OGI4MDIxMDMyOTk3NDkzIiwibm9uY2UiOiJ2S3ptTUxueXljRUdQdjVOZEFqak9RIiwicHVibGljS2V5IjoiRDNaakVTUmNxbXNGcFl1VEhDaC00NlZtX2FXdXptTGllWXVvWEM4WWxGSSIsInR5cGUiOiJoc3VsYWIudGVybWluYWwta2V5LzEiLCJ1c2VySWQiOiI1YTllMmI0MS0wYzdkLTRmM2UtOGI2NS0xZDJjM2U0ZjVhNjAifQ",
+        "signatures": [
+          {
+            "type": "p256",
+            "keyId": "sha256:d763396498a395d67c62b9b5ee0bcda21c5f971ad8af7f9f6a178f1e0ec05da0",
+            "signature": "8KUk5-Z_3WuboYmZMeDSIz4SYj1t_iNlQrsDQH8SZ427Rv67FahN8vlq0ZOSwYVB2iOISyaeYRdLrzvMLUXFLA"
+          }
+        ]
+      },
+      "delegation": {
+        "payload": "eyJleHBpcmVzQXQiOiIyMDI2LTEyLTI5VDA5OjAwOjAwWiIsImlzc3VlZEF0IjoiMjAyNi0xMS0yOVQwOTowMDowMFoiLCJrZXlJZCI6InNoYTI1NjpkNzYzMzk2NDk4YTM5NWQ2N2M2MmI5YjVlZTBiY2RhMjFjNWY5NzFhZDhhZjdmOWY2YTE3OGYxZTBlYzA1ZGEwIiwibGFiZWwiOiJTYWZhcmkgwrcgTWFjQm9vayIsIm5vbmNlIjoiZWFxdFppekpaQXFFM0k2UGVOQUpvdyIsInB1YmxpY0tleSI6IkJGYW9LY1V6WmFjVklZVnF4VGlmLUVoLWg2R3E5U21ueGJJTm9JUkJQd1dVbnNxNEZMVWRacUFqYVE3OElIR1c0VUdWbThLYTBzaDJxRlNBaUNrWWxlYyIsInR5cGUiOiJoc3VsYWIuc2Vzc2lvbi1rZXkvMSJ9",
+        "signatures": [
+          {
+            "type": "webauthn",
+            "keyId": "sha256:758c001565c331bdbf3a425f23f1aea8189831d4576863ae2405f68c459b6641",
+            "signature": "MEUCIH0Y1HUDHZaq91QIhm7_SggXKWpIwaTX-Z-_JDfMmy5iAiEA8ZwCxqnnLHLnTfEe8BOURioTkDuJ1PZl1rN4g7FmBCQ",
+            "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
+            "clientDataJSON": "eyJjaGFsbGVuZ2UiOiIxdkNhSm5yUHNQRjNscFFKaWZKSUkwSTlsY0toZVpUR0RDYWdHa3hueGs4IiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
+          }
+        ]
+      },
+      "expect": {
+        "reject": "session_key_stale"
+      }
+    },
+    {
+      "name": "rejected: a session-key signature without its delegation",
+      "now": "2026-11-29T12:00:00Z",
+      "verifier": {
+        "rpId": "portal.hsulab.net",
+        "origins": [
+          "https://portal.hsulab.net"
+        ]
+      },
+      "userId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+      "links": [
+        {
+          "payload": "eyJjaGFpblNlcSI6MCwibGFiZWwiOiJBIHJvb3QiLCJuZXdLZXkiOnsia2V5SWQiOiJzaGEyNTY6NzA4NjNiY2MwMGY3ODYxYWIwNjEwMTU1MmMwM2IwZDllYThlYjA4MWEyMjQ0NjA0MjhiNzk0NmI5OGI2YTJmMCIsImxhYmVsIjoiQSByb290IiwicHVibGljS2V5IjoidnNXUTBlbkJsWnhBYS1pWFBzZDJhVTM2a1ZqMk52N3ZFZ3BMc2VTVjF1MCIsInR5cGUiOiJlZDI1NTE5In0sIm5vaXNlS2V5IjoiVEtLbFBlQ21GSVBBNkV3WDlSdnNIMWl5S3dMVTlKTHlqMWJkMEFOR0J4QSIsInByZXZIYXNoIjoiIiwidHlwZSI6ImhzdWxhYi5kZXZpY2UtbGluay8xIiwidXNlcklkIjoiNWE5ZTJiNDEtMGM3ZC00ZjNlLThiNjUtMWQyYzNlNGY1YTYwIn0",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "0wHkF7PaPBsfOB4phF6EV_OiNtn7169wY3rNbABh767LrI-tzi_NLLgXIUYzzlUkVocmHA-l4m8x2mx5PywFDA"
+            }
+          ]
+        },
+        {
+          "payload": "eyJjaGFpblNlcSI6MSwibGFiZWwiOiJpQ2xvdWQg6ZGw5YyZ5ZyIIiwibmV3S2V5Ijp7ImtleUlkIjoic2hhMjU2Ojc1OGMwMDE1NjVjMzMxYmRiZjNhNDI1ZjIzZjFhZWE4MTg5ODMxZDQ1NzY4NjNhZTI0MDVmNjhjNDU5YjY2NDEiLCJsYWJlbCI6ImlDbG91ZCDpkbDljJnlnIgiLCJwdWJsaWNLZXkiOiJwUUVDQXlZZ0FTRllJT2hCZTk0SXRMS24xeWdZTlJJVmtlUDBDMmZVQmg1eDFTWkp4ZG5WZXhobUlsZ2diTUdvMnZLemlTQk9QVWg4SjJUczNzUjJMZzJHeWx6SEpWekxUMFpLNGhnIiwidHlwZSI6IndlYmF1dGhuIn0sInByZXZIYXNoIjoiZFVjdXFOYlpYU3FDS1RkbTJnSktQMnUxUHEwbVVxWEViTXE4dVF3MWdyZyIsInR5cGUiOiJoc3VsYWIuZGV2aWNlLWxpbmsvMSIsInVzZXJJZCI6IjVhOWUyYjQxLTBjN2QtNGYzZS04YjY1LTFkMmMzZTRmNWE2MCJ9",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "FVVDlnXzBjJb514P5k_KiJLON6abhzzze5Pg7yVqlgESG_R6zcqAfx924on8D5cH0SzmjkD75cYyy08FDhdAAg"
+            }
+          ]
+        }
+      ],
+      "envelope": {
+        "payload": "eyJleHBpcmVzQXQiOiIyMDI2LTExLTI5VDIwOjAwOjAwWiIsImlzc3VlZEF0IjoiMjAyNi0xMS0yOVQxMjowMDowMFoiLCJrZXlJZCI6InNoYTI1NjozZWQ1Y2VkZTA1Mzg1OTJiOWIwYjJiYjNjNDBiZDYwOGI1MDUyZGU3YmMzNmRhNmUxMmU2NjkzNWFhZDE5YWJjIiwibGFiZWwiOiLntYLnq6_mqZ8gwrcgU2FmYXJpIiwibWFjaGluZUlkIjoiN2QxZjRjNTItM2E4ZS00YjZkLTljMjEtNWUwYThmMmI5ZDEwIiwibm9pc2VLZXkiOiJFTlo5UmJWTFFXbE1jTHRVT2JiRnpUYnl1c013NHVCdlFmMUFuS0tGalRVIiwibm9pc2VLZXlJZCI6InNoYTI1NjoyNjMwNWFiNDk0YTA5MjI4NWMzN2YxMTgzYWUyOWViODMzMTFkNmZlM2QxNjZmYTA2OGI4MDIxMDMyOTk3NDkzIiwibm9uY2UiOiJ2S3ptTUxueXljRUdQdjVOZEFqak9RIiwicHVibGljS2V5IjoiRDNaakVTUmNxbXNGcFl1VEhDaC00NlZtX2FXdXptTGllWXVvWEM4WWxGSSIsInR5cGUiOiJoc3VsYWIudGVybWluYWwta2V5LzEiLCJ1c2VySWQiOiI1YTllMmI0MS0wYzdkLTRmM2UtOGI2NS0xZDJjM2U0ZjVhNjAifQ",
+        "signatures": [
+          {
+            "type": "p256",
+            "keyId": "sha256:d763396498a395d67c62b9b5ee0bcda21c5f971ad8af7f9f6a178f1e0ec05da0",
+            "signature": "_-HbLjN78WsAVmbngjO4v_WFym86-KiYDB9Q2oLpGMI55zX-t1vgDDKQqJv_0YJ7z_sBWq3mqAd6O9r4rV4Ovg"
+          }
+        ]
+      },
+      "expect": {
+        "reject": "terminal_key_invalid"
+      }
+    },
+    {
+      "name": "rejected: a Passkey signature that carries a delegation",
+      "now": "2026-11-29T12:00:00Z",
+      "verifier": {
+        "rpId": "portal.hsulab.net",
+        "origins": [
+          "https://portal.hsulab.net"
+        ]
+      },
+      "userId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+      "links": [
+        {
+          "payload": "eyJjaGFpblNlcSI6MCwibGFiZWwiOiJBIHJvb3QiLCJuZXdLZXkiOnsia2V5SWQiOiJzaGEyNTY6NzA4NjNiY2MwMGY3ODYxYWIwNjEwMTU1MmMwM2IwZDllYThlYjA4MWEyMjQ0NjA0MjhiNzk0NmI5OGI2YTJmMCIsImxhYmVsIjoiQSByb290IiwicHVibGljS2V5IjoidnNXUTBlbkJsWnhBYS1pWFBzZDJhVTM2a1ZqMk52N3ZFZ3BMc2VTVjF1MCIsInR5cGUiOiJlZDI1NTE5In0sIm5vaXNlS2V5IjoiVEtLbFBlQ21GSVBBNkV3WDlSdnNIMWl5S3dMVTlKTHlqMWJkMEFOR0J4QSIsInByZXZIYXNoIjoiIiwidHlwZSI6ImhzdWxhYi5kZXZpY2UtbGluay8xIiwidXNlcklkIjoiNWE5ZTJiNDEtMGM3ZC00ZjNlLThiNjUtMWQyYzNlNGY1YTYwIn0",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "0wHkF7PaPBsfOB4phF6EV_OiNtn7169wY3rNbABh767LrI-tzi_NLLgXIUYzzlUkVocmHA-l4m8x2mx5PywFDA"
+            }
+          ]
+        },
+        {
+          "payload": "eyJjaGFpblNlcSI6MSwibGFiZWwiOiJpQ2xvdWQg6ZGw5YyZ5ZyIIiwibmV3S2V5Ijp7ImtleUlkIjoic2hhMjU2Ojc1OGMwMDE1NjVjMzMxYmRiZjNhNDI1ZjIzZjFhZWE4MTg5ODMxZDQ1NzY4NjNhZTI0MDVmNjhjNDU5YjY2NDEiLCJsYWJlbCI6ImlDbG91ZCDpkbDljJnlnIgiLCJwdWJsaWNLZXkiOiJwUUVDQXlZZ0FTRllJT2hCZTk0SXRMS24xeWdZTlJJVmtlUDBDMmZVQmg1eDFTWkp4ZG5WZXhobUlsZ2diTUdvMnZLemlTQk9QVWg4SjJUczNzUjJMZzJHeWx6SEpWekxUMFpLNGhnIiwidHlwZSI6IndlYmF1dGhuIn0sInByZXZIYXNoIjoiZFVjdXFOYlpYU3FDS1RkbTJnSktQMnUxUHEwbVVxWEViTXE4dVF3MWdyZyIsInR5cGUiOiJoc3VsYWIuZGV2aWNlLWxpbmsvMSIsInVzZXJJZCI6IjVhOWUyYjQxLTBjN2QtNGYzZS04YjY1LTFkMmMzZTRmNWE2MCJ9",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "FVVDlnXzBjJb514P5k_KiJLON6abhzzze5Pg7yVqlgESG_R6zcqAfx924on8D5cH0SzmjkD75cYyy08FDhdAAg"
+            }
+          ]
+        }
+      ],
+      "envelope": {
+        "payload": "eyJleHBpcmVzQXQiOiIyMDI2LTExLTI5VDIwOjAwOjAwWiIsImlzc3VlZEF0IjoiMjAyNi0xMS0yOVQxMjowMDowMFoiLCJrZXlJZCI6InNoYTI1NjozZWQ1Y2VkZTA1Mzg1OTJiOWIwYjJiYjNjNDBiZDYwOGI1MDUyZGU3YmMzNmRhNmUxMmU2NjkzNWFhZDE5YWJjIiwibGFiZWwiOiLntYLnq6_mqZ8gwrcgU2FmYXJpIiwibWFjaGluZUlkIjoiN2QxZjRjNTItM2E4ZS00YjZkLTljMjEtNWUwYThmMmI5ZDEwIiwibm9pc2VLZXkiOiJFTlo5UmJWTFFXbE1jTHRVT2JiRnpUYnl1c013NHVCdlFmMUFuS0tGalRVIiwibm9pc2VLZXlJZCI6InNoYTI1NjoyNjMwNWFiNDk0YTA5MjI4NWMzN2YxMTgzYWUyOWViODMzMTFkNmZlM2QxNjZmYTA2OGI4MDIxMDMyOTk3NDkzIiwibm9uY2UiOiJ2S3ptTUxueXljRUdQdjVOZEFqak9RIiwicHVibGljS2V5IjoiRDNaakVTUmNxbXNGcFl1VEhDaC00NlZtX2FXdXptTGllWXVvWEM4WWxGSSIsInR5cGUiOiJoc3VsYWIudGVybWluYWwta2V5LzEiLCJ1c2VySWQiOiI1YTllMmI0MS0wYzdkLTRmM2UtOGI2NS0xZDJjM2U0ZjVhNjAifQ",
+        "signatures": [
+          {
+            "type": "webauthn",
+            "keyId": "sha256:758c001565c331bdbf3a425f23f1aea8189831d4576863ae2405f68c459b6641",
+            "signature": "MEUCIHslIijOSEZy9TqbB3RWJDydqAjdYouMCVB1OyWN76N7AiEA82HRYZAwMUv7WC9UEmGkaWPXXHY-MQ1Cud4KzyYEStc",
+            "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
+            "clientDataJSON": "eyJjaGFsbGVuZ2UiOiItQVNabWcyQ1Ixa01KNVYxWVRxN2poVEZGbGZaVWpOekhReVMyZkJIV3VvIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
+          }
+        ]
+      },
+      "delegation": {
+        "payload": "eyJleHBpcmVzQXQiOiIyMDI2LTEyLTI5VDExOjU1OjAwWiIsImlzc3VlZEF0IjoiMjAyNi0xMS0yOVQxMTo1NTowMFoiLCJrZXlJZCI6InNoYTI1NjpkNzYzMzk2NDk4YTM5NWQ2N2M2MmI5YjVlZTBiY2RhMjFjNWY5NzFhZDhhZjdmOWY2YTE3OGYxZTBlYzA1ZGEwIiwibGFiZWwiOiJTYWZhcmkgwrcgTWFjQm9vayIsIm5vbmNlIjoiZWFxdFppekpaQXFFM0k2UGVOQUpvdyIsInB1YmxpY0tleSI6IkJGYW9LY1V6WmFjVklZVnF4VGlmLUVoLWg2R3E5U21ueGJJTm9JUkJQd1dVbnNxNEZMVWRacUFqYVE3OElIR1c0VUdWbThLYTBzaDJxRlNBaUNrWWxlYyIsInR5cGUiOiJoc3VsYWIuc2Vzc2lvbi1rZXkvMSJ9",
+        "signatures": [
+          {
+            "type": "webauthn",
+            "keyId": "sha256:758c001565c331bdbf3a425f23f1aea8189831d4576863ae2405f68c459b6641",
+            "signature": "MEUCIGW3E8eMNfLiVryUKxRdvxMooDgg_bCMKwj02mrVEYNoAiEAjVoT1AlpboGJqFXfdDDUFSqLA6lwC4JnteoDRazggrk",
+            "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
+            "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJmRF9iOHdlYTBGdkl1SzlCZzRjMExFQjJnNnlzdlJyTUJNTEJHRGV6eHlvIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
+          }
+        ]
+      },
+      "expect": {
+        "reject": "terminal_key_invalid"
+      }
+    },
+    {
+      "name": "rejected: signed by a CLI key of the chain",
+      "now": "2026-11-29T12:00:00Z",
+      "verifier": {
+        "rpId": "portal.hsulab.net",
+        "origins": [
+          "https://portal.hsulab.net"
+        ]
+      },
+      "userId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+      "links": [
+        {
+          "payload": "eyJjaGFpblNlcSI6MCwibGFiZWwiOiJBIHJvb3QiLCJuZXdLZXkiOnsia2V5SWQiOiJzaGEyNTY6NzA4NjNiY2MwMGY3ODYxYWIwNjEwMTU1MmMwM2IwZDllYThlYjA4MWEyMjQ0NjA0MjhiNzk0NmI5OGI2YTJmMCIsImxhYmVsIjoiQSByb290IiwicHVibGljS2V5IjoidnNXUTBlbkJsWnhBYS1pWFBzZDJhVTM2a1ZqMk52N3ZFZ3BMc2VTVjF1MCIsInR5cGUiOiJlZDI1NTE5In0sIm5vaXNlS2V5IjoiVEtLbFBlQ21GSVBBNkV3WDlSdnNIMWl5S3dMVTlKTHlqMWJkMEFOR0J4QSIsInByZXZIYXNoIjoiIiwidHlwZSI6ImhzdWxhYi5kZXZpY2UtbGluay8xIiwidXNlcklkIjoiNWE5ZTJiNDEtMGM3ZC00ZjNlLThiNjUtMWQyYzNlNGY1YTYwIn0",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "0wHkF7PaPBsfOB4phF6EV_OiNtn7169wY3rNbABh767LrI-tzi_NLLgXIUYzzlUkVocmHA-l4m8x2mx5PywFDA"
+            }
+          ]
+        },
+        {
+          "payload": "eyJjaGFpblNlcSI6MSwibGFiZWwiOiJpQ2xvdWQg6ZGw5YyZ5ZyIIiwibmV3S2V5Ijp7ImtleUlkIjoic2hhMjU2Ojc1OGMwMDE1NjVjMzMxYmRiZjNhNDI1ZjIzZjFhZWE4MTg5ODMxZDQ1NzY4NjNhZTI0MDVmNjhjNDU5YjY2NDEiLCJsYWJlbCI6ImlDbG91ZCDpkbDljJnlnIgiLCJwdWJsaWNLZXkiOiJwUUVDQXlZZ0FTRllJT2hCZTk0SXRMS24xeWdZTlJJVmtlUDBDMmZVQmg1eDFTWkp4ZG5WZXhobUlsZ2diTUdvMnZLemlTQk9QVWg4SjJUczNzUjJMZzJHeWx6SEpWekxUMFpLNGhnIiwidHlwZSI6IndlYmF1dGhuIn0sInByZXZIYXNoIjoiZFVjdXFOYlpYU3FDS1RkbTJnSktQMnUxUHEwbVVxWEViTXE4dVF3MWdyZyIsInR5cGUiOiJoc3VsYWIuZGV2aWNlLWxpbmsvMSIsInVzZXJJZCI6IjVhOWUyYjQxLTBjN2QtNGYzZS04YjY1LTFkMmMzZTRmNWE2MCJ9",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "FVVDlnXzBjJb514P5k_KiJLON6abhzzze5Pg7yVqlgESG_R6zcqAfx924on8D5cH0SzmjkD75cYyy08FDhdAAg"
+            }
+          ]
+        }
+      ],
+      "envelope": {
+        "payload": "eyJleHBpcmVzQXQiOiIyMDI2LTExLTI5VDIwOjAwOjAwWiIsImlzc3VlZEF0IjoiMjAyNi0xMS0yOVQxMjowMDowMFoiLCJrZXlJZCI6InNoYTI1NjozZWQ1Y2VkZTA1Mzg1OTJiOWIwYjJiYjNjNDBiZDYwOGI1MDUyZGU3YmMzNmRhNmUxMmU2NjkzNWFhZDE5YWJjIiwibGFiZWwiOiLntYLnq6_mqZ8gwrcgU2FmYXJpIiwibWFjaGluZUlkIjoiN2QxZjRjNTItM2E4ZS00YjZkLTljMjEtNWUwYThmMmI5ZDEwIiwibm9pc2VLZXkiOiJFTlo5UmJWTFFXbE1jTHRVT2JiRnpUYnl1c013NHVCdlFmMUFuS0tGalRVIiwibm9pc2VLZXlJZCI6InNoYTI1NjoyNjMwNWFiNDk0YTA5MjI4NWMzN2YxMTgzYWUyOWViODMzMTFkNmZlM2QxNjZmYTA2OGI4MDIxMDMyOTk3NDkzIiwibm9uY2UiOiJ2S3ptTUxueXljRUdQdjVOZEFqak9RIiwicHVibGljS2V5IjoiRDNaakVTUmNxbXNGcFl1VEhDaC00NlZtX2FXdXptTGllWXVvWEM4WWxGSSIsInR5cGUiOiJoc3VsYWIudGVybWluYWwta2V5LzEiLCJ1c2VySWQiOiI1YTllMmI0MS0wYzdkLTRmM2UtOGI2NS0xZDJjM2U0ZjVhNjAifQ",
+        "signatures": [
+          {
+            "type": "ed25519",
+            "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+            "signature": "Q3JbPbyqYzAmfF8SQjFpOX6AmhKGTIq8ldywUtRcBKdIA1sv3LizfL8hXjYq4aIUj8ZTdexNKSA-nbO0tE3jAg"
+          }
+        ]
+      },
+      "expect": {
+        "reject": "terminal_key_invalid"
+      }
+    },
+    {
+      "name": "rejected: userId of another user",
+      "now": "2026-11-29T12:00:00Z",
+      "verifier": {
+        "rpId": "portal.hsulab.net",
+        "origins": [
+          "https://portal.hsulab.net"
+        ]
+      },
+      "userId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+      "links": [
+        {
+          "payload": "eyJjaGFpblNlcSI6MCwibGFiZWwiOiJBIHJvb3QiLCJuZXdLZXkiOnsia2V5SWQiOiJzaGEyNTY6NzA4NjNiY2MwMGY3ODYxYWIwNjEwMTU1MmMwM2IwZDllYThlYjA4MWEyMjQ0NjA0MjhiNzk0NmI5OGI2YTJmMCIsImxhYmVsIjoiQSByb290IiwicHVibGljS2V5IjoidnNXUTBlbkJsWnhBYS1pWFBzZDJhVTM2a1ZqMk52N3ZFZ3BMc2VTVjF1MCIsInR5cGUiOiJlZDI1NTE5In0sIm5vaXNlS2V5IjoiVEtLbFBlQ21GSVBBNkV3WDlSdnNIMWl5S3dMVTlKTHlqMWJkMEFOR0J4QSIsInByZXZIYXNoIjoiIiwidHlwZSI6ImhzdWxhYi5kZXZpY2UtbGluay8xIiwidXNlcklkIjoiNWE5ZTJiNDEtMGM3ZC00ZjNlLThiNjUtMWQyYzNlNGY1YTYwIn0",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "0wHkF7PaPBsfOB4phF6EV_OiNtn7169wY3rNbABh767LrI-tzi_NLLgXIUYzzlUkVocmHA-l4m8x2mx5PywFDA"
+            }
+          ]
+        },
+        {
+          "payload": "eyJjaGFpblNlcSI6MSwibGFiZWwiOiJpQ2xvdWQg6ZGw5YyZ5ZyIIiwibmV3S2V5Ijp7ImtleUlkIjoic2hhMjU2Ojc1OGMwMDE1NjVjMzMxYmRiZjNhNDI1ZjIzZjFhZWE4MTg5ODMxZDQ1NzY4NjNhZTI0MDVmNjhjNDU5YjY2NDEiLCJsYWJlbCI6ImlDbG91ZCDpkbDljJnlnIgiLCJwdWJsaWNLZXkiOiJwUUVDQXlZZ0FTRllJT2hCZTk0SXRMS24xeWdZTlJJVmtlUDBDMmZVQmg1eDFTWkp4ZG5WZXhobUlsZ2diTUdvMnZLemlTQk9QVWg4SjJUczNzUjJMZzJHeWx6SEpWekxUMFpLNGhnIiwidHlwZSI6IndlYmF1dGhuIn0sInByZXZIYXNoIjoiZFVjdXFOYlpYU3FDS1RkbTJnSktQMnUxUHEwbVVxWEViTXE4dVF3MWdyZyIsInR5cGUiOiJoc3VsYWIuZGV2aWNlLWxpbmsvMSIsInVzZXJJZCI6IjVhOWUyYjQxLTBjN2QtNGYzZS04YjY1LTFkMmMzZTRmNWE2MCJ9",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "FVVDlnXzBjJb514P5k_KiJLON6abhzzze5Pg7yVqlgESG_R6zcqAfx924on8D5cH0SzmjkD75cYyy08FDhdAAg"
+            }
+          ]
+        }
+      ],
+      "envelope": {
+        "payload": "eyJleHBpcmVzQXQiOiIyMDI2LTExLTI5VDIwOjAwOjAwWiIsImlzc3VlZEF0IjoiMjAyNi0xMS0yOVQxMjowMDowMFoiLCJrZXlJZCI6InNoYTI1NjozZWQ1Y2VkZTA1Mzg1OTJiOWIwYjJiYjNjNDBiZDYwOGI1MDUyZGU3YmMzNmRhNmUxMmU2NjkzNWFhZDE5YWJjIiwibGFiZWwiOiLntYLnq6_mqZ8gwrcgU2FmYXJpIiwibWFjaGluZUlkIjoiN2QxZjRjNTItM2E4ZS00YjZkLTljMjEtNWUwYThmMmI5ZDEwIiwibm9pc2VLZXkiOiJFTlo5UmJWTFFXbE1jTHRVT2JiRnpUYnl1c013NHVCdlFmMUFuS0tGalRVIiwibm9pc2VLZXlJZCI6InNoYTI1NjoyNjMwNWFiNDk0YTA5MjI4NWMzN2YxMTgzYWUyOWViODMzMTFkNmZlM2QxNjZmYTA2OGI4MDIxMDMyOTk3NDkzIiwibm9uY2UiOiJ2S3ptTUxueXljRUdQdjVOZEFqak9RIiwicHVibGljS2V5IjoiRDNaakVTUmNxbXNGcFl1VEhDaC00NlZtX2FXdXptTGllWXVvWEM4WWxGSSIsInR5cGUiOiJoc3VsYWIudGVybWluYWwta2V5LzEiLCJ1c2VySWQiOiI5YzNkN2UxMC02YjJhLTRkOGYtYTRjMS0yZTNmNGE1YjZjNzAifQ",
+        "signatures": [
+          {
+            "type": "webauthn",
+            "keyId": "sha256:758c001565c331bdbf3a425f23f1aea8189831d4576863ae2405f68c459b6641",
+            "signature": "MEQCIESMyp5qXlUjN6pOmz7T6JZ5Ry2ZGD58B6hKvMyiE7lVAiAqnAhwKHQZo6dz15SCZxMsW-4eTVo2aImGEtr5TKAEtQ",
+            "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
+            "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJzMWJBTmJQbS1EdXBhd1ZaOF82NzVtYmE4WkszbE1icXpXcUVGdFlPbmNzIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
+          }
+        ]
+      },
+      "expect": {
+        "reject": "terminal_key_invalid"
+      }
+    },
+    {
+      "name": "rejected: expired",
+      "now": "2026-11-29T12:00:00Z",
+      "verifier": {
+        "rpId": "portal.hsulab.net",
+        "origins": [
+          "https://portal.hsulab.net"
+        ]
+      },
+      "userId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+      "links": [
+        {
+          "payload": "eyJjaGFpblNlcSI6MCwibGFiZWwiOiJBIHJvb3QiLCJuZXdLZXkiOnsia2V5SWQiOiJzaGEyNTY6NzA4NjNiY2MwMGY3ODYxYWIwNjEwMTU1MmMwM2IwZDllYThlYjA4MWEyMjQ0NjA0MjhiNzk0NmI5OGI2YTJmMCIsImxhYmVsIjoiQSByb290IiwicHVibGljS2V5IjoidnNXUTBlbkJsWnhBYS1pWFBzZDJhVTM2a1ZqMk52N3ZFZ3BMc2VTVjF1MCIsInR5cGUiOiJlZDI1NTE5In0sIm5vaXNlS2V5IjoiVEtLbFBlQ21GSVBBNkV3WDlSdnNIMWl5S3dMVTlKTHlqMWJkMEFOR0J4QSIsInByZXZIYXNoIjoiIiwidHlwZSI6ImhzdWxhYi5kZXZpY2UtbGluay8xIiwidXNlcklkIjoiNWE5ZTJiNDEtMGM3ZC00ZjNlLThiNjUtMWQyYzNlNGY1YTYwIn0",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "0wHkF7PaPBsfOB4phF6EV_OiNtn7169wY3rNbABh767LrI-tzi_NLLgXIUYzzlUkVocmHA-l4m8x2mx5PywFDA"
+            }
+          ]
+        },
+        {
+          "payload": "eyJjaGFpblNlcSI6MSwibGFiZWwiOiJpQ2xvdWQg6ZGw5YyZ5ZyIIiwibmV3S2V5Ijp7ImtleUlkIjoic2hhMjU2Ojc1OGMwMDE1NjVjMzMxYmRiZjNhNDI1ZjIzZjFhZWE4MTg5ODMxZDQ1NzY4NjNhZTI0MDVmNjhjNDU5YjY2NDEiLCJsYWJlbCI6ImlDbG91ZCDpkbDljJnlnIgiLCJwdWJsaWNLZXkiOiJwUUVDQXlZZ0FTRllJT2hCZTk0SXRMS24xeWdZTlJJVmtlUDBDMmZVQmg1eDFTWkp4ZG5WZXhobUlsZ2diTUdvMnZLemlTQk9QVWg4SjJUczNzUjJMZzJHeWx6SEpWekxUMFpLNGhnIiwidHlwZSI6IndlYmF1dGhuIn0sInByZXZIYXNoIjoiZFVjdXFOYlpYU3FDS1RkbTJnSktQMnUxUHEwbVVxWEViTXE4dVF3MWdyZyIsInR5cGUiOiJoc3VsYWIuZGV2aWNlLWxpbmsvMSIsInVzZXJJZCI6IjVhOWUyYjQxLTBjN2QtNGYzZS04YjY1LTFkMmMzZTRmNWE2MCJ9",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "FVVDlnXzBjJb514P5k_KiJLON6abhzzze5Pg7yVqlgESG_R6zcqAfx924on8D5cH0SzmjkD75cYyy08FDhdAAg"
+            }
+          ]
+        }
+      ],
+      "envelope": {
+        "payload": "eyJleHBpcmVzQXQiOiIyMDI2LTExLTI5VDExOjAwOjAwWiIsImlzc3VlZEF0IjoiMjAyNi0xMS0yOVQwMzowMDowMFoiLCJrZXlJZCI6InNoYTI1NjozZWQ1Y2VkZTA1Mzg1OTJiOWIwYjJiYjNjNDBiZDYwOGI1MDUyZGU3YmMzNmRhNmUxMmU2NjkzNWFhZDE5YWJjIiwibGFiZWwiOiLntYLnq6_mqZ8gwrcgU2FmYXJpIiwibWFjaGluZUlkIjoiN2QxZjRjNTItM2E4ZS00YjZkLTljMjEtNWUwYThmMmI5ZDEwIiwibm9pc2VLZXkiOiJFTlo5UmJWTFFXbE1jTHRVT2JiRnpUYnl1c013NHVCdlFmMUFuS0tGalRVIiwibm9pc2VLZXlJZCI6InNoYTI1NjoyNjMwNWFiNDk0YTA5MjI4NWMzN2YxMTgzYWUyOWViODMzMTFkNmZlM2QxNjZmYTA2OGI4MDIxMDMyOTk3NDkzIiwibm9uY2UiOiJ2S3ptTUxueXljRUdQdjVOZEFqak9RIiwicHVibGljS2V5IjoiRDNaakVTUmNxbXNGcFl1VEhDaC00NlZtX2FXdXptTGllWXVvWEM4WWxGSSIsInR5cGUiOiJoc3VsYWIudGVybWluYWwta2V5LzEiLCJ1c2VySWQiOiI1YTllMmI0MS0wYzdkLTRmM2UtOGI2NS0xZDJjM2U0ZjVhNjAifQ",
+        "signatures": [
+          {
+            "type": "webauthn",
+            "keyId": "sha256:758c001565c331bdbf3a425f23f1aea8189831d4576863ae2405f68c459b6641",
+            "signature": "MEUCID-qonB4D5aaRw0H_3WmdZgI7rIF0mc_YJ14dmoFAXJaAiEAocOnLvwpeNJrE2qZvNdpkkMLFIeXRL_E_aLOMXLx8pA",
+            "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
+            "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJob29ULVlNV1NHUU51aFBDT1lCcjVKay1iOWpyZU1CcndVWW9NcUlSSFJZIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
+          }
+        ]
+      },
+      "expect": {
+        "reject": "terminal_key_expired"
+      }
+    },
+    {
+      "name": "rejected: issued in the future",
+      "now": "2026-11-29T12:00:00Z",
+      "verifier": {
+        "rpId": "portal.hsulab.net",
+        "origins": [
+          "https://portal.hsulab.net"
+        ]
+      },
+      "userId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+      "links": [
+        {
+          "payload": "eyJjaGFpblNlcSI6MCwibGFiZWwiOiJBIHJvb3QiLCJuZXdLZXkiOnsia2V5SWQiOiJzaGEyNTY6NzA4NjNiY2MwMGY3ODYxYWIwNjEwMTU1MmMwM2IwZDllYThlYjA4MWEyMjQ0NjA0MjhiNzk0NmI5OGI2YTJmMCIsImxhYmVsIjoiQSByb290IiwicHVibGljS2V5IjoidnNXUTBlbkJsWnhBYS1pWFBzZDJhVTM2a1ZqMk52N3ZFZ3BMc2VTVjF1MCIsInR5cGUiOiJlZDI1NTE5In0sIm5vaXNlS2V5IjoiVEtLbFBlQ21GSVBBNkV3WDlSdnNIMWl5S3dMVTlKTHlqMWJkMEFOR0J4QSIsInByZXZIYXNoIjoiIiwidHlwZSI6ImhzdWxhYi5kZXZpY2UtbGluay8xIiwidXNlcklkIjoiNWE5ZTJiNDEtMGM3ZC00ZjNlLThiNjUtMWQyYzNlNGY1YTYwIn0",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "0wHkF7PaPBsfOB4phF6EV_OiNtn7169wY3rNbABh767LrI-tzi_NLLgXIUYzzlUkVocmHA-l4m8x2mx5PywFDA"
+            }
+          ]
+        },
+        {
+          "payload": "eyJjaGFpblNlcSI6MSwibGFiZWwiOiJpQ2xvdWQg6ZGw5YyZ5ZyIIiwibmV3S2V5Ijp7ImtleUlkIjoic2hhMjU2Ojc1OGMwMDE1NjVjMzMxYmRiZjNhNDI1ZjIzZjFhZWE4MTg5ODMxZDQ1NzY4NjNhZTI0MDVmNjhjNDU5YjY2NDEiLCJsYWJlbCI6ImlDbG91ZCDpkbDljJnlnIgiLCJwdWJsaWNLZXkiOiJwUUVDQXlZZ0FTRllJT2hCZTk0SXRMS24xeWdZTlJJVmtlUDBDMmZVQmg1eDFTWkp4ZG5WZXhobUlsZ2diTUdvMnZLemlTQk9QVWg4SjJUczNzUjJMZzJHeWx6SEpWekxUMFpLNGhnIiwidHlwZSI6IndlYmF1dGhuIn0sInByZXZIYXNoIjoiZFVjdXFOYlpYU3FDS1RkbTJnSktQMnUxUHEwbVVxWEViTXE4dVF3MWdyZyIsInR5cGUiOiJoc3VsYWIuZGV2aWNlLWxpbmsvMSIsInVzZXJJZCI6IjVhOWUyYjQxLTBjN2QtNGYzZS04YjY1LTFkMmMzZTRmNWE2MCJ9",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "FVVDlnXzBjJb514P5k_KiJLON6abhzzze5Pg7yVqlgESG_R6zcqAfx924on8D5cH0SzmjkD75cYyy08FDhdAAg"
+            }
+          ]
+        }
+      ],
+      "envelope": {
+        "payload": "eyJleHBpcmVzQXQiOiIyMDI2LTExLTI5VDIwOjEwOjAwWiIsImlzc3VlZEF0IjoiMjAyNi0xMS0yOVQxMjoxMDowMFoiLCJrZXlJZCI6InNoYTI1NjozZWQ1Y2VkZTA1Mzg1OTJiOWIwYjJiYjNjNDBiZDYwOGI1MDUyZGU3YmMzNmRhNmUxMmU2NjkzNWFhZDE5YWJjIiwibGFiZWwiOiLntYLnq6_mqZ8gwrcgU2FmYXJpIiwibWFjaGluZUlkIjoiN2QxZjRjNTItM2E4ZS00YjZkLTljMjEtNWUwYThmMmI5ZDEwIiwibm9pc2VLZXkiOiJFTlo5UmJWTFFXbE1jTHRVT2JiRnpUYnl1c013NHVCdlFmMUFuS0tGalRVIiwibm9pc2VLZXlJZCI6InNoYTI1NjoyNjMwNWFiNDk0YTA5MjI4NWMzN2YxMTgzYWUyOWViODMzMTFkNmZlM2QxNjZmYTA2OGI4MDIxMDMyOTk3NDkzIiwibm9uY2UiOiJ2S3ptTUxueXljRUdQdjVOZEFqak9RIiwicHVibGljS2V5IjoiRDNaakVTUmNxbXNGcFl1VEhDaC00NlZtX2FXdXptTGllWXVvWEM4WWxGSSIsInR5cGUiOiJoc3VsYWIudGVybWluYWwta2V5LzEiLCJ1c2VySWQiOiI1YTllMmI0MS0wYzdkLTRmM2UtOGI2NS0xZDJjM2U0ZjVhNjAifQ",
+        "signatures": [
+          {
+            "type": "webauthn",
+            "keyId": "sha256:758c001565c331bdbf3a425f23f1aea8189831d4576863ae2405f68c459b6641",
+            "signature": "MEQCIEcGyRVUz-nhipb4aeUuFrDLo1htDGqLIqQa5TQv58QpAiAYebJ0FiwkyF-dI8mpsQiZz5neIYuI0uBiydESboCl_A",
+            "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
+            "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJ1N0MzbVJEOFFqUGNXXzZ1Mm1tOVEwczBnRUZKdmtCYzhYcDRWamdiVlJjIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
+          }
+        ]
+      },
+      "expect": {
+        "reject": "issued_in_future"
+      }
+    },
+    {
+      "name": "rejected: a lifetime over 8 hours",
+      "now": "2026-11-29T12:00:00Z",
+      "verifier": {
+        "rpId": "portal.hsulab.net",
+        "origins": [
+          "https://portal.hsulab.net"
+        ]
+      },
+      "userId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+      "links": [
+        {
+          "payload": "eyJjaGFpblNlcSI6MCwibGFiZWwiOiJBIHJvb3QiLCJuZXdLZXkiOnsia2V5SWQiOiJzaGEyNTY6NzA4NjNiY2MwMGY3ODYxYWIwNjEwMTU1MmMwM2IwZDllYThlYjA4MWEyMjQ0NjA0MjhiNzk0NmI5OGI2YTJmMCIsImxhYmVsIjoiQSByb290IiwicHVibGljS2V5IjoidnNXUTBlbkJsWnhBYS1pWFBzZDJhVTM2a1ZqMk52N3ZFZ3BMc2VTVjF1MCIsInR5cGUiOiJlZDI1NTE5In0sIm5vaXNlS2V5IjoiVEtLbFBlQ21GSVBBNkV3WDlSdnNIMWl5S3dMVTlKTHlqMWJkMEFOR0J4QSIsInByZXZIYXNoIjoiIiwidHlwZSI6ImhzdWxhYi5kZXZpY2UtbGluay8xIiwidXNlcklkIjoiNWE5ZTJiNDEtMGM3ZC00ZjNlLThiNjUtMWQyYzNlNGY1YTYwIn0",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "0wHkF7PaPBsfOB4phF6EV_OiNtn7169wY3rNbABh767LrI-tzi_NLLgXIUYzzlUkVocmHA-l4m8x2mx5PywFDA"
+            }
+          ]
+        },
+        {
+          "payload": "eyJjaGFpblNlcSI6MSwibGFiZWwiOiJpQ2xvdWQg6ZGw5YyZ5ZyIIiwibmV3S2V5Ijp7ImtleUlkIjoic2hhMjU2Ojc1OGMwMDE1NjVjMzMxYmRiZjNhNDI1ZjIzZjFhZWE4MTg5ODMxZDQ1NzY4NjNhZTI0MDVmNjhjNDU5YjY2NDEiLCJsYWJlbCI6ImlDbG91ZCDpkbDljJnlnIgiLCJwdWJsaWNLZXkiOiJwUUVDQXlZZ0FTRllJT2hCZTk0SXRMS24xeWdZTlJJVmtlUDBDMmZVQmg1eDFTWkp4ZG5WZXhobUlsZ2diTUdvMnZLemlTQk9QVWg4SjJUczNzUjJMZzJHeWx6SEpWekxUMFpLNGhnIiwidHlwZSI6IndlYmF1dGhuIn0sInByZXZIYXNoIjoiZFVjdXFOYlpYU3FDS1RkbTJnSktQMnUxUHEwbVVxWEViTXE4dVF3MWdyZyIsInR5cGUiOiJoc3VsYWIuZGV2aWNlLWxpbmsvMSIsInVzZXJJZCI6IjVhOWUyYjQxLTBjN2QtNGYzZS04YjY1LTFkMmMzZTRmNWE2MCJ9",
+          "signatures": [
+            {
+              "type": "ed25519",
+              "keyId": "sha256:70863bcc00f7861ab06101552c03b0d9ea8eb081a224460428b7946b98b6a2f0",
+              "signature": "FVVDlnXzBjJb514P5k_KiJLON6abhzzze5Pg7yVqlgESG_R6zcqAfx924on8D5cH0SzmjkD75cYyy08FDhdAAg"
+            }
+          ]
+        }
+      ],
+      "envelope": {
+        "payload": "eyJleHBpcmVzQXQiOiIyMDI2LTExLTI5VDIwOjAwOjAxWiIsImlzc3VlZEF0IjoiMjAyNi0xMS0yOVQxMjowMDowMFoiLCJrZXlJZCI6InNoYTI1NjozZWQ1Y2VkZTA1Mzg1OTJiOWIwYjJiYjNjNDBiZDYwOGI1MDUyZGU3YmMzNmRhNmUxMmU2NjkzNWFhZDE5YWJjIiwibGFiZWwiOiLntYLnq6_mqZ8gwrcgU2FmYXJpIiwibWFjaGluZUlkIjoiN2QxZjRjNTItM2E4ZS00YjZkLTljMjEtNWUwYThmMmI5ZDEwIiwibm9pc2VLZXkiOiJFTlo5UmJWTFFXbE1jTHRVT2JiRnpUYnl1c013NHVCdlFmMUFuS0tGalRVIiwibm9pc2VLZXlJZCI6InNoYTI1NjoyNjMwNWFiNDk0YTA5MjI4NWMzN2YxMTgzYWUyOWViODMzMTFkNmZlM2QxNjZmYTA2OGI4MDIxMDMyOTk3NDkzIiwibm9uY2UiOiJ2S3ptTUxueXljRUdQdjVOZEFqak9RIiwicHVibGljS2V5IjoiRDNaakVTUmNxbXNGcFl1VEhDaC00NlZtX2FXdXptTGllWXVvWEM4WWxGSSIsInR5cGUiOiJoc3VsYWIudGVybWluYWwta2V5LzEiLCJ1c2VySWQiOiI1YTllMmI0MS0wYzdkLTRmM2UtOGI2NS0xZDJjM2U0ZjVhNjAifQ",
+        "signatures": [
+          {
+            "type": "webauthn",
+            "keyId": "sha256:758c001565c331bdbf3a425f23f1aea8189831d4576863ae2405f68c459b6641",
+            "signature": "MEQCIC-BkfuE1QtpE7vTsOTSSa_zEwBpQ0UB_78J4pERcMnKAiATRxerrFIFXbQe74AeGD3VXtv3gH1j5n7CMKIHnvGE0w",
+            "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
+            "clientDataJSON": "eyJjaGFsbGVuZ2UiOiIwMGlydzhRTVFrWVc0c01NX1dGblV1V1VPTHBzTGc3bmFUdXI4Z20wQjdjIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
+          }
+        ]
+      },
+      "expect": {
+        "reject": "terminal_key_invalid"
+      }
+    },
+    {
+      "name": "accepted: implicit Passkey root signs the terminal key itself",
+      "now": "2026-11-29T12:00:00Z",
+      "verifier": {
+        "rpId": "portal.hsulab.net",
+        "origins": [
+          "https://portal.hsulab.net"
+        ]
+      },
+      "userId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+      "links": [
+        {
+          "payload": "eyJjcmVkZW50aWFsSWQiOiJJd3ExX1VMM1BWT3doNUdWUHRBRnhXNDdXZzhYb19uZVlKWVhNRFFTY01ZIiwicHVibGljS2V5IjoicFFFQ0F5WWdBU0ZZSU9oQmU5NEl0TEtuMXlnWU5SSVZrZVAwQzJmVUJoNXgxU1pKeGRuVmV4aG1JbGdnYk1HbzJ2S3ppU0JPUFVoOEoyVHMzc1IyTGcyR3lsekhKVnpMVDBaSzRoZyIsInR5cGUiOiJoc3VsYWIuY2hhaW4tcm9vdC8xIiwidXNlcklkIjoiNWE5ZTJiNDEtMGM3ZC00ZjNlLThiNjUtMWQyYzNlNGY1YTYwIn0",
+          "signatures": []
+        }
+      ],
+      "envelope": {
+        "payload": "eyJleHBpcmVzQXQiOiIyMDI2LTExLTI5VDIwOjAwOjAwWiIsImlzc3VlZEF0IjoiMjAyNi0xMS0yOVQxMjowMDowMFoiLCJrZXlJZCI6InNoYTI1NjozZWQ1Y2VkZTA1Mzg1OTJiOWIwYjJiYjNjNDBiZDYwOGI1MDUyZGU3YmMzNmRhNmUxMmU2NjkzNWFhZDE5YWJjIiwibGFiZWwiOiLntYLnq6_mqZ8gwrcgU2FmYXJpIiwibWFjaGluZUlkIjoiN2QxZjRjNTItM2E4ZS00YjZkLTljMjEtNWUwYThmMmI5ZDEwIiwibm9pc2VLZXkiOiJFTlo5UmJWTFFXbE1jTHRVT2JiRnpUYnl1c013NHVCdlFmMUFuS0tGalRVIiwibm9pc2VLZXlJZCI6InNoYTI1NjoyNjMwNWFiNDk0YTA5MjI4NWMzN2YxMTgzYWUyOWViODMzMTFkNmZlM2QxNjZmYTA2OGI4MDIxMDMyOTk3NDkzIiwibm9uY2UiOiJ2S3ptTUxueXljRUdQdjVOZEFqak9RIiwicHVibGljS2V5IjoiRDNaakVTUmNxbXNGcFl1VEhDaC00NlZtX2FXdXptTGllWXVvWEM4WWxGSSIsInR5cGUiOiJoc3VsYWIudGVybWluYWwta2V5LzEiLCJ1c2VySWQiOiI1YTllMmI0MS0wYzdkLTRmM2UtOGI2NS0xZDJjM2U0ZjVhNjAifQ",
+        "signatures": [
+          {
+            "type": "webauthn",
+            "keyId": "sha256:758c001565c331bdbf3a425f23f1aea8189831d4576863ae2405f68c459b6641",
+            "signature": "MEQCIC1GoZ1cxm3EBGFKwIlu33gkUlH3Gw1obznrkGC2hg3UAiA28o2bh5inh0wPghwS0m0t5Sb7wCQDbVZ41YsD1QngvQ",
+            "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
+            "clientDataJSON": "eyJjaGFsbGVuZ2UiOiItQVNabWcyQ1Ixa01KNVYxWVRxN2poVEZGbGZaVWpOekhReVMyZkJIV3VvIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
+          }
+        ]
+      },
+      "expect": {
+        "accept": true,
+        "keyId": "sha256:3ed5cede0538592b9b0b2bb3c40bd608b5052de7bc36da6e12e66935aad19abc",
+        "signerKeyId": "sha256:758c001565c331bdbf3a425f23f1aea8189831d4576863ae2405f68c459b6641"
+      }
+    },
+    {
+      "name": "accepted: implicit Passkey root signs the session key's delegation",
+      "now": "2026-11-29T12:00:00Z",
+      "verifier": {
+        "rpId": "portal.hsulab.net",
+        "origins": [
+          "https://portal.hsulab.net"
+        ]
+      },
+      "userId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+      "links": [
+        {
+          "payload": "eyJjcmVkZW50aWFsSWQiOiJJd3ExX1VMM1BWT3doNUdWUHRBRnhXNDdXZzhYb19uZVlKWVhNRFFTY01ZIiwicHVibGljS2V5IjoicFFFQ0F5WWdBU0ZZSU9oQmU5NEl0TEtuMXlnWU5SSVZrZVAwQzJmVUJoNXgxU1pKeGRuVmV4aG1JbGdnYk1HbzJ2S3ppU0JPUFVoOEoyVHMzc1IyTGcyR3lsekhKVnpMVDBaSzRoZyIsInR5cGUiOiJoc3VsYWIuY2hhaW4tcm9vdC8xIiwidXNlcklkIjoiNWE5ZTJiNDEtMGM3ZC00ZjNlLThiNjUtMWQyYzNlNGY1YTYwIn0",
+          "signatures": []
+        }
+      ],
+      "envelope": {
+        "payload": "eyJleHBpcmVzQXQiOiIyMDI2LTExLTI5VDIwOjAwOjAwWiIsImlzc3VlZEF0IjoiMjAyNi0xMS0yOVQxMjowMDowMFoiLCJrZXlJZCI6InNoYTI1NjozZWQ1Y2VkZTA1Mzg1OTJiOWIwYjJiYjNjNDBiZDYwOGI1MDUyZGU3YmMzNmRhNmUxMmU2NjkzNWFhZDE5YWJjIiwibGFiZWwiOiLntYLnq6_mqZ8gwrcgU2FmYXJpIiwibWFjaGluZUlkIjoiN2QxZjRjNTItM2E4ZS00YjZkLTljMjEtNWUwYThmMmI5ZDEwIiwibm9pc2VLZXkiOiJFTlo5UmJWTFFXbE1jTHRVT2JiRnpUYnl1c013NHVCdlFmMUFuS0tGalRVIiwibm9pc2VLZXlJZCI6InNoYTI1NjoyNjMwNWFiNDk0YTA5MjI4NWMzN2YxMTgzYWUyOWViODMzMTFkNmZlM2QxNjZmYTA2OGI4MDIxMDMyOTk3NDkzIiwibm9uY2UiOiJ2S3ptTUxueXljRUdQdjVOZEFqak9RIiwicHVibGljS2V5IjoiRDNaakVTUmNxbXNGcFl1VEhDaC00NlZtX2FXdXptTGllWXVvWEM4WWxGSSIsInR5cGUiOiJoc3VsYWIudGVybWluYWwta2V5LzEiLCJ1c2VySWQiOiI1YTllMmI0MS0wYzdkLTRmM2UtOGI2NS0xZDJjM2U0ZjVhNjAifQ",
+        "signatures": [
+          {
+            "type": "p256",
+            "keyId": "sha256:d763396498a395d67c62b9b5ee0bcda21c5f971ad8af7f9f6a178f1e0ec05da0",
+            "signature": "jI-0x0936mdrEjbVOTh3EZulP76gS0h8UK0dti1hmuB9kO-zDxBXnUF62IntB-ZYE5WxRX3DgE6PDDVC-rcCig"
+          }
+        ]
+      },
+      "delegation": {
+        "payload": "eyJleHBpcmVzQXQiOiIyMDI2LTEyLTI5VDExOjU1OjAwWiIsImlzc3VlZEF0IjoiMjAyNi0xMS0yOVQxMTo1NTowMFoiLCJrZXlJZCI6InNoYTI1NjpkNzYzMzk2NDk4YTM5NWQ2N2M2MmI5YjVlZTBiY2RhMjFjNWY5NzFhZDhhZjdmOWY2YTE3OGYxZTBlYzA1ZGEwIiwibGFiZWwiOiJTYWZhcmkgwrcgTWFjQm9vayIsIm5vbmNlIjoiZWFxdFppekpaQXFFM0k2UGVOQUpvdyIsInB1YmxpY0tleSI6IkJGYW9LY1V6WmFjVklZVnF4VGlmLUVoLWg2R3E5U21ueGJJTm9JUkJQd1dVbnNxNEZMVWRacUFqYVE3OElIR1c0VUdWbThLYTBzaDJxRlNBaUNrWWxlYyIsInR5cGUiOiJoc3VsYWIuc2Vzc2lvbi1rZXkvMSJ9",
+        "signatures": [
+          {
+            "type": "webauthn",
+            "keyId": "sha256:758c001565c331bdbf3a425f23f1aea8189831d4576863ae2405f68c459b6641",
+            "signature": "MEUCIGW3E8eMNfLiVryUKxRdvxMooDgg_bCMKwj02mrVEYNoAiEAjVoT1AlpboGJqFXfdDDUFSqLA6lwC4JnteoDRazggrk",
+            "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
+            "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJmRF9iOHdlYTBGdkl1SzlCZzRjMExFQjJnNnlzdlJyTUJNTEJHRGV6eHlvIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
+          }
+        ]
+      },
+      "expect": {
+        "accept": true,
+        "keyId": "sha256:3ed5cede0538592b9b0b2bb3c40bd608b5052de7bc36da6e12e66935aad19abc",
+        "signerKeyId": "sha256:d763396498a395d67c62b9b5ee0bcda21c5f971ad8af7f9f6a178f1e0ec05da0",
+        "delegationKeyId": "sha256:758c001565c331bdbf3a425f23f1aea8189831d4576863ae2405f68c459b6641"
+      }
+    },
+    {
+      "name": "rejected: implicit Passkey root, signed by another Passkey",
+      "now": "2026-11-29T12:00:00Z",
+      "verifier": {
+        "rpId": "portal.hsulab.net",
+        "origins": [
+          "https://portal.hsulab.net"
+        ]
+      },
+      "userId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+      "links": [
+        {
+          "payload": "eyJjcmVkZW50aWFsSWQiOiJJd3ExX1VMM1BWT3doNUdWUHRBRnhXNDdXZzhYb19uZVlKWVhNRFFTY01ZIiwicHVibGljS2V5IjoicFFFQ0F5WWdBU0ZZSU9oQmU5NEl0TEtuMXlnWU5SSVZrZVAwQzJmVUJoNXgxU1pKeGRuVmV4aG1JbGdnYk1HbzJ2S3ppU0JPUFVoOEoyVHMzc1IyTGcyR3lsekhKVnpMVDBaSzRoZyIsInR5cGUiOiJoc3VsYWIuY2hhaW4tcm9vdC8xIiwidXNlcklkIjoiNWE5ZTJiNDEtMGM3ZC00ZjNlLThiNjUtMWQyYzNlNGY1YTYwIn0",
+          "signatures": []
+        }
+      ],
+      "envelope": {
+        "payload": "eyJleHBpcmVzQXQiOiIyMDI2LTExLTI5VDIwOjAwOjAwWiIsImlzc3VlZEF0IjoiMjAyNi0xMS0yOVQxMjowMDowMFoiLCJrZXlJZCI6InNoYTI1NjozZWQ1Y2VkZTA1Mzg1OTJiOWIwYjJiYjNjNDBiZDYwOGI1MDUyZGU3YmMzNmRhNmUxMmU2NjkzNWFhZDE5YWJjIiwibGFiZWwiOiLntYLnq6_mqZ8gwrcgU2FmYXJpIiwibWFjaGluZUlkIjoiN2QxZjRjNTItM2E4ZS00YjZkLTljMjEtNWUwYThmMmI5ZDEwIiwibm9pc2VLZXkiOiJFTlo5UmJWTFFXbE1jTHRVT2JiRnpUYnl1c013NHVCdlFmMUFuS0tGalRVIiwibm9pc2VLZXlJZCI6InNoYTI1NjoyNjMwNWFiNDk0YTA5MjI4NWMzN2YxMTgzYWUyOWViODMzMTFkNmZlM2QxNjZmYTA2OGI4MDIxMDMyOTk3NDkzIiwibm9uY2UiOiJ2S3ptTUxueXljRUdQdjVOZEFqak9RIiwicHVibGljS2V5IjoiRDNaakVTUmNxbXNGcFl1VEhDaC00NlZtX2FXdXptTGllWXVvWEM4WWxGSSIsInR5cGUiOiJoc3VsYWIudGVybWluYWwta2V5LzEiLCJ1c2VySWQiOiI1YTllMmI0MS0wYzdkLTRmM2UtOGI2NS0xZDJjM2U0ZjVhNjAifQ",
+        "signatures": [
+          {
+            "type": "webauthn",
+            "keyId": "sha256:e3887536c073411b37264c64abd0e7fc307acc5b2bde5d2a201ec756d463d063",
+            "signature": "MEUCIQCDYjdM5_2ex2AADTG7SPNeNyFS16u_rsyzy294E0QOQQIgedOaWWzGeRbFkf72PvqwQ7JL7Co8uVAZEgVLdWkKz6k",
+            "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
+            "clientDataJSON": "eyJjaGFsbGVuZ2UiOiItQVNabWcyQ1Ixa01KNVYxWVRxN2poVEZGbGZaVWpOekhReVMyZkJIV3VvIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
+          }
+        ]
+      },
+      "expect": {
+        "reject": "signer_not_in_previous_set"
+      }
+    }
+  ]
+}

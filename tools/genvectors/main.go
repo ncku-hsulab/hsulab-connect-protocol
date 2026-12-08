@@ -1299,4 +1299,6 @@ func main() {
 	write(dir, "enrollment-approval.json", approvalVectors())
 
 	write(dir, "session-key.json", sessionKeyVectors())
+
+	write(dir, "terminal-key.json", terminalKeyVectors())
 }

@@ -112,6 +112,23 @@ accepted version 1 payload (base64url), which becomes `MachineState.Previous`. T
   proof's delegation; otherwise it trusts nothing.
 - A session key never signs a chain link (unit test `TestSessionKeyNeverSignsAChainLink`).
 
+### `terminal-key.json` (suite `terminal-key`)
+
+Web terminal keys (hsulab-connect PROTOCOL.md 12.8). Each case is `{name, now, verifier, userId, links, envelope,
+delegation?, expect}`. The runner replays `links` with `policy.VerifyChainProof` (which keeps an implicit passkey
+root), then calls `verifier.VerifyTerminalKey(envelope, chain, delegation, now)`.
+
+- The envelope is a `hsulab.terminal-key/1` document `{type, userId, machineId, publicKey, keyId, noiseKey,
+  noiseKeyId, label, nonce, issuedAt, expiresAt}`: an Ed25519 key that signs the relay hello and an X25519 Noise
+  static key, valid for at most 8 hours. A low-order `noiseKey` is refused.
+- It has one signature: a WebAuthn Passkey of the chain (no `delegation`), or a session key whose `delegation`
+  that Passkey signed, within 10 minutes of the delegation's `issuedAt` (`session_key_stale` otherwise).
+- A chain that is only an implicit passkey root trusts that root when it signs the document or the delegation.
+- `expect` is `{"reject": "<code>"}`, or `{"accept": true, keyId, signerKeyId, delegationKeyId?, open?}`, where
+  `open` is the code of `key.CanOpen(now)`: empty while a new stream may open, `terminal_key_closed` more than
+  10 minutes after `issuedAt`.
+- Revocations are the caller's and are not in the vectors.
+
 ### `single-signer.json` (suite `single-signer`)
 
 Each case is one document: `{name, type, now, verifier, signer, envelope, expect}`. A join token
@@ -158,6 +175,10 @@ Each case is one `hsulab.account-removal/1` envelope checked against `initial` (
   another payload (`webauthn_challenge_mismatch`); a link with a non-empty `prevHash` after an implicit root
   (`device_prev_hash_mismatch`); an unsigned root that carries `issuedAt` (`document_invalid`); a signed root
   document signed by another passkey (`signer_not_in_previous_set`).
+- **Terminal keys:** accepted: signed by a Passkey; by a session key within 10 minutes; by an implicit passkey root
+  directly or through its delegation; accepted but closed to new streams after 10 minutes. Rejected: stale session
+  key; session-key signature without its delegation; Passkey signature with a delegation; signed by a CLI key;
+  another user; expired; issued in the future; lifetime over 8 hours; implicit root signed by another Passkey.
 - **Rejected (device chain):** device root that is a passkey; CLI link without `noiseKey`
   (`document_invalid`); device wrong `prevHash`; device signer not in chain; device duplicate key;
   join token expired; join token lifetime above 7 days; grant notice signed by another key.

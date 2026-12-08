@@ -66,6 +66,11 @@ const (
 	CodeSessionKeyStale      = "session_key_stale"
 	CodeSessionKeyNotAllowed = "session_key_not_allowed"
 	CodeIssuedBeforePrevious = "issued_before_previous"
+	// Web terminal keys (PROTOCOL.md 12.8).
+	CodeTerminalKeyInvalid    = "terminal_key_invalid"
+	CodeTerminalKeyExpired    = "terminal_key_expired"
+	CodeTerminalKeyClosed     = "terminal_key_closed"
+	CodeRequesterProofInvalid = "requester_proof_invalid"
 )
 
 // Error is a verification or acceptance failure with a stable Code.

@@ -4120,6 +4120,125 @@ func (x *MachineSettings) GetAutoUpdate() bool {
 	return false
 }
 
+// BrowserChallenge is the first frame the relay sends on its browser endpoint (/v1/browser, PROTOCOL.md 12.8).
+// The browser signs nonce with its terminal key in BrowserHello.
+type BrowserChallenge struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 32 random bytes, single use.
+	Nonce []byte `protobuf:"bytes,1,opt,name=nonce,proto3" json:"nonce,omitempty"`
+	// The relay's clock, Unix milliseconds.
+	ServerTimeUnixMs int64 `protobuf:"varint,2,opt,name=server_time_unix_ms,json=serverTimeUnixMs,proto3" json:"server_time_unix_ms,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *BrowserChallenge) Reset() {
+	*x = BrowserChallenge{}
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[50]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BrowserChallenge) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BrowserChallenge) ProtoMessage() {}
+
+func (x *BrowserChallenge) ProtoReflect() protoreflect.Message {
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[50]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BrowserChallenge.ProtoReflect.Descriptor instead.
+func (*BrowserChallenge) Descriptor() ([]byte, []int) {
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{50}
+}
+
+func (x *BrowserChallenge) GetNonce() []byte {
+	if x != nil {
+		return x.Nonce
+	}
+	return nil
+}
+
+func (x *BrowserChallenge) GetServerTimeUnixMs() int64 {
+	if x != nil {
+		return x.ServerTimeUnixMs
+	}
+	return 0
+}
+
+// BrowserHello answers BrowserChallenge. signature is Ed25519 by the terminal key over
+// "hsulab.relay-browser/1\n" ‖ nonce ‖ deterministic protobuf of header with requester cleared. The relay
+// sets header.requester from the terminal key, then splices the stream like a client request.
+type BrowserHello struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TerminalKeyId string                 `protobuf:"bytes,1,opt,name=terminal_key_id,json=terminalKeyId,proto3" json:"terminal_key_id,omitempty"`
+	Signature     []byte                 `protobuf:"bytes,2,opt,name=signature,proto3" json:"signature,omitempty"`
+	Header        *StreamHeader          `protobuf:"bytes,3,opt,name=header,proto3" json:"header,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BrowserHello) Reset() {
+	*x = BrowserHello{}
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[51]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BrowserHello) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BrowserHello) ProtoMessage() {}
+
+func (x *BrowserHello) ProtoReflect() protoreflect.Message {
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[51]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BrowserHello.ProtoReflect.Descriptor instead.
+func (*BrowserHello) Descriptor() ([]byte, []int) {
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{51}
+}
+
+func (x *BrowserHello) GetTerminalKeyId() string {
+	if x != nil {
+		return x.TerminalKeyId
+	}
+	return ""
+}
+
+func (x *BrowserHello) GetSignature() []byte {
+	if x != nil {
+		return x.Signature
+	}
+	return nil
+}
+
+func (x *BrowserHello) GetHeader() *StreamHeader {
+	if x != nil {
+		return x.Header
+	}
+	return nil
+}
+
 type RouteState_Entry struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	RouteId       string                 `protobuf:"bytes,1,opt,name=route_id,json=routeId,proto3" json:"route_id,omitempty"`
@@ -4130,7 +4249,7 @@ type RouteState_Entry struct {
 
 func (x *RouteState_Entry) Reset() {
 	*x = RouteState_Entry{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[50]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4142,7 +4261,7 @@ func (x *RouteState_Entry) String() string {
 func (*RouteState_Entry) ProtoMessage() {}
 
 func (x *RouteState_Entry) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[50]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4183,7 +4302,7 @@ type HostKeys_HostKey struct {
 
 func (x *HostKeys_HostKey) Reset() {
 	*x = HostKeys_HostKey{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[51]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4195,7 +4314,7 @@ func (x *HostKeys_HostKey) String() string {
 func (*HostKeys_HostKey) ProtoMessage() {}
 
 func (x *HostKeys_HostKey) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[51]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4549,7 +4668,14 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"\bdocument\x18\x01 \x01(\fR\bdocument\"2\n" +
 	"\x0fMachineSettings\x12\x1f\n" +
 	"\vauto_update\x18\x01 \x01(\bR\n" +
-	"autoUpdate*_\n" +
+	"autoUpdate\"W\n" +
+	"\x10BrowserChallenge\x12\x14\n" +
+	"\x05nonce\x18\x01 \x01(\fR\x05nonce\x12-\n" +
+	"\x13server_time_unix_ms\x18\x02 \x01(\x03R\x10serverTimeUnixMs\"\x8d\x01\n" +
+	"\fBrowserHello\x12&\n" +
+	"\x0fterminal_key_id\x18\x01 \x01(\tR\rterminalKeyId\x12\x1c\n" +
+	"\tsignature\x18\x02 \x01(\fR\tsignature\x127\n" +
+	"\x06header\x18\x03 \x01(\v2\x1f.hsulab.connect.v1.StreamHeaderR\x06header*_\n" +
 	"\tTransport\x12\x19\n" +
 	"\x15TRANSPORT_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eTRANSPORT_QUIC\x10\x01\x12\x11\n" +
@@ -4584,7 +4710,7 @@ func file_hsulab_connect_v1_control_proto_rawDescGZIP() []byte {
 }
 
 var file_hsulab_connect_v1_control_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_hsulab_connect_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 52)
+var file_hsulab_connect_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 54)
 var file_hsulab_connect_v1_control_proto_goTypes = []any{
 	(Transport)(0),                // 0: hsulab.connect.v1.Transport
 	(ClientKind)(0),               // 1: hsulab.connect.v1.ClientKind
@@ -4641,9 +4767,11 @@ var file_hsulab_connect_v1_control_proto_goTypes = []any{
 	(*AccountCreateResult)(nil),   // 52: hsulab.connect.v1.AccountCreateResult
 	(*PortalKeyPin)(nil),          // 53: hsulab.connect.v1.PortalKeyPin
 	(*MachineSettings)(nil),       // 54: hsulab.connect.v1.MachineSettings
-	(*RouteState_Entry)(nil),      // 55: hsulab.connect.v1.RouteState.Entry
-	(*HostKeys_HostKey)(nil),      // 56: hsulab.connect.v1.HostKeys.HostKey
-	(*timestamppb.Timestamp)(nil), // 57: google.protobuf.Timestamp
+	(*BrowserChallenge)(nil),      // 55: hsulab.connect.v1.BrowserChallenge
+	(*BrowserHello)(nil),          // 56: hsulab.connect.v1.BrowserHello
+	(*RouteState_Entry)(nil),      // 57: hsulab.connect.v1.RouteState.Entry
+	(*HostKeys_HostKey)(nil),      // 58: hsulab.connect.v1.HostKeys.HostKey
+	(*timestamppb.Timestamp)(nil), // 59: google.protobuf.Timestamp
 }
 var file_hsulab_connect_v1_control_proto_depIdxs = []int32{
 	7,  // 0: hsulab.connect.v1.Envelope.hello:type_name -> hsulab.connect.v1.Hello
@@ -4683,34 +4811,35 @@ var file_hsulab_connect_v1_control_proto_depIdxs = []int32{
 	39, // 34: hsulab.connect.v1.Envelope.sshd_status:type_name -> hsulab.connect.v1.SshdStatus
 	1,  // 35: hsulab.connect.v1.Hello.kind:type_name -> hsulab.connect.v1.ClientKind
 	0,  // 36: hsulab.connect.v1.Hello.transport:type_name -> hsulab.connect.v1.Transport
-	57, // 37: hsulab.connect.v1.Welcome.relay_time:type_name -> google.protobuf.Timestamp
-	57, // 38: hsulab.connect.v1.Reduction.server_time:type_name -> google.protobuf.Timestamp
+	59, // 37: hsulab.connect.v1.Welcome.relay_time:type_name -> google.protobuf.Timestamp
+	59, // 38: hsulab.connect.v1.Reduction.server_time:type_name -> google.protobuf.Timestamp
 	21, // 39: hsulab.connect.v1.Inventory.gpus:type_name -> hsulab.connect.v1.Gpu
 	24, // 40: hsulab.connect.v1.Inventory.disks:type_name -> hsulab.connect.v1.Disk
 	22, // 41: hsulab.connect.v1.Inventory.drives:type_name -> hsulab.connect.v1.Drive
 	23, // 42: hsulab.connect.v1.Inventory.interfaces:type_name -> hsulab.connect.v1.NetworkInterface
-	57, // 43: hsulab.connect.v1.Metrics.sampled_at:type_name -> google.protobuf.Timestamp
+	59, // 43: hsulab.connect.v1.Metrics.sampled_at:type_name -> google.protobuf.Timestamp
 	26, // 44: hsulab.connect.v1.Metrics.gpus:type_name -> hsulab.connect.v1.GpuUsage
 	28, // 45: hsulab.connect.v1.Metrics.disks:type_name -> hsulab.connect.v1.DiskUsage
 	27, // 46: hsulab.connect.v1.Metrics.interfaces:type_name -> hsulab.connect.v1.InterfaceUsage
 	32, // 47: hsulab.connect.v1.Revocations.items:type_name -> hsulab.connect.v1.Revocation
 	2,  // 48: hsulab.connect.v1.Command.kind:type_name -> hsulab.connect.v1.CommandKind
-	55, // 49: hsulab.connect.v1.RouteState.routes:type_name -> hsulab.connect.v1.RouteState.Entry
-	56, // 50: hsulab.connect.v1.HostKeys.keys:type_name -> hsulab.connect.v1.HostKeys.HostKey
+	57, // 49: hsulab.connect.v1.RouteState.routes:type_name -> hsulab.connect.v1.RouteState.Entry
+	58, // 50: hsulab.connect.v1.HostKeys.keys:type_name -> hsulab.connect.v1.HostKeys.HostKey
 	40, // 51: hsulab.connect.v1.SshdStatus.accounts:type_name -> hsulab.connect.v1.SshAccountPresence
 	4,  // 52: hsulab.connect.v1.StreamHeader.kind:type_name -> hsulab.connect.v1.StreamHeader.Kind
 	43, // 53: hsulab.connect.v1.StreamHeader.requester:type_name -> hsulab.connect.v1.Requester
 	45, // 54: hsulab.connect.v1.AccessView.entries:type_name -> hsulab.connect.v1.AccessEntry
 	46, // 55: hsulab.connect.v1.AccessEntry.services:type_name -> hsulab.connect.v1.AccessService
 	48, // 56: hsulab.connect.v1.LocalAccounts.accounts:type_name -> hsulab.connect.v1.LocalAccount
-	57, // 57: hsulab.connect.v1.LocalAccount.created_at:type_name -> google.protobuf.Timestamp
-	57, // 58: hsulab.connect.v1.AccountCreateConfirm.expires_at:type_name -> google.protobuf.Timestamp
-	3,  // 59: hsulab.connect.v1.RouteState.Entry.health:type_name -> hsulab.connect.v1.RouteHealth
-	60, // [60:60] is the sub-list for method output_type
-	60, // [60:60] is the sub-list for method input_type
-	60, // [60:60] is the sub-list for extension type_name
-	60, // [60:60] is the sub-list for extension extendee
-	0,  // [0:60] is the sub-list for field type_name
+	59, // 57: hsulab.connect.v1.LocalAccount.created_at:type_name -> google.protobuf.Timestamp
+	59, // 58: hsulab.connect.v1.AccountCreateConfirm.expires_at:type_name -> google.protobuf.Timestamp
+	42, // 59: hsulab.connect.v1.BrowserHello.header:type_name -> hsulab.connect.v1.StreamHeader
+	3,  // 60: hsulab.connect.v1.RouteState.Entry.health:type_name -> hsulab.connect.v1.RouteHealth
+	61, // [61:61] is the sub-list for method output_type
+	61, // [61:61] is the sub-list for method input_type
+	61, // [61:61] is the sub-list for extension type_name
+	61, // [61:61] is the sub-list for extension extendee
+	0,  // [0:61] is the sub-list for field type_name
 }
 
 func init() { file_hsulab_connect_v1_control_proto_init() }
@@ -4765,7 +4894,7 @@ func file_hsulab_connect_v1_control_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hsulab_connect_v1_control_proto_rawDesc), len(file_hsulab_connect_v1_control_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   52,
+			NumMessages:   54,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -10,8 +10,9 @@ server, no database and no network listener.
 | Path | Contents |
 |---|---|
 | `pkg/jcs` | RFC 8785 JSON Canonicalization (integer subset), used before signing |
-| `pkg/policy` | Signed document envelopes, Ed25519 and WebAuthn verification, and the policy, device-chain, enrollment and account-removal rules |
-| `pkg/noise` | Noise IK handshake and transport encryption over one protocol stream |
+| `pkg/policy` | Signed document envelopes, Ed25519 and WebAuthn verification, and the policy, device-chain, enrollment, account-removal, session-key and terminal-key rules; the requester proof (v1 array, v2 with a terminal key) |
+| `pkg/noise` | Noise IK handshake and transport encryption over one protocol stream; the static key may be held outside the process (WebCrypto) |
+| `pkg/clientstream` | Client side of a data stream over any `io.ReadWriteCloser`: StreamHeader and proof framing, the Noise prologue, the relay's browser challenge and hello, and the open sequences for a device and a browser terminal |
 | `pkg/transport` | Client side of the `hsulab-connect/1` transports: QUIC, TLS over TCP with yamux, and WebSocket with yamux; the dial race, path upgrades, path memory and reconnect backoff |
 | `pkg/wordlist` | Six-word fingerprint rendering (EFF Short Wordlist #1, see `pkg/wordlist/NOTICE`) |
 | `proto/hsulab/connect/v1` | `control.proto`, the control and data stream messages; generated Go in `proto/gen` |

@@ -168,6 +168,13 @@ func VerifyChain(userID string, links []Envelope, v Verifier) (DeviceChain, erro
 	return v.replayState(userID, links, nil, false)
 }
 
+// VerifyChainProof is VerifyChain for a chain proof that may end in an implicit passkey root (PROTOCOL.md
+// 12.3.4). Such a chain has no Keys; HasPendingRoot reports it, and a verifier trusts the root only through
+// a document the same Passkey signs (VerifyTerminalKey does this for terminal keys).
+func VerifyChainProof(userID string, links []Envelope, v Verifier) (DeviceChain, error) {
+	return v.replayState(userID, links, nil, true)
+}
+
 // replayState replays links from the empty chain (or from userID's empty chain) with the revocations applied.
 //
 //   - A link signed by a revoked key must sit below the key's ChainSeq (signer_revoked otherwise).

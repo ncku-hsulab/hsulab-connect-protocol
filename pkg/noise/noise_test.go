@@ -265,3 +265,67 @@ func TestKeypairFromPrivate(t *testing.T) {
 		t.Fatal("accepted a short private key")
 	}
 }
+
+// heldKey is a StaticKey whose private half the handshake never sees, as a WebCrypto key in a browser.
+type heldKey struct {
+	k     Keypair
+	calls *int
+}
+
+func (h heldKey) PublicKey() []byte { return h.k.PublicKey() }
+
+func (h heldKey) DH(peer []byte) ([]byte, error) {
+	*h.calls++
+	return h.k.DH(peer)
+}
+
+// An initiator whose static DH is done outside the handshake completes against a normal responder, and the
+// responder authenticates the same static key. IK uses the initiator's static key twice (ss and se).
+func TestInitiateWithExternalStaticKey(t *testing.T) {
+	is, rs := pair(t)
+	iniKey, resKey := keypair(t), keypair(t)
+	calls := 0
+	var wg sync.WaitGroup
+	var a, b outcome
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		c, err := InitiateWith(context.Background(), is, heldKey{iniKey, &calls}, resKey.Public, prologue)
+		a = outcome{c, err}
+	}()
+	go func() {
+		defer wg.Done()
+		c, err := Respond(context.Background(), rs, resKey, prologue, nil)
+		b = outcome{c, err}
+	}()
+	wg.Wait()
+	if a.err != nil || b.err != nil {
+		t.Fatalf("handshake: initiator %v, responder %v", a.err, b.err)
+	}
+	if !bytes.Equal(b.conn.RemoteStatic(), iniKey.Public) {
+		t.Fatal("responder sees the wrong initiator key")
+	}
+	if calls != 2 {
+		t.Fatalf("static DH called %d times, want 2", calls)
+	}
+	go func() { _, _ = a.conn.Write([]byte("ping")) }()
+	got := make([]byte, 4)
+	if _, err := io.ReadFull(b.conn, got); err != nil || string(got) != "ping" {
+		t.Fatalf("responder read %q, %v", got, err)
+	}
+}
+
+// failingKey refuses every DH, as a WebCrypto call that rejects.
+type failingKey struct{ public []byte }
+
+func (f failingKey) PublicKey() []byte         { return f.public }
+func (f failingKey) DH([]byte) ([]byte, error) { return nil, errors.New("webcrypto: denied") }
+
+func TestInitiateWithFailingStaticKey(t *testing.T) {
+	is, _ := pair(t)
+	resKey := keypair(t)
+	_, err := InitiateWith(context.Background(), is, failingKey{keypair(t).Public}, resKey.Public, prologue)
+	if !errors.Is(err, ErrHandshake) {
+		t.Fatalf("got %v, want ErrHandshake", err)
+	}
+}

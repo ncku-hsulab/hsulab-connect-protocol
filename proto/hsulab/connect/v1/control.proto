@@ -537,3 +537,21 @@ message PortalKeyPin {
 message MachineSettings {
   bool auto_update = 1;
 }
+
+// BrowserChallenge is the first frame the relay sends on its browser endpoint (/v1/browser, PROTOCOL.md 12.8).
+// The browser signs nonce with its terminal key in BrowserHello.
+message BrowserChallenge {
+  // 32 random bytes, single use.
+  bytes nonce = 1;
+  // The relay's clock, Unix milliseconds.
+  int64 server_time_unix_ms = 2;
+}
+
+// BrowserHello answers BrowserChallenge. signature is Ed25519 by the terminal key over
+// "hsulab.relay-browser/1\n" ‖ nonce ‖ deterministic protobuf of header with requester cleared. The relay
+// sets header.requester from the terminal key, then splices the stream like a client request.
+message BrowserHello {
+  string terminal_key_id = 1;
+  bytes signature = 2;
+  StreamHeader header = 3;
+}
