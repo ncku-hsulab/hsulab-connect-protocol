@@ -16,7 +16,7 @@ server, no database and no network listener.
 | `pkg/transport` | Client side of the `hsulab-connect/1` transports: QUIC, TLS over TCP with yamux, and WebSocket with yamux; the dial race, path upgrades, path memory and reconnect backoff |
 | `cmd/webterm` | The browser web terminal (Go to WebAssembly): relay hello, Noise and SSH end to end, keys in WebCrypto through callbacks; see below |
 | `pkg/wordlist` | Six-word fingerprint rendering (EFF Short Wordlist #1, see `pkg/wordlist/NOTICE`) |
-| `proto/hsulab/connect/v1` | `control.proto`, the control and data stream messages; generated Go in `proto/gen`. Machine report frames are plain control messages (no signature): `Hello` (kind `daemon_hello`), `Inventory` (`inventory`), `Metrics` (`metrics`), `RouteState` (`route_state`), `CommandResult` (`command_result`), `PolicyResult` (`policy_result`), `LocalAccounts` (`local_accounts`), `AccountRemovalResult` (`account_removal_result`), `AccountCreateResult` (`account_create_result`), `DirectoryStatus` (`directory_status`), `SshdStatus` (`sshd_status`). `HostKeys` and `GrantNoticeOut` keep their own signatures |
+| `proto/hsulab/connect/v1` | `control.proto`, the control and data stream messages; generated Go in `proto/gen`. Machine report frames are plain control messages (no signature): `Hello` (kind `daemon_hello`), `Inventory` (`inventory`), `Metrics` (`metrics`), `RouteState` (`route_state`), `CommandResult` (`command_result`), `PolicyResult` (`policy_result`), `LocalAccounts` (`local_accounts`), `AccountRemovalResult` (`account_removal_result`), `AccountCreateResult` (`account_create_result`), `SshdStatus` (`sshd_status`). `HostKeys` and `GrantNoticeOut` keep their own signatures |
 | `testdata/vectors` | Deterministic, test-only vectors for the signed-document rules; the TypeScript dashboard checks the same expectations |
 | `tools/genvectors` | Generator for `testdata/vectors` |
 
@@ -61,6 +61,9 @@ a field, or changes a canonical form or a signature rule, needs a new protocol v
 
 ### Change notes
 
+- v0.18.0 (breaking, v0.x): `Envelope.directory_status` (field 17) and `Envelope.portal_key_pin` (field 36) are
+  reserved, and the `DirectoryStatus` and `PortalKeyPin` messages are gone. The daemon trusts the Portal key set the
+  Portal origin serves over TLS, so it reports no kid trust state and accepts no pins.
 - v0.17.0 (additive): `Envelope.replay_complete` (field 39), `ReplayComplete { uint64 feed_seq = 1; }`, relay to
   daemon. The relay sends it at the end of the catch-up after every Welcome: every replayed frame (revocations,
   reductions, account removals, the policy, machine settings, routes, pending commands) comes before it, and the

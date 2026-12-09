@@ -71,8 +71,6 @@ message Envelope {
     MachineSettings machine_settings = 34;
     // Relay to daemon: a shared-server account creation confirmed by the person (12.1a, I3 follow-ups).
     AccountCreateConfirm account_create_confirm = 35;
-    // Relay to daemon: a signed hsulab.portal-key-pin/1 document, replayed on every Welcome.
-    PortalKeyPin portal_key_pin = 36;
     // Relay to daemon: the end of the catch-up after Welcome (v0.17.0). Everything the relay replays on a Welcome
     // (revocations, reductions, account removals, the policy, machine settings, routes, pending commands) was sent
     // before it.
@@ -81,14 +79,15 @@ message Envelope {
     AccountRemovalResult account_removal_result = 15;
     // Daemon to relay: the result of an AccountCreateConfirm. Terminal for that confirmationId.
     AccountCreateResult account_create_result = 16;
-    // Daemon to relay: whether the Portal key set trusts the directory snapshot's signing kid. Sent when it
-    // changes; an untrusted kid means the machine needs a Portal key re-pin (12.1a, portal_key_untrusted).
-    DirectoryStatus directory_status = 17;
     // Daemon to relay: whether sshd answers and has host keys, and which of the accounts the policy maps
     // exist on the machine. Sent when the session starts and when it changes.
     SshdStatus sshd_status = 18;
   }
 
+  // 17 was directory_status (the trust state of the directory signing kid) and 36 was portal_key_pin (a signed
+  // hsulab.portal-key-pin/1 document). The daemon trusts the key set the Portal origin serves (v0.18.0).
+  reserved 17, 36;
+  reserved "directory_status", "portal_key_pin";
   // 37 was admin_roster (hsulab.admin-roster/1, v0.13.x). Administrators are a Portal role again (v0.14.0).
   reserved 37;
   reserved "admin_roster";
@@ -96,17 +95,6 @@ message Envelope {
   // since v0.15.0.
   reserved 38;
   reserved "machine_report";
-}
-
-// Daemon to relay: the trust state of the Portal directory signing kid.
-message DirectoryStatus {
-  bool trusted = 1;
-  string kid = 2;
-
-  // 3-5 were the administrator roster state (roster_version, roster_head_hash, roster_status, v0.13.1). Administrators
-  // come from Portal's directory again (v0.14.0), so the daemon no longer reports a roster.
-  reserved 3, 4, 5;
-  reserved "roster_version", "roster_head_hash", "roster_status";
 }
 
 enum Transport {
@@ -564,12 +552,6 @@ message AccountCreateResult {
   bool ok = 2;
   string code = 3;
 }
-// PortalKeyPin carries a signed hsulab.portal-key-pin/1 envelope in document. The daemon verifies it
-// against its pinned signers and then trusts the listed Portal stream keys.
-message PortalKeyPin {
-  bytes document = 1;
-}
-
 // ReplayComplete ends the catch-up the relay sends after every Welcome, a resume included. Every frame the relay
 // replays on a Welcome comes before it on the control stream, so a daemon that rebuilds state from the replay (its
 // reduction overlay, say) knows the replay is whole when this arrives, and only then. feed_seq is the relay's feed
