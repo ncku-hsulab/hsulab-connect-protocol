@@ -10,13 +10,13 @@ server, no database and no network listener.
 | Path | Contents |
 |---|---|
 | `pkg/jcs` | RFC 8785 JSON Canonicalization (integer subset), used before signing |
-| `pkg/policy` | Signed document envelopes, Ed25519 and WebAuthn verification, and the policy, device-chain, enrollment, account-removal, session-key, terminal-key and key-revocation rules, and machine-report signing (hsulab.machine-report/1); the requester proof (v1 array, v2 with a terminal key) |
+| `pkg/policy` | Signed document envelopes, Ed25519 and WebAuthn verification, and the policy, device-chain, enrollment, account-removal, session-key, terminal-key and key-revocation rules; the requester proof (v1 array, v2 with a terminal key). Machine reports are not signed documents |
 | `pkg/noise` | Noise IK handshake and transport encryption over one protocol stream; the static key may be held outside the process (WebCrypto) |
 | `pkg/clientstream` | Client side of a data stream over any `io.ReadWriteCloser`: StreamHeader and proof framing, the Noise prologue, the relay's browser challenge and hello, and the open sequences for a device and a browser terminal |
 | `pkg/transport` | Client side of the `hsulab-connect/1` transports: QUIC, TLS over TCP with yamux, and WebSocket with yamux; the dial race, path upgrades, path memory and reconnect backoff |
 | `cmd/webterm` | The browser web terminal (Go to WebAssembly): relay hello, Noise and SSH end to end, keys in WebCrypto through callbacks; see below |
 | `pkg/wordlist` | Six-word fingerprint rendering (EFF Short Wordlist #1, see `pkg/wordlist/NOTICE`) |
-| `proto/hsulab/connect/v1` | `control.proto`, the control and data stream messages; generated Go in `proto/gen` |
+| `proto/hsulab/connect/v1` | `control.proto`, the control and data stream messages; generated Go in `proto/gen`. Machine report frames are plain control messages (no signature): `Hello` (kind `daemon_hello`), `Inventory` (`inventory`), `Metrics` (`metrics`), `RouteState` (`route_state`), `CommandResult` (`command_result`), `PolicyResult` (`policy_result`), `LocalAccounts` (`local_accounts`), `AccountRemovalResult` (`account_removal_result`), `AccountCreateResult` (`account_create_result`), `DirectoryStatus` (`directory_status`), `SshdStatus` (`sshd_status`). `HostKeys` and `GrantNoticeOut` keep their own signatures |
 | `testdata/vectors` | Deterministic, test-only vectors for the signed-document rules; the TypeScript dashboard checks the same expectations |
 | `tools/genvectors` | Generator for `testdata/vectors` |
 
@@ -58,6 +58,16 @@ that up to 4 MiB may wait for the SSH window; a write that does not fit is dropp
 
 Version `v0.x` is a pre-release. Wire messages only gain fields. A change that removes or renumbers
 a field, or changes a canonical form or a signature rule, needs a new protocol version and ALPN.
+
+### Change notes
+
+- v0.15.0 (breaking, v0.x): machine reports are plain control frames. Removed: the signed
+  `hsulab.machine-report/1` document (`pkg/policy` `SignMachineReport`, `VerifyMachineReport`,
+  `MachineReport`, `TypeMachineReport`), its vectors (`machine-report.json`, `tools/genvectors/machinereport.go`),
+  and the `Envelope.machine_report` field. Reserved: `Envelope` field 38 and name `machine_report`. The
+  report frames listed above are the only report messages. The machine-report signature is gone, so a
+  receiver trusts a report by the authenticated connection it arrives on. Requester proof v1 (array) is kept
+  because hsulab-cli still sends it.
 
 ## Development
 
