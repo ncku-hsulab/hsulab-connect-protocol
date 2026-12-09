@@ -192,7 +192,7 @@ func (s *Session) connect() string {
 // the certificate, a pty and a shell. On error everything it opened is closed.
 func (s *Session) handshake(p params, pinned []ssh.PublicKey, t Transport, hostKeyRefused *atomic.Bool) (*ssh.Client, *ssh.Session, io.WriteCloser, error) {
 	req := clientstream.Request{
-		Header:      clientstream.NewSSHHeader(p.userID, p.terminalKeyID, p.machineID, p.grantID),
+		Header:      clientstream.NewSSHHeader(p.userID, p.terminalKeyID, p.machineID, p.grantID, p.sshUser),
 		Proof:       p.proof,
 		Static:      staticKey{cb: s.cb, public: p.noisePublic},
 		TargetNoise: p.targetNoise,

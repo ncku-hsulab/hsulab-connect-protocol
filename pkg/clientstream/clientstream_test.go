@@ -39,7 +39,7 @@ var goldenLinks = []policy.Envelope{{Payload: "eyJhIjoxfQ", Signatures: []policy
 func hexOf(b []byte) string { return hex.EncodeToString(b) }
 
 func TestWireBytesMatchHsulabCLI(t *testing.T) {
-	hdr := NewSSHHeader(testUser, testDevice, testMachine, "owner")
+	hdr := NewSSHHeader(testUser, testDevice, testMachine, "owner", "")
 	var b bytes.Buffer
 	if err := WriteHeader(&b, hdr); err != nil {
 		t.Fatal(err)
@@ -129,7 +129,7 @@ func TestOpenOverPlainReadWriteCloser(t *testing.T) {
 	a, b := net.Pipe()
 	t.Cleanup(func() { _ = a.Close(); _ = b.Close() })
 	device, machine := mustKeypair(t), mustKeypair(t)
-	hdr := NewSSHHeader(testUser, testDevice, testMachine, "owner")
+	hdr := NewSSHHeader(testUser, testDevice, testMachine, "owner", "")
 
 	var wg sync.WaitGroup
 	var (
@@ -164,7 +164,7 @@ func TestOpenOverPlainReadWriteCloser(t *testing.T) {
 func TestOpenRefusesIncompleteRequest(t *testing.T) {
 	a, b := net.Pipe()
 	t.Cleanup(func() { _ = b.Close() })
-	_, err := Open(context.Background(), plainRWC{a}, Request{Header: NewSSHHeader(testUser, testDevice, testMachine, "owner"), Static: mustKeypair(t), TargetNoise: make([]byte, 32)})
+	_, err := Open(context.Background(), plainRWC{a}, Request{Header: NewSSHHeader(testUser, testDevice, testMachine, "owner", ""), Static: mustKeypair(t), TargetNoise: make([]byte, 32)})
 	if err == nil {
 		t.Fatal("opened without a proof")
 	}
@@ -229,7 +229,7 @@ func TestOpenBrowserThroughRelay(t *testing.T) {
 	go func() { defer wg.Done(); gotHeader, gotProof, res, targetErr = target(t, pipeStream{tg}, machine) }()
 
 	req := Request{
-		Header:      NewSSHHeader(testUser, terminalID, testMachine, "g-1"),
+		Header:      NewSSHHeader(testUser, terminalID, testMachine, "g-1", ""),
 		Proof:       policy.RequesterProof{Links: goldenLinks, Terminal: &terminalEnv},
 		Static:      webNoise{browserNoise},
 		TargetNoise: machine.Public,
@@ -255,7 +255,7 @@ func TestOpenBrowserThroughRelay(t *testing.T) {
 func TestVerifyBrowserHello(t *testing.T) {
 	public, priv, _ := ed25519.GenerateKey(rand.Reader)
 	nonce := bytes.Repeat([]byte{7}, BrowserNonceSize)
-	hdr := NewSSHHeader(testUser, policy.KeyIDFor(public), testMachine, "g-1")
+	hdr := NewSSHHeader(testUser, policy.KeyIDFor(public), testMachine, "g-1", "")
 	msg, err := BrowserAuthMessage(nonce, hdr)
 	if err != nil {
 		t.Fatal(err)
@@ -304,10 +304,34 @@ func TestOpenBrowserNeedsTerminalProof(t *testing.T) {
 	a, b := net.Pipe()
 	t.Cleanup(func() { _ = b.Close() })
 	_, err := OpenBrowser(context.Background(), plainRWC{a}, Request{
-		Header: NewSSHHeader(testUser, testDevice, testMachine, "owner"), Proof: policy.RequesterProof{Links: goldenLinks},
+		Header: NewSSHHeader(testUser, testDevice, testMachine, "owner", ""), Proof: policy.RequesterProof{Links: goldenLinks},
 		Static: mustKeypair(t), TargetNoise: make([]byte, 32),
 	}, webSigner{})
 	if err == nil || errors.Is(err, io.EOF) {
 		t.Fatalf("opened a browser stream without a terminal key: %v", err)
+	}
+}
+
+// The SSH account is part of the prologue: a relay that dropped or changed it makes the handshake fail, so a target
+// never records an account the client did not send (v0.20.0).
+func TestPrologueBindsSSHAccount(t *testing.T) {
+	with := NewSSHHeader(testUser, testDevice, testMachine, "admin", "root")
+	if with.GetSshAccount() != "root" {
+		t.Fatalf("header account %q", with.GetSshAccount())
+	}
+	a, err := Prologue(with)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := Prologue(NewSSHHeader(testUser, testDevice, testMachine, "admin", "bob"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := Prologue(NewSSHHeader(testUser, testDevice, testMachine, "admin", ""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Equal(a, b) || bytes.Equal(a, c) {
+		t.Fatal("prologue does not bind ssh_account")
 	}
 }
