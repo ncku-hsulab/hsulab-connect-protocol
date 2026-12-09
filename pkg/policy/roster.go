@@ -135,7 +135,12 @@ func (v Verifier) checkRosterSigners(env Envelope, pins []SignerChain, chainRevo
 		if k.Type != KeyTypeWebAuthn {
 			return fail(CodeRosterSignerWeak, "admin roster changes need a Passkey; key %s is refused", k.ID)
 		}
-		if at, revoked := rosterRevokedAt[k.ID]; revoked && doc.Version > at {
+		at, revoked := rosterRevokedAt[k.ID]
+		if _, chainRevokedKey := chainRevoked[k.ID]; chainRevokedKey && !revoked {
+			// A revoked key with no roster position fails closed: as if revoked before any roster existed.
+			at, revoked = 0, true
+		}
+		if revoked && doc.Version > at {
 			return fail(CodeSignerRevoked, "signing key %s was revoked at roster version %d and signed version %d", k.ID, at, doc.Version)
 		}
 	}

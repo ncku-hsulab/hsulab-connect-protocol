@@ -127,3 +127,23 @@ func TestRosterStateIsAdmin(t *testing.T) {
 		t.Fatal("an unlisted user is an admin")
 	}
 }
+
+// TestRosterChainRevokedWithoutPositionFailsClosed: a signer key that is chain-revoked but has no roster position
+// counts as revoked before any roster, so a server that forgets rosterRevokedAt cannot keep a revoked key signing.
+func TestRosterChainRevokedWithoutPositionFailsClosed(t *testing.T) {
+	var file struct {
+		Cases []struct {
+			GenesisHash string            `json:"genesisHash"`
+			Envelopes   []policy.Envelope `json:"envelopes"`
+		} `json:"cases"`
+	}
+	loadVectors(t, "admin-roster.json", &file)
+	c := file.Cases[0]
+	signer := c.Envelopes[0].Signatures[0].KeyID
+	chainRevoked := map[string]policy.RevokedKey{signer: {ChainSeq: 1, HeadHash: "x"}}
+	_, err := policy.Verifier{RPID: "portal.hsulab.net", Origins: []string{"https://portal.hsulab.net"}}.VerifyRosterChain(
+		c.GenesisHash, c.Envelopes, chainRevoked, nil, parseNow(t, "2026-12-09T12:00:00Z"))
+	if err == nil {
+		t.Fatal("a chain-revoked signer without a roster position was accepted")
+	}
+}
