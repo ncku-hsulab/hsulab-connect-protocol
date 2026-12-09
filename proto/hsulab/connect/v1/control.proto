@@ -16,6 +16,20 @@ import "google/protobuf/timestamp.proto";
 option go_package = "github.com/ncku-hsulab/hsulab-connect-protocol/proto/gen;controlv1";
 
 // Envelope is the only message type on the control stream.
+//
+// Signed machine reports (hsulab.machine-report/1) travel in machine_report. Its bytes are the canonical JSON of the
+// report's Envelope, signed by the machine key. Relays forward those bytes VERBATIM: no re-encoding, no edits, and no
+// field reordering. Clients and Portal check the signature against the pinned machine key, so a relay that changes a
+// byte makes the report fail verification rather than change what it says.
+//
+// Deprecated: the report-specific frames below carry the same reports without a signature. They are replaced by
+// machine_report, whose payload is the only authority for a report. The fields are kept (numbers are never reused)
+// and relays keep accepting and forwarding them during the transition. A daemon that sends machine_report sends no
+// frame of the same report:
+//   inventory (kind inventory), route_state (route_state), command_result (command_result), policy_result
+//   (policy_result), local_accounts (local_accounts), account_removal_result (account_removal_result),
+//   directory_status (directory_status), sshd_status (sshd_status).
+// Report payload fields outside a signed machine_report are deprecated.
 message Envelope {
   oneof body {
     // Daemon or CLI to relay.
@@ -82,6 +96,10 @@ message Envelope {
     // Daemon to relay: whether sshd answers and has host keys, and which of the accounts the policy maps
     // exist on the machine. Sent when the session starts and when it changes.
     SshdStatus sshd_status = 18;
+    // Daemon to relay: a signed hsulab.machine-report/1 document, the canonical JSON of its Envelope (see the
+    // comment on Envelope). The kind of the report (inventory, directory_status, route_state, local_accounts,
+    // sshd_status, session, command_result, policy_result, account_removal_result, audit) is inside the signed body.
+    bytes machine_report = 38;
   }
 }
 

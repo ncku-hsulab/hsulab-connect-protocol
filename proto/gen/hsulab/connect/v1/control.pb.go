@@ -295,6 +295,22 @@ func (StreamHeader_Kind) EnumDescriptor() ([]byte, []int) {
 }
 
 // Envelope is the only message type on the control stream.
+//
+// Signed machine reports (hsulab.machine-report/1) travel in machine_report. Its bytes are the canonical JSON of the
+// report's Envelope, signed by the machine key. Relays forward those bytes VERBATIM: no re-encoding, no edits, and no
+// field reordering. Clients and Portal check the signature against the pinned machine key, so a relay that changes a
+// byte makes the report fail verification rather than change what it says.
+//
+// Deprecated: the report-specific frames below carry the same reports without a signature. They are replaced by
+// machine_report, whose payload is the only authority for a report. The fields are kept (numbers are never reused)
+// and relays keep accepting and forwarding them during the transition. A daemon that sends machine_report sends no
+// frame of the same report:
+//
+//	inventory (kind inventory), route_state (route_state), command_result (command_result), policy_result
+//	(policy_result), local_accounts (local_accounts), account_removal_result (account_removal_result),
+//	directory_status (directory_status), sshd_status (sshd_status).
+//
+// Report payload fields outside a signed machine_report are deprecated.
 type Envelope struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Body:
@@ -335,6 +351,7 @@ type Envelope struct {
 	//	*Envelope_AccountCreateResult
 	//	*Envelope_DirectoryStatus
 	//	*Envelope_SshdStatus
+	//	*Envelope_MachineReport
 	Body          isEnvelope_Body `protobuf_oneof:"body"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -701,6 +718,15 @@ func (x *Envelope) GetSshdStatus() *SshdStatus {
 	return nil
 }
 
+func (x *Envelope) GetMachineReport() []byte {
+	if x != nil {
+		if x, ok := x.Body.(*Envelope_MachineReport); ok {
+			return x.MachineReport
+		}
+	}
+	return nil
+}
+
 type isEnvelope_Body interface {
 	isEnvelope_Body()
 }
@@ -877,6 +903,13 @@ type Envelope_SshdStatus struct {
 	SshdStatus *SshdStatus `protobuf:"bytes,18,opt,name=sshd_status,json=sshdStatus,proto3,oneof"`
 }
 
+type Envelope_MachineReport struct {
+	// Daemon to relay: a signed hsulab.machine-report/1 document, the canonical JSON of its Envelope (see the
+	// comment on Envelope). The kind of the report (inventory, directory_status, route_state, local_accounts,
+	// sshd_status, session, command_result, policy_result, account_removal_result, audit) is inside the signed body.
+	MachineReport []byte `protobuf:"bytes,38,opt,name=machine_report,json=machineReport,proto3,oneof"`
+}
+
 func (*Envelope_Hello) isEnvelope_Body() {}
 
 func (*Envelope_Inventory) isEnvelope_Body() {}
@@ -948,6 +981,8 @@ func (*Envelope_AccountCreateResult) isEnvelope_Body() {}
 func (*Envelope_DirectoryStatus) isEnvelope_Body() {}
 
 func (*Envelope_SshdStatus) isEnvelope_Body() {}
+
+func (*Envelope_MachineReport) isEnvelope_Body() {}
 
 // Daemon to relay: the trust state of the Portal directory signing kid.
 type DirectoryStatus struct {
@@ -4457,7 +4492,7 @@ var File_hsulab_connect_v1_control_proto protoreflect.FileDescriptor
 
 const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"\n" +
-	"\x1fhsulab/connect/v1/control.proto\x12\x11hsulab.connect.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd3\x13\n" +
+	"\x1fhsulab/connect/v1/control.proto\x12\x11hsulab.connect.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xfc\x13\n" +
 	"\bEnvelope\x120\n" +
 	"\x05hello\x18\x01 \x01(\v2\x18.hsulab.connect.v1.HelloH\x00R\x05hello\x12<\n" +
 	"\tinventory\x18\x02 \x01(\v2\x1c.hsulab.connect.v1.InventoryH\x00R\tinventory\x126\n" +
@@ -4499,7 +4534,8 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"\x15account_create_result\x18\x10 \x01(\v2&.hsulab.connect.v1.AccountCreateResultH\x00R\x13accountCreateResult\x12O\n" +
 	"\x10directory_status\x18\x11 \x01(\v2\".hsulab.connect.v1.DirectoryStatusH\x00R\x0fdirectoryStatus\x12@\n" +
 	"\vsshd_status\x18\x12 \x01(\v2\x1d.hsulab.connect.v1.SshdStatusH\x00R\n" +
-	"sshdStatusB\x06\n" +
+	"sshdStatus\x12'\n" +
+	"\x0emachine_report\x18& \x01(\fH\x00R\rmachineReportB\x06\n" +
 	"\x04body\"=\n" +
 	"\x0fDirectoryStatus\x12\x18\n" +
 	"\atrusted\x18\x01 \x01(\bR\atrusted\x12\x10\n" +
@@ -5002,6 +5038,7 @@ func file_hsulab_connect_v1_control_proto_init() {
 		(*Envelope_AccountCreateResult)(nil),
 		(*Envelope_DirectoryStatus)(nil),
 		(*Envelope_SshdStatus)(nil),
+		(*Envelope_MachineReport)(nil),
 	}
 	file_hsulab_connect_v1_control_proto_msgTypes[20].OneofWrappers = []any{}
 	file_hsulab_connect_v1_control_proto_msgTypes[21].OneofWrappers = []any{}
