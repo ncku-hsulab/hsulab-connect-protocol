@@ -39,6 +39,8 @@ const (
 	Transport_TRANSPORT_QUIC        Transport = 1
 	Transport_TRANSPORT_TCP         Transport = 2
 	Transport_TRANSPORT_WS          Transport = 3
+	// The WebSocket tunnel through a TLS-inspecting proxy (PROTOCOL.md 8.1a): the relay's own TLS runs inside it.
+	Transport_TRANSPORT_WS_TUNNEL Transport = 4
 )
 
 // Enum value maps for Transport.
@@ -48,12 +50,14 @@ var (
 		1: "TRANSPORT_QUIC",
 		2: "TRANSPORT_TCP",
 		3: "TRANSPORT_WS",
+		4: "TRANSPORT_WS_TUNNEL",
 	}
 	Transport_value = map[string]int32{
 		"TRANSPORT_UNSPECIFIED": 0,
 		"TRANSPORT_QUIC":        1,
 		"TRANSPORT_TCP":         2,
 		"TRANSPORT_WS":          3,
+		"TRANSPORT_WS_TUNNEL":   4,
 	}
 )
 
@@ -4740,12 +4744,13 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"\fBrowserHello\x12&\n" +
 	"\x0fterminal_key_id\x18\x01 \x01(\tR\rterminalKeyId\x12\x1c\n" +
 	"\tsignature\x18\x02 \x01(\fR\tsignature\x127\n" +
-	"\x06header\x18\x03 \x01(\v2\x1f.hsulab.connect.v1.StreamHeaderR\x06header*_\n" +
+	"\x06header\x18\x03 \x01(\v2\x1f.hsulab.connect.v1.StreamHeaderR\x06header*x\n" +
 	"\tTransport\x12\x19\n" +
 	"\x15TRANSPORT_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eTRANSPORT_QUIC\x10\x01\x12\x11\n" +
 	"\rTRANSPORT_TCP\x10\x02\x12\x10\n" +
-	"\fTRANSPORT_WS\x10\x03*V\n" +
+	"\fTRANSPORT_WS\x10\x03\x12\x17\n" +
+	"\x13TRANSPORT_WS_TUNNEL\x10\x04*V\n" +
 	"\n" +
 	"ClientKind\x12\x1b\n" +
 	"\x17CLIENT_KIND_UNSPECIFIED\x10\x00\x12\x16\n" +

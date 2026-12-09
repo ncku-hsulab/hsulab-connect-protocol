@@ -26,7 +26,7 @@ const (
 	KindWS   Kind = "ws"
 	// KindWSTunnel is the WebSocket tunnel (PROTOCOL.md 8.1a): plain HTTPS to the tunnel endpoint, which a
 	// TLS-inspecting proxy may end, with the relay's TLS 1.3 and the client certificate inside the WebSocket.
-	// Hello reports it as TRANSPORT_WS.
+	// Hello reports it as TRANSPORT_WS_TUNNEL.
 	KindWSTunnel Kind = "ws-tunnel"
 )
 

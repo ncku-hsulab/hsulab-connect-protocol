@@ -102,6 +102,8 @@ enum Transport {
   TRANSPORT_QUIC = 1;
   TRANSPORT_TCP = 2;
   TRANSPORT_WS = 3;
+  // The WebSocket tunnel through a TLS-inspecting proxy (PROTOCOL.md 8.1a): the relay's own TLS runs inside it.
+  TRANSPORT_WS_TUNNEL = 4;
 }
 
 enum ClientKind {
