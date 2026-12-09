@@ -19,8 +19,10 @@ func authState(kind, owner string) MachineState {
 
 // authDoc is version 4 with the given authority and signer users.
 func authDoc(kind, owner string, signers ...string) MachinePolicy {
-	doc := MachinePolicy{MachineID: authMachine, Kind: kind, OwnerUserID: owner, Version: 4,
-		IssuedAt: NewTimestamp(time.Date(2026, 12, 9, 9, 0, 0, 0, time.UTC))}
+	doc := MachinePolicy{
+		MachineID: authMachine, Kind: kind, OwnerUserID: owner, Version: 4,
+		IssuedAt: NewTimestamp(time.Date(2026, 12, 9, 9, 0, 0, 0, time.UTC)),
+	}
 	for _, s := range signers {
 		doc.Signers = append(doc.Signers, SignerChain{UserID: s, RootKeyID: "sha256:aa"})
 	}

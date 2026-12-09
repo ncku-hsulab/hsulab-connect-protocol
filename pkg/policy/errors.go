@@ -74,6 +74,10 @@ const (
 	// Machine kind and owner changes (PROTOCOL.md 12.1b). Only a handover (or a local reset) changes them.
 	CodeAuthorityInvalid     = "authority_invalid"
 	CodeAuthorityNotAccepted = "authority_not_accepted"
+	// Administrator roster (hsulab.admin-roster/1). The pin mismatch is a genesis that is not the hash the verifier
+	// carries; a weak signer is a device key on a roster change, which needs a Passkey or a session key.
+	CodeRosterPinMismatch = "roster_pin_mismatch"
+	CodeRosterSignerWeak  = "roster_signer_not_passkey"
 )
 
 // Error is a verification or acceptance failure with a stable Code.

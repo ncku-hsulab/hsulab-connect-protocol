@@ -1301,4 +1301,6 @@ func main() {
 	write(dir, "session-key.json", sessionKeyVectors())
 
 	write(dir, "terminal-key.json", terminalKeyVectors())
+
+	write(dir, "admin-roster.json", rosterVectors())
 }
