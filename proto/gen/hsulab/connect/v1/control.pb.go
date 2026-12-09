@@ -1131,10 +1131,7 @@ type Welcome struct {
 	// LAN endpoints preferred when the daemon is inside a lab network, e.g. "192.0.2.10:443" (documentation address).
 	LanCandidates []string `protobuf:"bytes,3,rep,name=lan_candidates,json=lanCandidates,proto3" json:"lan_candidates,omitempty"`
 	// Max concurrent data streams per machine (safety ceiling).
-	MaxStreams uint32 `protobuf:"varint,4,opt,name=max_streams,json=maxStreams,proto3" json:"max_streams,omitempty"`
-	// The relay copies StreamHeader.ssh_account to targets (v0.20.0). A client sends the field only when this is
-	// set: an older relay drops it, so the target's Noise prologue would differ and the handshake would fail.
-	SshAccount    bool `protobuf:"varint,5,opt,name=ssh_account,json=sshAccount,proto3" json:"ssh_account,omitempty"`
+	MaxStreams    uint32 `protobuf:"varint,4,opt,name=max_streams,json=maxStreams,proto3" json:"max_streams,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1195,13 +1192,6 @@ func (x *Welcome) GetMaxStreams() uint32 {
 		return x.MaxStreams
 	}
 	return 0
-}
-
-func (x *Welcome) GetSshAccount() bool {
-	if x != nil {
-		return x.SshAccount
-	}
-	return false
 }
 
 // PolicyResult reports whether the daemon accepted a policy version (decision Q9).
@@ -3130,7 +3120,7 @@ type SshdStatus struct {
 	// Whether sshd's effective configuration lets root log in with a certificate (v0.20.0), from
 	// `sshd -T -C user=root,host=localhost,addr=127.0.0.1`: permitrootlogin yes, prohibit-password or
 	// without-password is ALLOWED, no or forced-commands-only is REFUSED. hsulabd never changes sshd to allow
-	// root. UNSPECIFIED from an older daemon or when sshd -T failed: Portal does not offer root logins then.
+	// root. UNSPECIFIED when sshd is not listening or sshd -T failed: Portal does not offer root logins then.
 	RootLogin     SshdStatus_RootLogin `protobuf:"varint,6,opt,name=root_login,json=rootLogin,proto3,enum=hsulab.connect.v1.SshdStatus_RootLogin" json:"root_login,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3340,11 +3330,10 @@ type StreamHeader struct {
 	// Client to relay only: the machine the client asks for. The relay ignores requester from
 	// clients and sets it from the authenticated session. Never sent to a target.
 	TargetMachineId string `protobuf:"bytes,7,opt,name=target_machine_id,json=targetMachineId,proto3" json:"target_machine_id,omitempty"`
-	// SSH only: the local account the tunnel logs in as (v0.20.0). The relay copies it to the target and
-	// the Noise prologue binds it. The target records it with the tunnel: sshd's principals helper accepts
-	// only that login name, and rechecks close the tunnel exactly when that account loses access. Empty
-	// from older clients: the tunnel is then not bound to an account and rechecks close it when any account
-	// its grant allowed at open is taken away.
+	// SSH only, required: the local account the tunnel logs in as (v0.20.0). The relay copies it to the
+	// target and the Noise prologue binds it. The target refuses an SSH stream without it, records it with the
+	// tunnel (sshd's principals helper accepts only that login name), and rechecks close the tunnel exactly
+	// when that account loses access.
 	SshAccount    string `protobuf:"bytes,8,opt,name=ssh_account,json=sshAccount,proto3" json:"ssh_account,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -4474,16 +4463,14 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"\x0epolicy_version\x18\v \x01(\x04R\rpolicyVersion\x12(\n" +
 	"\x10policy_head_hash\x18\f \x01(\tR\x0epolicyHeadHash\x12\x17\n" +
 	"\apath_id\x18\r \x01(\fR\x06pathId\x12\x16\n" +
-	"\x06resume\x18\x0e \x01(\bR\x06resume\"\xd2\x01\n" +
+	"\x06resume\x18\x0e \x01(\bR\x06resume\"\xb1\x01\n" +
 	"\aWelcome\x12#\n" +
 	"\rproto_version\x18\x01 \x01(\rR\fprotoVersion\x129\n" +
 	"\n" +
 	"relay_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\trelayTime\x12%\n" +
 	"\x0elan_candidates\x18\x03 \x03(\tR\rlanCandidates\x12\x1f\n" +
 	"\vmax_streams\x18\x04 \x01(\rR\n" +
-	"maxStreams\x12\x1f\n" +
-	"\vssh_account\x18\x05 \x01(\bR\n" +
-	"sshAccount\"W\n" +
+	"maxStreams\"W\n" +
 	"\fPolicyResult\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\x04R\aversion\x12\x0e\n" +
 	"\x02ok\x18\x02 \x01(\bR\x02ok\x12\x1d\n" +

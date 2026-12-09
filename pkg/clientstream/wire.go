@@ -60,8 +60,7 @@ func Prologue(h *controlv1.StreamHeader) ([]byte, error) {
 
 // NewSSHHeader is the header of a KIND_SSH stream from requester (userID, deviceKeyID) to machineID under
 // grantID ("owner" for the owner's own machines). account is the local account the tunnel logs in as
-// (StreamHeader.ssh_account, v0.20.0); empty leaves the tunnel unbound, which only a relay without
-// Welcome.ssh_account needs.
+// (StreamHeader.ssh_account, v0.20.0): required, the target refuses a stream without it.
 func NewSSHHeader(userID, deviceKeyID, machineID, grantID, account string) *controlv1.StreamHeader {
 	return &controlv1.StreamHeader{
 		Kind:            controlv1.StreamHeader_KIND_SSH,

@@ -144,9 +144,6 @@ message Welcome {
   repeated string lan_candidates = 3;
   // Max concurrent data streams per machine (safety ceiling).
   uint32 max_streams = 4;
-  // The relay copies StreamHeader.ssh_account to targets (v0.20.0). A client sends the field only when this is
-  // set: an older relay drops it, so the target's Noise prologue would differ and the handshake would fail.
-  bool ssh_account = 5;
 }
 
 // PolicyResult reports whether the daemon accepted a policy version (decision Q9).
@@ -443,7 +440,7 @@ message SshdStatus {
   // Whether sshd's effective configuration lets root log in with a certificate (v0.20.0), from
   // `sshd -T -C user=root,host=localhost,addr=127.0.0.1`: permitrootlogin yes, prohibit-password or
   // without-password is ALLOWED, no or forced-commands-only is REFUSED. hsulabd never changes sshd to allow
-  // root. UNSPECIFIED from an older daemon or when sshd -T failed: Portal does not offer root logins then.
+  // root. UNSPECIFIED when sshd is not listening or sshd -T failed: Portal does not offer root logins then.
   RootLogin root_login = 6;
   enum RootLogin {
     ROOT_LOGIN_UNSPECIFIED = 0;
@@ -489,11 +486,10 @@ message StreamHeader {
   // Client to relay only: the machine the client asks for. The relay ignores requester from
   // clients and sets it from the authenticated session. Never sent to a target.
   string target_machine_id = 7;
-  // SSH only: the local account the tunnel logs in as (v0.20.0). The relay copies it to the target and
-  // the Noise prologue binds it. The target records it with the tunnel: sshd's principals helper accepts
-  // only that login name, and rechecks close the tunnel exactly when that account loses access. Empty
-  // from older clients: the tunnel is then not bound to an account and rechecks close it when any account
-  // its grant allowed at open is taken away.
+  // SSH only, required: the local account the tunnel logs in as (v0.20.0). The relay copies it to the
+  // target and the Noise prologue binds it. The target refuses an SSH stream without it, records it with the
+  // tunnel (sshd's principals helper accepts only that login name), and rechecks close the tunnel exactly
+  // when that account loses access.
   string ssh_account = 8;
 }
 
