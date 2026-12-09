@@ -67,6 +67,11 @@ message Envelope {
     AccountCreateConfirm account_create_confirm = 35;
     // Relay to daemon: a signed hsulab.portal-key-pin/1 document, replayed on every Welcome.
     PortalKeyPin portal_key_pin = 36;
+    // Relay to daemon: the signed administrator roster chain as connect-api stores it (hsulab.admin-roster/1),
+    // sent on every Welcome and on each new version. The daemon also reads the copy in the Portal directory and
+    // keeps the longest chain that verifies from its pinned genesis, so neither server alone can hold back a
+    // roster change.
+    AdminRoster admin_roster = 37;
     // Daemon to relay: the result of an AccountRemovalOut. Terminal for that removalId.
     AccountRemovalResult account_removal_result = 15;
     // Daemon to relay: the result of an AccountCreateConfirm. Terminal for that confirmationId.
@@ -339,6 +344,15 @@ message Revocation {
   // device_key only: the canonical chain head hash at revoked_at_chain_seq (PROTOCOL.md 12.1a). A link by the key
   // is valid only on a chain that replays through this head.
   string revoked_at_head_hash = 6;
+  // device_key only: the administrator roster version current when the key was revoked. The key's signatures count
+  // only on roster versions <= this value (hsulab.admin-roster/1 positional revocation).
+  uint64 roster_version = 7;
+}
+
+// AdminRoster is the administrator roster chain: every hsulab.admin-roster/1 envelope (JSON bytes) from the genesis,
+// ascending by version.
+message AdminRoster {
+  repeated bytes versions = 1;
 }
 
 enum CommandKind {
