@@ -2,7 +2,6 @@ package policy
 
 import (
 	"slices"
-	"time"
 )
 
 // TypeAdminRoster is the `type` of a hsulab.admin-roster/1 document: the signed, hash-chained list of lab
@@ -96,38 +95,37 @@ func parseAdminRoster(env Envelope) (AdminRoster, []byte, error) {
 	return doc, raw, nil
 }
 
-// Roster verification is time-independent. A verifier replays the whole chain from the pinned genesis, at whatever
-// clock it has, and gets the same answer at any later time. The rules that make this so:
+// Roster verification reads no clock. The result of replaying a roster and its revocations does not depend on when
+// the replay runs. Connect checks freshness when a document is submitted, so a verifier never has to. The rules:
 //
-//   - Signers are Passkeys only. A session key and a device key are refused, so no session-key window or expiry
-//     applies to a roster change. A chain proof that carries a session-key delegation is refused for the same reason.
-//     Admin changes are rare, and one Passkey tap is the cost of a change.
-//   - The only clock check is that issuedAt is not more than MaxClockSkew ahead of the verifier's clock. Replaying
-//     later only loosens it. The issuedAt of a version is signed by the admins, but it is only compared with the
-//     previous version's issuedAt, never with a window.
-//   - Revocation is positional by roster version (rosterRevokedAt), not by wall clock. A verifier replaying from the
-//     genesis cannot know when a version was signed, but it knows which version was current when a key was revoked.
-//     The hash chain fixes the order of the versions, so "signed by k at version v" is known exactly. A signature by k
-//     counts only when v <= rosterRevokedAt[k]. A key revoked at version 0 cannot sign the genesis. A key revoked
-//     at version n can still have signed versions up to n, so an old change stays valid after the key is revoked,
-//     and a lost device stops signing from the next version on.
-//   - Chain proofs inside the envelope still replay with the chain-position revocations (chainRevoked), which are
-//     about device links and forks, not about roster versions.
+//   - Signers are Passkeys only. A session key or a device key is refused, and a chain proof with a session-key
+//     delegation is refused too, so no session window or expiry applies to a roster change.
+//   - Versions are ordered by the hash chain: version n+1 names the hash of version n, and must be exactly n+1.
+//     issuedAt may not be earlier than the previous version's. It is never compared with a clock.
+//   - Revocation is positional by roster version. A verifier replaying from the genesis cannot know when a version was
+//     signed, but it knows which version was current when a key was revoked, and the hash chain fixes the order of the
+//     versions. So "signed by k at version v" is known exactly, and a signature by k counts iff v <= rosterRevokedAt[k].
+//     A key revoked at version 0 cannot sign the genesis.
+//   - Positions come only from signed revocation documents (VerifyKeyRevocation) and from legacy entries. A position is
+//     never taken from a server's word. Forged or mis-signed documents are reported and not counted.
+//   - Replay is staged. A revocation with roster version r is checked against the administrators of version max(r,1),
+//     and it affects only versions after r. So a revocation is validated after the state it depends on, and the
+//     revocations that affect version v are all known when v is verified. Adding documents can only lower positions.
+//   - Chain proofs inside a roster envelope still replay with the chain-position revocations (chainRevoked). A key
+//     revoked in the chain with no roster position fails closed, as if revoked at version 0.
 
 // checkRosterSigners verifies env's signatures against pins (the previous version's administrators, or the genesis's
 // own list) and applies the roster's signer rules: a Passkey for every signature, no session delegation, and the
-// positional revocation of rosterRevokedAt. The issuedAt upper bound is checked before any signature.
-func (v Verifier) checkRosterSigners(env Envelope, pins []SignerChain, chainRevoked map[string]RevokedKey, rosterRevokedAt map[string]uint64, doc AdminRoster, now time.Time) error {
-	if doc.IssuedAt.After(now.Add(MaxClockSkew)) {
-		return fail(CodeIssuedInFuture, "roster issuedAt is ahead of the clock")
-	}
+// positional revocation of rosterRevokedAt. The verifier reads no clock: issuedAt only orders versions.
+func (v Verifier) checkRosterSigners(env Envelope, pins []SignerChain, chainRevoked map[string]RevokedKey, rosterRevokedAt map[string]uint64, doc AdminRoster) error {
 	for _, proof := range env.Chains {
 		if proof.Delegation != nil {
 			return fail(CodeRosterSignerWeak, "an admin roster change carries no session-key delegation")
 		}
 	}
 	// The blanket revoked-signer check is replaced by the positional rule below. The proofs still replay with chainRevoked.
-	_, signers, err := v.verifySignersWith(env, pins, chainRevoked, nil, now, signerOptions{positionalRevocation: true})
+	// No delegation is present, so the time argument is not read; the roster's issuedAt is passed as the signing time.
+	_, signers, err := v.verifySignersWith(env, pins, chainRevoked, nil, doc.IssuedAt.Time, signerOptions{positionalRevocation: true})
 	if err != nil {
 		return err
 	}
@@ -150,9 +148,8 @@ func (v Verifier) checkRosterSigners(env Envelope, pins []SignerChain, chainRevo
 // AcceptGenesisRoster verifies version 1 of the administrator roster. Its payload hash must equal pinnedHash, the
 // value the machine or client carries from its release. The genesis is signed by one of the administrators it lists,
 // so the signers are checked against its own Admins. It returns the state that the next version is checked against.
-// chainRevoked is the chain-position revocation of device keys (for proofs); rosterRevokedAt is the roster-version
-// revocation of signing keys (see the rules above).
-func (v Verifier) AcceptGenesisRoster(env Envelope, pinnedHash string, chainRevoked map[string]RevokedKey, rosterRevokedAt map[string]uint64, now time.Time) (RosterState, error) {
+// chainRevoked and rosterRevokedAt are the positions known so far (see ResolveRoster, which is the usual entry point).
+func (v Verifier) AcceptGenesisRoster(env Envelope, pinnedHash string, chainRevoked map[string]RevokedKey, rosterRevokedAt map[string]uint64) (RosterState, error) {
 	doc, raw, err := parseAdminRoster(env)
 	if err != nil {
 		return RosterState{}, err
@@ -163,7 +160,7 @@ func (v Verifier) AcceptGenesisRoster(env Envelope, pinnedHash string, chainRevo
 	if doc.Version != 1 {
 		return RosterState{}, fail(CodeDocumentInvalid, "the genesis roster is version %d, want 1", doc.Version)
 	}
-	if err := v.checkRosterSigners(env, doc.Admins, chainRevoked, rosterRevokedAt, doc, now); err != nil {
+	if err := v.checkRosterSigners(env, doc.Admins, chainRevoked, rosterRevokedAt, doc); err != nil {
 		return RosterState{}, err
 	}
 	return RosterState{Version: 1, Hash: pinnedHash, Admins: slices.Clone(doc.Admins), IssuedAt: doc.IssuedAt}, nil
@@ -173,7 +170,7 @@ func (v Verifier) AcceptGenesisRoster(env Envelope, pinnedHash string, chainRevo
 // earlier version is a rollback, a gap is refused), prevHash must be state.Hash, and issuedAt must not be earlier
 // than state's. The envelope must be signed by an administrator of state, under the signer rules of checkRosterSigners.
 // The version then becomes the new state.
-func (v Verifier) AcceptRoster(state RosterState, env Envelope, chainRevoked map[string]RevokedKey, rosterRevokedAt map[string]uint64, now time.Time) (RosterState, error) {
+func (v Verifier) AcceptRoster(state RosterState, env Envelope, chainRevoked map[string]RevokedKey, rosterRevokedAt map[string]uint64) (RosterState, error) {
 	if state.Version == 0 {
 		return RosterState{}, fail(CodeDocumentInvalid, "no genesis roster accepted; use AcceptGenesisRoster")
 	}
@@ -193,27 +190,92 @@ func (v Verifier) AcceptRoster(state RosterState, env Envelope, chainRevoked map
 	if doc.IssuedAt.Before(state.IssuedAt.Time) {
 		return RosterState{}, fail(CodeIssuedBeforePrevious, "roster issuedAt is before the previous version")
 	}
-	if err := v.checkRosterSigners(env, state.Admins, chainRevoked, rosterRevokedAt, doc, now); err != nil {
+	if err := v.checkRosterSigners(env, state.Admins, chainRevoked, rosterRevokedAt, doc); err != nil {
 		return RosterState{}, err
 	}
 	return RosterState{Version: doc.Version, Hash: HashBase64URL(raw), Admins: slices.Clone(doc.Admins), IssuedAt: doc.IssuedAt}, nil
 }
 
-// VerifyRosterChain replays a run of roster envelopes from the pinned genesis hash. envs[0] is the genesis and each
-// later envelope is accepted in order by AcceptRoster. It returns the state of the last version, or the first error.
-// See AcceptGenesisRoster for chainRevoked and rosterRevokedAt.
-func (v Verifier) VerifyRosterChain(pinnedGenesisHash string, envs []Envelope, chainRevoked map[string]RevokedKey, rosterRevokedAt map[string]uint64, now time.Time) (RosterState, error) {
-	if len(envs) == 0 {
-		return RosterState{}, fail(CodeDocumentInvalid, "roster chain is empty")
+// ResolveRoster replays the roster and its revocations in one pass. It is the single entry point a verifier needs.
+//
+//   - versions[0] is the genesis, checked against pinnedGenesisHash. versions[n] is version n+1.
+//   - revocations are hsulab.key-revocation/1 envelopes, in any order. A document that does not verify is reported
+//     in the result's Rejected list and not counted. It never fails the roster.
+//   - legacy holds unsigned revocations, each counted as roster version 0 with its position as given. Their shape is
+//     checked; an invalid one fails the call.
+//
+// It returns the state of the last version and the positions. An error means a roster version failed. The state is
+// then empty, and the returned set is partial and must not be used.
+//
+// Stages: revocations with roster version r are merged once version r's administrators are known (the genesis
+// administrators for r = 0 and r = 1), before version r+1 is verified. Revocations that name a version beyond the
+// chain are rejected, since no administrators exist for them.
+func (v Verifier) ResolveRoster(pinnedGenesisHash string, versions, revocations []Envelope, legacy []LegacyRevocation) (RosterState, RevocationSet, error) {
+	set := RevocationSet{chain: map[string]RevokedKey{}, roster: map[string]uint64{}}
+	if len(versions) == 0 {
+		return RosterState{}, set, fail(CodeDocumentInvalid, "roster chain is empty")
 	}
-	state, err := v.AcceptGenesisRoster(envs[0], pinnedGenesisHash, chainRevoked, rosterRevokedAt, now)
+	genesis, raw, err := parseAdminRoster(versions[0])
 	if err != nil {
-		return RosterState{}, err
+		return RosterState{}, set, err
 	}
-	for _, env := range envs[1:] {
-		if state, err = v.AcceptRoster(state, env, chainRevoked, rosterRevokedAt, now); err != nil {
-			return RosterState{}, err
+	if HashBase64URL(raw) != pinnedGenesisHash {
+		return RosterState{}, set, fail(CodeRosterPinMismatch, "genesis roster hash does not match the pinned hash")
+	}
+	if genesis.Version != 1 {
+		return RosterState{}, set, fail(CodeDocumentInvalid, "the genesis roster is version %d, want 1", genesis.Version)
+	}
+	for _, l := range legacy {
+		if err := l.validate(); err != nil {
+			return RosterState{}, set, err
+		}
+		set.addChain(l.KeyID, RevokedKey{ChainSeq: l.RevokedAtChainSeq, HeadHash: l.RevokedAtHeadHash})
+		set.addRoster(l.KeyID, 0)
+	}
+
+	byVersion := map[uint64][]int{}
+	for i, env := range revocations {
+		doc, err := parseKeyRevocation(env)
+		if err != nil {
+			set.reject(i, err)
+			continue
+		}
+		byVersion[doc.RosterVersion] = append(byVersion[doc.RosterVersion], i)
+	}
+	n := uint64(len(versions))
+	for r, indexes := range byVersion {
+		if r > n {
+			for _, i := range indexes {
+				set.reject(i, fail(CodeRevocationInvalid, "revocation names roster version %d, the chain has %d", r, n))
+			}
 		}
 	}
-	return state, nil
+	// merge verifies the revocations of roster version r against admins and merges the valid ones.
+	merge := func(r uint64, admins []SignerChain) {
+		for _, i := range byVersion[r] {
+			doc, err := v.verifyRevocation(revocations[i], admins)
+			if err != nil {
+				set.reject(i, err)
+				continue
+			}
+			set.addDocument(doc)
+		}
+	}
+
+	merge(0, genesis.Admins)
+	state, err := v.AcceptGenesisRoster(versions[0], pinnedGenesisHash, set.chain, set.roster)
+	if err != nil {
+		return RosterState{}, set, err
+	}
+	for k := uint64(1); ; k++ {
+		merge(k, state.Admins)
+		if k == n {
+			break
+		}
+		if state, err = v.AcceptRoster(state, versions[k], set.chain, set.roster); err != nil {
+			return RosterState{}, set, err
+		}
+	}
+	slices.SortFunc(set.rejected, func(a, b RejectedRevocation) int { return a.Index - b.Index })
+	return state, set, nil
 }

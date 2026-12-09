@@ -1,21 +1,21 @@
-// Command rosterverify verifies a hsulab.admin-roster/1 chain with the same verifier hsulabd and Connect use, so
-// that a server written in another language (Portal, TypeScript) never reimplements it. It is built for WASI
-// (GOOS=wasip1 GOARCH=wasm) and run once per check: it reads one JSON request on stdin and writes one JSON
-// response on stdout. It has no network or file access.
+// Command rosterverify verifies a hsulab.admin-roster/1 chain and its hsulab.key-revocation/1 documents with the same
+// verifier hsulabd and Connect use, so that a server written in another language (Portal, TypeScript) never
+// reimplements it. It is built for WASI (GOOS=wasip1 GOARCH=wasm) and run once per check: it reads one JSON request on
+// stdin and writes one JSON response on stdout. It has no network or file access, and it reads no clock.
 //
 // Request (unknown fields are refused):
 //
-//	{"genesisHash": "...", "versions": [Envelope, ...],
-//	 "chainRevoked": [{"keyId", "revokedAtChainSeq", "revokedAtHeadHash"}],
-//	 "rosterRevokedAt": {"<keyId>": n},
-//	 "rpId": "portal.hsulab.net", "origins": ["https://portal.hsulab.net"], "now": "<RFC 3339>"}
+//	{"genesisHash": "...",
+//	 "versions": [Envelope, ...],
+//	 "revocations": [Envelope, ...],
+//	 "legacyRevoked": [{"keyId", "revokedAtChainSeq", "revokedAtHeadHash"}],
+//	 "rpId": "portal.hsulab.net", "origins": ["https://portal.hsulab.net"]}
 //
-// chainRevoked is the chain-position revocation of device keys, used to replay the chain proofs. rosterRevokedAt maps
-// a signing key to the roster version that was current when it was revoked (0 = before any roster version). The
-// verifier's result does not depend on "now" except for the upper bound on issuedAt; see policy.AcceptGenesisRoster.
+// Response: {"ok": true, "version": n, "hash": "...", "admins": [{"userId", "chainRootKeyId"}],
+// "revokedAt": {"<keyId>": rosterVersion}} or {"ok": false, "code": "<error code>", "message": "..."}.
 //
-// Response: {"ok": true, "version": n, "hash": "...", "admins": [{"userId", "chainRootKeyId"}]}
-// or {"ok": false, "code": "<error code>", "message": "..."}.
+// revokedAt is the resolved roster position of each revoked key, for display and debugging. Revocation documents that
+// do not verify are not counted and are not reported here; the policy package returns them as RevocationSet.Rejected.
 package main
 
 import (
@@ -23,34 +23,27 @@ import (
 	"errors"
 	"io"
 	"os"
-	"time"
 
 	"github.com/ncku-hsulab/hsulab-connect-protocol/pkg/policy"
 )
 
 type request struct {
-	GenesisHash     string            `json:"genesisHash"`
-	Versions        []policy.Envelope `json:"versions"`
-	ChainRevoked    []revokedKey      `json:"chainRevoked"`
-	RosterRevokedAt map[string]uint64 `json:"rosterRevokedAt"`
-	RPID            string            `json:"rpId"`
-	Origins         []string          `json:"origins"`
-	Now             time.Time         `json:"now"`
-}
-
-// revokedKey is one revoked device key, in the shape the test vectors and Connect use.
-type revokedKey struct {
-	KeyID string `json:"keyId"`
-	policy.RevokedKey
+	GenesisHash   string                    `json:"genesisHash"`
+	Versions      []policy.Envelope         `json:"versions"`
+	Revocations   []policy.Envelope         `json:"revocations"`
+	LegacyRevoked []policy.LegacyRevocation `json:"legacyRevoked"`
+	RPID          string                    `json:"rpId"`
+	Origins       []string                  `json:"origins"`
 }
 
 type response struct {
-	OK      bool                 `json:"ok"`
-	Version uint64               `json:"version,omitempty"`
-	Hash    string               `json:"hash,omitempty"`
-	Admins  []policy.SignerChain `json:"admins,omitempty"`
-	Code    string               `json:"code,omitempty"`
-	Message string               `json:"message,omitempty"`
+	OK        bool                 `json:"ok"`
+	Version   uint64               `json:"version,omitempty"`
+	Hash      string               `json:"hash,omitempty"`
+	Admins    []policy.SignerChain `json:"admins,omitempty"`
+	RevokedAt map[string]uint64    `json:"revokedAt,omitempty"`
+	Code      string               `json:"code,omitempty"`
+	Message   string               `json:"message,omitempty"`
 }
 
 func main() {
@@ -64,16 +57,11 @@ func run(in io.Reader) response {
 	if err := dec.Decode(&req); err != nil {
 		return response{Code: "request_invalid", Message: err.Error()}
 	}
-	if req.GenesisHash == "" || req.RPID == "" || len(req.Origins) == 0 || req.Now.IsZero() {
-		return response{Code: "request_invalid", Message: "genesisHash, rpId, origins and now are required"}
+	if req.GenesisHash == "" || req.RPID == "" || len(req.Origins) == 0 {
+		return response{Code: "request_invalid", Message: "genesisHash, rpId and origins are required"}
 	}
-	now := req.Now
-	v := policy.Verifier{RPID: req.RPID, Origins: req.Origins, Now: func() time.Time { return now }}
-	chainRevoked := make(map[string]policy.RevokedKey, len(req.ChainRevoked))
-	for _, k := range req.ChainRevoked {
-		chainRevoked[k.KeyID] = k.RevokedKey
-	}
-	state, err := v.VerifyRosterChain(req.GenesisHash, req.Versions, chainRevoked, req.RosterRevokedAt, now)
+	v := policy.Verifier{RPID: req.RPID, Origins: req.Origins}
+	state, set, err := v.ResolveRoster(req.GenesisHash, req.Versions, req.Revocations, req.LegacyRevoked)
 	if err != nil {
 		code := "roster_invalid"
 		var perr *policy.Error
@@ -82,5 +70,5 @@ func run(in io.Reader) response {
 		}
 		return response{Code: code, Message: err.Error()}
 	}
-	return response{OK: true, Version: state.Version, Hash: state.Hash, Admins: state.Admins}
+	return response{OK: true, Version: state.Version, Hash: state.Hash, Admins: state.Admins, RevokedAt: set.RosterRevokedAt()}
 }
