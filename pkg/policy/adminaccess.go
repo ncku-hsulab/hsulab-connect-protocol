@@ -74,3 +74,6 @@ func SetAdminRoot(doc *MachinePolicy, on bool) {
 func SetAdminForward(doc *MachinePolicy, on bool) {
 	doc.AdminsAllowed.Tunnel = on
 }
+
+// ValidAccount reports whether a is a portable local account name, the rule every account field of a policy follows.
+func ValidAccount(a string) bool { return accountPattern.MatchString(a) }
