@@ -62,3 +62,7 @@ fi
 description = "Everything CI checks"
 depends = ["lint", "vet", "test"]
 run = "mise run check-generated"
+
+[tasks.ci]
+description = "The local and GitHub CI entry point"
+run = "mise run check"
