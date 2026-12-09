@@ -344,9 +344,13 @@ message Revocation {
   // device_key only: the canonical chain head hash at revoked_at_chain_seq (PROTOCOL.md 12.1a). A link by the key
   // is valid only on a chain that replays through this head.
   string revoked_at_head_hash = 6;
-  // device_key only: the administrator roster version current when the key was revoked. The key's signatures count
-  // only on roster versions <= this value (hsulab.admin-roster/1 positional revocation).
+  // Deprecated: unused; roster revocations live in the signed roster (hsulab.admin-roster/1 revokedSigners). The field
+  // number stays reserved so that old and new daemons still decode each other's messages.
+  // device_key only: the administrator roster version current when the key was revoked (unused).
   uint64 roster_version = 7;
+  // device_key only: canonical JSON of a signed hsulab.key-revocation/1 Envelope. Empty for legacy unsigned revocations,
+  // which carry only the positions above.
+  bytes key_revocation = 8;
 }
 
 // AdminRoster is the administrator roster chain: every hsulab.admin-roster/1 envelope (JSON bytes) from the genesis,

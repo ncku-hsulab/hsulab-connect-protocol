@@ -2712,9 +2712,13 @@ type Revocation struct {
 	// device_key only: the canonical chain head hash at revoked_at_chain_seq (PROTOCOL.md 12.1a). A link by the key
 	// is valid only on a chain that replays through this head.
 	RevokedAtHeadHash string `protobuf:"bytes,6,opt,name=revoked_at_head_hash,json=revokedAtHeadHash,proto3" json:"revoked_at_head_hash,omitempty"`
-	// device_key only: the administrator roster version current when the key was revoked. The key's signatures count
-	// only on roster versions <= this value (hsulab.admin-roster/1 positional revocation).
+	// Deprecated: unused; roster revocations live in the signed roster (hsulab.admin-roster/1 revokedSigners). The field
+	// number stays reserved so that old and new daemons still decode each other's messages.
+	// device_key only: the administrator roster version current when the key was revoked (unused).
 	RosterVersion uint64 `protobuf:"varint,7,opt,name=roster_version,json=rosterVersion,proto3" json:"roster_version,omitempty"`
+	// device_key only: canonical JSON of a signed hsulab.key-revocation/1 Envelope. Empty for legacy unsigned revocations,
+	// which carry only the positions above.
+	KeyRevocation []byte `protobuf:"bytes,8,opt,name=key_revocation,json=keyRevocation,proto3" json:"key_revocation,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2796,6 +2800,13 @@ func (x *Revocation) GetRosterVersion() uint64 {
 		return x.RosterVersion
 	}
 	return 0
+}
+
+func (x *Revocation) GetKeyRevocation() []byte {
+	if x != nil {
+		return x.KeyRevocation
+	}
+	return nil
 }
 
 // AdminRoster is the administrator roster chain: every hsulab.admin-roster/1 envelope (JSON bytes) from the genesis,
@@ -4645,7 +4656,7 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"\benvelope\x18\x01 \x01(\fR\benvelope\"T\n" +
 	"\vRevocations\x12\x10\n" +
 	"\x03seq\x18\x01 \x01(\x04R\x03seq\x123\n" +
-	"\x05items\x18\x02 \x03(\v2\x1d.hsulab.connect.v1.RevocationR\x05items\"\xf5\x01\n" +
+	"\x05items\x18\x02 \x03(\v2\x1d.hsulab.connect.v1.RevocationR\x05items\"\x9c\x02\n" +
 	"\n" +
 	"Revocation\x12\x10\n" +
 	"\x03seq\x18\x01 \x01(\x04R\x03seq\x12\x12\n" +
@@ -4655,7 +4666,8 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"subject_id\x18\x04 \x01(\tR\tsubjectId\x12/\n" +
 	"\x14revoked_at_chain_seq\x18\x05 \x01(\x04R\x11revokedAtChainSeq\x12/\n" +
 	"\x14revoked_at_head_hash\x18\x06 \x01(\tR\x11revokedAtHeadHash\x12%\n" +
-	"\x0eroster_version\x18\a \x01(\x04R\rrosterVersion\")\n" +
+	"\x0eroster_version\x18\a \x01(\x04R\rrosterVersion\x12%\n" +
+	"\x0ekey_revocation\x18\b \x01(\fR\rkeyRevocation\")\n" +
 	"\vAdminRoster\x12\x1a\n" +
 	"\bversions\x18\x01 \x03(\fR\bversions\"g\n" +
 	"\aCommand\x12\x0e\n" +
