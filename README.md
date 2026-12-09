@@ -61,6 +61,11 @@ a field, or changes a canonical form or a signature rule, needs a new protocol v
 
 ### Change notes
 
+- v0.17.0 (additive): `Envelope.replay_complete` (field 39), `ReplayComplete { uint64 feed_seq = 1; }`, relay to
+  daemon. The relay sends it at the end of the catch-up after every Welcome: every replayed frame (revocations,
+  reductions, account removals, the policy, machine settings, routes, pending commands) comes before it, and the
+  replay reflects every feed item up to `feed_seq`. A daemon that rebuilds state from the replay treats it as the
+  end of the replay, instead of any other frame.
 - v0.16.0 (breaking, v0.x): the requester proof has one form, a JSON object with no version member:
   `{"links": [...], "delegation"?: envelope, "terminal"?: envelope}`. A device (CLI key or machine) sends
   `{"links": [...]}`; a browser terminal adds `terminal` and, when a session key signed it, `delegation`.

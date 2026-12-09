@@ -73,6 +73,10 @@ message Envelope {
     AccountCreateConfirm account_create_confirm = 35;
     // Relay to daemon: a signed hsulab.portal-key-pin/1 document, replayed on every Welcome.
     PortalKeyPin portal_key_pin = 36;
+    // Relay to daemon: the end of the catch-up after Welcome (v0.17.0). Everything the relay replays on a Welcome
+    // (revocations, reductions, account removals, the policy, machine settings, routes, pending commands) was sent
+    // before it.
+    ReplayComplete replay_complete = 39;
     // Daemon to relay: the result of an AccountRemovalOut. Terminal for that removalId.
     AccountRemovalResult account_removal_result = 15;
     // Daemon to relay: the result of an AccountCreateConfirm. Terminal for that confirmationId.
@@ -564,6 +568,16 @@ message AccountCreateResult {
 // against its pinned signers and then trusts the listed Portal stream keys.
 message PortalKeyPin {
   bytes document = 1;
+}
+
+// ReplayComplete ends the catch-up the relay sends after every Welcome, a resume included. Every frame the relay
+// replays on a Welcome comes before it on the control stream, so a daemon that rebuilds state from the replay (its
+// reduction overlay, say) knows the replay is whole when this arrives, and only then. feed_seq is the relay's feed
+// position when it read the replayed state: the replay reflects every feed item up to and including feed_seq. Items
+// after it arrive as live frames, before or after this one; the AccessView is sent on its own and is not part of the
+// replay.
+message ReplayComplete {
+  uint64 feed_seq = 1;
 }
 
 // MachineSettings carries the settings connect-api holds for a machine.
