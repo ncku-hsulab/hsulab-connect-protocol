@@ -335,3 +335,29 @@ func TestPrologueBindsSSHAccount(t *testing.T) {
 		t.Fatal("prologue does not bind ssh_account")
 	}
 }
+
+// TestPrologueMatchesADaemonWithoutSSHAccount: a daemon built before v0.20.0 reads ssh_account as an unknown field,
+// keeps it, and marshals it back last, so its prologue equals the client's. A bound tunnel to an older daemon still
+// opens (unbound there); only a relay that rebuilds the header without the field would break it (Welcome.ssh_account).
+func TestPrologueMatchesADaemonWithoutSSHAccount(t *testing.T) {
+	h := NewSSHHeader(testUser, testDevice, testMachine, "admin", "root")
+	want, err := Prologue(h)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// What an older daemon holds: the header without the field, the field's bytes kept as unknown.
+	full, err := proto.Marshal(&controlv1.StreamHeader{SshAccount: "root"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := proto.Clone(h).(*controlv1.StreamHeader) //nolint:forcetypeassert // Clone of a StreamHeader
+	old.SshAccount = ""
+	old.ProtoReflect().SetUnknown(full)
+	got, err := Prologue(old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Fatalf("prologue differs on a daemon without ssh_account:\n%x\n%x", got, want)
+	}
+}
