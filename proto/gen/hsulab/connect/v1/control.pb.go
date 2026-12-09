@@ -301,9 +301,9 @@ func (StreamHeader_Kind) EnumDescriptor() ([]byte, []int) {
 // field reordering. Clients and Portal check the signature against the pinned machine key, so a relay that changes a
 // byte makes the report fail verification rather than change what it says.
 //
-// Deprecated: the report-specific frames below carry the same reports without a signature. They are replaced by
-// machine_report, whose payload is the only authority for a report. The fields are kept (numbers are never reused)
-// and relays keep accepting and forwarding them during the transition. A daemon that sends machine_report sends no
+// Superseded report frames: the report-specific frames below carry the same reports without a signature. They are
+// replaced by machine_report, whose payload is the only authority for a report; connect-api refuses them unsigned.
+// The fields are kept so their numbers are never reused. A daemon that sends machine_report sends no
 // frame of the same report:
 //
 //	inventory (kind inventory), route_state (route_state), command_result (command_result), policy_result
@@ -311,7 +311,7 @@ func (StreamHeader_Kind) EnumDescriptor() ([]byte, []int) {
 //	account_create_result (account_create_result), directory_status (directory_status), sshd_status (sshd_status),
 //	metrics (metrics).
 //
-// Report payload fields outside a signed machine_report are deprecated.
+// Report payload fields outside a signed machine_report carry no authority.
 type Envelope struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Body:
