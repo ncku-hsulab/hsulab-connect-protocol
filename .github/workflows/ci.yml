@@ -4,9 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -17,11 +19,34 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - id: gate
+        uses: ./.github/actions/ci-gate
+        with:
+          not-docs: '^testdata/|^proto/'
       # Pinned mise installs Go, golangci-lint, buf and the go tools declared in mise.toml.
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # same pin as hsulab-portal
+        if: steps.gate.outputs.mode == 'test'
         with:
           version: 2026.8.16
-      - run: mise run check
+      - id: go-cache
+        if: steps.gate.outputs.mode == 'test'
+        shell: bash
+        run: |
+          printf 'build=%s\nmod=%s\n' "$(go env GOCACHE)" "$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        if: steps.gate.outputs.mode == 'test'
+        with:
+          path: |
+            ${{ steps.go-cache.outputs.build }}
+            ${{ steps.go-cache.outputs.mod }}
+          key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'go.mod', 'go.sum') }}
+      - run: mise run ci
+        if: steps.gate.outputs.mode == 'test'
+      - uses: ./.github/actions/ci-record
+        if: steps.gate.outputs.mode == 'test' || steps.gate.outputs.mode == 'docs'
+        with:
+          tree: ${{ steps.gate.outputs.tree }}
