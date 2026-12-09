@@ -64,6 +64,16 @@ func machineReportVectors() machineReportFile {
 		Body: json.RawMessage(`{"daemonVersion":"0.11.2","appliedPolicyVersion":5}`),
 	}, machine.pin, machine.ed)
 	must(err)
+	accountCreate, err := policy.SignMachineReport(policy.MachineReport{
+		MachineID: machineReportMachineID, Kind: "account_create_result", Seq: 2, IssuedAt: policy.NewTimestamp(at),
+		Body: json.RawMessage(`{"confirmationId":"c1","ok":true}`),
+	}, machine.pin, machine.ed)
+	must(err)
+	metrics, err := policy.SignMachineReport(policy.MachineReport{
+		MachineID: machineReportMachineID, Kind: "metrics", Seq: 3, IssuedAt: policy.NewTimestamp(at),
+		Body: json.RawMessage(`{"cpuPermille":125,"memoryUsedMiB":2048}`),
+	}, machine.pin, machine.ed)
+	must(err)
 	valid, err := policy.SignMachineReport(report("inventory", 7, `{"hosts":3}`), machine.pin, machine.ed)
 	must(err)
 	wrongKey, err := policy.SignMachineReport(report("inventory", 7, `{"hosts":3}`), intruder.pin, intruder.ed)
@@ -92,6 +102,14 @@ func machineReportVectors() machineReportFile {
 			{
 				Name: "accepted: a daemon_hello report sent on connect", Envelope: hello,
 				Expect: machineReportExpect{Accept: true, Kind: "daemon_hello", Seq: 1},
+			},
+			{
+				Name: "accepted: an account_create_result report", Envelope: accountCreate,
+				Expect: machineReportExpect{Accept: true, Kind: "account_create_result", Seq: 2},
+			},
+			{
+				Name: "accepted: a metrics report", Envelope: metrics,
+				Expect: machineReportExpect{Accept: true, Kind: "metrics", Seq: 3},
 			},
 			{
 				Name: "rejected: a report signed by another key", Envelope: wrongKey,

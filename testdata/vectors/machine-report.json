@@ -44,6 +44,42 @@
       }
     },
     {
+      "name": "accepted: an account_create_result report",
+      "envelope": {
+        "payload": "eyJib2R5Ijp7ImNvbmZpcm1hdGlvbklkIjoiYzEiLCJvayI6dHJ1ZX0sImlzc3VlZEF0IjoiMjAyNi0xMi0wOVQxMjowMDowMFoiLCJraW5kIjoiYWNjb3VudF9jcmVhdGVfcmVzdWx0IiwibWFjaGluZUlkIjoiM2YxYzJiN2EtOWQ0ZS00ZjYwLThhMmItNWM2ZDdlOGY5YTBiIiwic2VxIjoyLCJ0eXBlIjoiaHN1bGFiLm1hY2hpbmUtcmVwb3J0LzEifQ",
+        "signatures": [
+          {
+            "type": "ed25519",
+            "keyId": "sha256:9a3d62323f8225ad0818ebef75ff6e024a225c5bede2ae77428483c4c6a8d751",
+            "signature": "rBo2NWm4E2Mps7EPDRRsHlnFiSTyYjPnKzvek08J_Nm5HcYyNaqr2NgcZsU0kLOMcvlOh9wkTIBjOYhzRrF4Dw"
+          }
+        ]
+      },
+      "expect": {
+        "accept": true,
+        "kind": "account_create_result",
+        "seq": 2
+      }
+    },
+    {
+      "name": "accepted: a metrics report",
+      "envelope": {
+        "payload": "eyJib2R5Ijp7ImNwdVBlcm1pbGxlIjoxMjUsIm1lbW9yeVVzZWRNaUIiOjIwNDh9LCJpc3N1ZWRBdCI6IjIwMjYtMTItMDlUMTI6MDA6MDBaIiwia2luZCI6Im1ldHJpY3MiLCJtYWNoaW5lSWQiOiIzZjFjMmI3YS05ZDRlLTRmNjAtOGEyYi01YzZkN2U4ZjlhMGIiLCJzZXEiOjMsInR5cGUiOiJoc3VsYWIubWFjaGluZS1yZXBvcnQvMSJ9",
+        "signatures": [
+          {
+            "type": "ed25519",
+            "keyId": "sha256:9a3d62323f8225ad0818ebef75ff6e024a225c5bede2ae77428483c4c6a8d751",
+            "signature": "UpoPJCLsNq5xv3l1q4EInKxZtbRJSGTt0wRE4FmiF3Mf9MDiezx-y9RnLJnfq15RQalJV9s0B28oMvyLWlBoBw"
+          }
+        ]
+      },
+      "expect": {
+        "accept": true,
+        "kind": "metrics",
+        "seq": 3
+      }
+    },
+    {
       "name": "rejected: a report signed by another key",
       "envelope": {
         "payload": "eyJib2R5Ijp7Imhvc3RzIjozfSwiaXNzdWVkQXQiOiIyMDI2LTEyLTA5VDEyOjAwOjAwWiIsImtpbmQiOiJpbnZlbnRvcnkiLCJtYWNoaW5lSWQiOiIzZjFjMmI3YS05ZDRlLTRmNjAtOGEyYi01YzZkN2U4ZjlhMGIiLCJzZXEiOjcsInR5cGUiOiJoc3VsYWIubWFjaGluZS1yZXBvcnQvMSJ9",

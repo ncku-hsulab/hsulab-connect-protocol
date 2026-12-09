@@ -308,7 +308,8 @@ func (StreamHeader_Kind) EnumDescriptor() ([]byte, []int) {
 //
 //	inventory (kind inventory), route_state (route_state), command_result (command_result), policy_result
 //	(policy_result), local_accounts (local_accounts), account_removal_result (account_removal_result),
-//	directory_status (directory_status), sshd_status (sshd_status).
+//	account_create_result (account_create_result), directory_status (directory_status), sshd_status (sshd_status),
+//	metrics (metrics).
 //
 // Report payload fields outside a signed machine_report are deprecated.
 type Envelope struct {
@@ -906,8 +907,16 @@ type Envelope_SshdStatus struct {
 type Envelope_MachineReport struct {
 	// Daemon to relay: a signed hsulab.machine-report/1 document, the canonical JSON of its Envelope (see the
 	// comment on Envelope). The kind of the report (inventory, directory_status, route_state, local_accounts,
-	// sshd_status, session, command_result, policy_result, account_removal_result, audit, daemon_hello) is inside
-	// the signed body.
+	// sshd_status, session, command_result, policy_result, account_removal_result, account_create_result, metrics,
+	// audit, daemon_hello) is inside the signed body.
+	//
+	// Every daemon-to-relay frame is one of these:
+	//   - a report, which is a machine_report kind above. hello is the daemon_hello report. The frames inventory,
+	//     route_state, command_result, policy_result, local_accounts, account_removal_result, account_create_result,
+	//     directory_status, sshd_status, metrics are the deprecated unsigned forms of the same-named kinds.
+	//   - already signed by the machine key: host_keys and grant_notice_out. Their documents carry their own signature.
+	//   - a control frame, which is not a report and stays as it is: ack, ping, pong (liveness and acknowledgement),
+	//     access_view_request and directory_proof_request (the daemon asking the relay for data).
 	MachineReport []byte `protobuf:"bytes,38,opt,name=machine_report,json=machineReport,proto3,oneof"`
 }
 

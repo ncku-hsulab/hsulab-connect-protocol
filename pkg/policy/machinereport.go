@@ -26,6 +26,8 @@ var machineReportKinds = map[string]bool{
 	"account_removal_result": true,
 	"audit":                  true,
 	"daemon_hello":           true,
+	"account_create_result":  true,
+	"metrics":                true,
 }
 
 // MachineReport is hsulab.machine-report/1. Seq is strictly increasing per machine, and a verifier that keeps the last
