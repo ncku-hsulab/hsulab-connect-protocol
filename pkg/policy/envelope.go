@@ -158,6 +158,41 @@ func NewEnvelope(payload []byte, signatures ...Signature) Envelope {
 	return Envelope{Payload: EncodeBase64URL(payload), Signatures: signatures}
 }
 
+// Merge returns e with the signatures and chain proofs of other added. Both must carry the same payload, which every
+// signature covers, so envelopes with different payloads are refused. Signatures are deduplicated by key ID (the first
+// is kept), and chain proofs by their canonical bytes. This is how several administrators' signatures over one roster
+// version are collected (see RequiredRosterSigners).
+func (e Envelope) Merge(other Envelope) (Envelope, error) {
+	if e.Payload != other.Payload {
+		return Envelope{}, fail(CodeDocumentInvalid, "envelopes with different payloads cannot be merged")
+	}
+	out := Envelope{Payload: e.Payload, Signatures: slices.Clone(e.Signatures), Chains: slices.Clone(e.Chains)}
+	for _, sig := range other.Signatures {
+		if !slices.ContainsFunc(out.Signatures, func(s Signature) bool { return s.KeyID == sig.KeyID }) {
+			out.Signatures = append(out.Signatures, sig)
+		}
+	}
+	seen := map[string]bool{}
+	for _, proof := range out.Chains {
+		key, err := jcs.Marshal(proof)
+		if err != nil {
+			return Envelope{}, err
+		}
+		seen[string(key)] = true
+	}
+	for _, proof := range other.Chains {
+		key, err := jcs.Marshal(proof)
+		if err != nil {
+			return Envelope{}, err
+		}
+		if !seen[string(key)] {
+			seen[string(key)] = true
+			out.Chains = append(out.Chains, proof)
+		}
+	}
+	return out, nil
+}
+
 // Canonical returns the canonical JSON bytes of the envelope. This is the form stored and
 // forwarded by Connect and the relay.
 func (e Envelope) Canonical() ([]byte, error) { return jcs.Marshal(e) }

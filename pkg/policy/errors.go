@@ -78,6 +78,7 @@ const (
 	// carries; a weak signer is a device key on a roster change, which needs a Passkey or a session key.
 	CodeRosterPinMismatch = "roster_pin_mismatch"
 	CodeRosterSignerWeak  = "roster_signer_not_passkey"
+	CodeRosterThreshold   = "roster_threshold_unmet"
 	// Signed key revocations (hsulab.key-revocation/1). An invalid revocation is refused by its signer rules or its
 	// shape; a position error is a signed position the user's chain does not have.
 	CodeRevocationInvalid  = "revocation_invalid"

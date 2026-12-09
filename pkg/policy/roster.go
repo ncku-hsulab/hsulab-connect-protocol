@@ -193,20 +193,33 @@ func checkRevokedSignersCumulative(prev, next []RevokedSigner) error {
 	return nil
 }
 
-// checkRevokedSignerPositions checks each entry's position against every chain proof in env that reaches it: the
-// proof's user must match, and the proof must have at least RevokedAtChainSeq links. The head of its prefix at that
-// length must equal RevokedAtHeadHash. A proof that does not reach a position says nothing about it.
-func (v Verifier) checkRevokedSignerPositions(env Envelope, entries []RevokedSigner) error {
-	for _, proof := range env.Chains {
-		if len(proof.Links) == 0 {
-			continue
-		}
-		owner, err := chainUserID(proof.Links)
-		if err != nil {
-			return err
-		}
-		for _, e := range entries {
-			if e.UserID != owner || uint64(len(proof.Links)) < e.RevokedAtChainSeq {
+// RequiredRosterSigners is how many distinct administrator users of prev must sign the next version. The genesis is
+// signed by one listed administrator, so it needs 1 (and so does any version with no previous state). From version 2,
+// one signature suffices while the previous version lists at most 2 administrators, and two distinct administrators
+// are required above that. Several keys of one user count once.
+func RequiredRosterSigners(prev RosterState) int {
+	if prev.Version == 0 || len(prev.Admins) <= 2 {
+		return 1
+	}
+	return 2
+}
+
+// checkRevokedSignerPositions checks the position of every entry against the chain proofs of env. A proof of the
+// entry's user that reaches the position (it has at least RevokedAtChainSeq links) must have the signed head at that
+// length, with the key a member there. A NEW entry (one that prev does not list) must be reached by such a proof, so
+// an entry that no proof reaches is refused and never accepted on an administrator's word alone.
+func (v Verifier) checkRevokedSignerPositions(env Envelope, entries, prev []RevokedSigner) error {
+	for _, e := range entries {
+		reached := false
+		for _, proof := range env.Chains {
+			if len(proof.Links) == 0 {
+				continue
+			}
+			owner, err := chainUserID(proof.Links)
+			if err != nil {
+				return err
+			}
+			if owner != e.UserID || uint64(len(proof.Links)) < e.RevokedAtChainSeq {
 				continue
 			}
 			prefix, err := v.replayState(owner, proof.Links[:e.RevokedAtChainSeq], nil, true)
@@ -216,17 +229,57 @@ func (v Verifier) checkRevokedSignerPositions(env Envelope, entries []RevokedSig
 			if prefix.HeadHash != e.RevokedAtHeadHash {
 				return fail(CodeRevocationPosition, "head at chain position %d for the revoked key %s is not the one listed", e.RevokedAtChainSeq, e.KeyID)
 			}
+			if !memberAt(prefix, e.KeyID) {
+				return fail(CodeRevocationPosition, "key %s is not a member of the chain at position %d", e.KeyID, e.RevokedAtChainSeq)
+			}
+			reached = true
+		}
+		if !reached && !slices.ContainsFunc(prev, func(p RevokedSigner) bool { return p.KeyID == e.KeyID }) {
+			return fail(CodeRevocationPosition, "a new revokedSigners entry for key %s needs a chain proof that reaches its position", e.KeyID)
 		}
 	}
 	return nil
 }
 
+// memberAt reports whether keyID is a signing key or a linked machine key of the chain state c.
+func memberAt(c DeviceChain, keyID string) bool {
+	_, inKeys := findKey(c.Keys, keyID)
+	_, inMachines := findKey(c.Machines, keyID)
+	return inKeys || inMachines
+}
+
+// signingUsers returns the user of each signer: the chain whose proof in env holds the signing key (or the Passkey of a
+// session key). A signer that no proof places in a chain is refused.
+func (v Verifier) signingUsers(env Envelope, signers []PinnedKey) ([]string, error) {
+	users := make([]string, len(signers))
+	for _, proof := range env.Chains {
+		if len(proof.Links) == 0 {
+			continue
+		}
+		chain, err := v.replayState("", proof.Links, nil, true)
+		if err != nil {
+			return nil, err
+		}
+		for i, k := range signers {
+			if users[i] == "" && chain.ownsSigner(k) {
+				users[i] = chain.UserID
+			}
+		}
+	}
+	for i, u := range users {
+		if u == "" {
+			return nil, fail(CodeSignerNotInPreviousSet, "signer %s belongs to no proven chain", signers[i].ID)
+		}
+	}
+	return users, nil
+}
+
 // checkRosterSigners verifies env's signatures against pins (the previous version's administrators, or the genesis's
-// own list), and applies the roster signer rules: a Passkey for every signature, no session delegation, and no
-// signature by a key the previous version revoked. The chain proofs replay with the previous version's revocations.
-// It reads no clock; issuedAt is passed only as the signing time, which matters for session delegations, and those are
-// refused.
-func (v Verifier) checkRosterSigners(env Envelope, pins []SignerChain, prev []RevokedSigner, doc AdminRoster) error {
+// own list) and applies the roster signer rules: a Passkey for every signature, no session delegation, no signature by a
+// key the previous version revoked, and at least required distinct administrator users signing. The chain proofs replay
+// with the previous version's revocations. It reads no clock; issuedAt is only the signing time for delegations, which
+// are refused anyway.
+func (v Verifier) checkRosterSigners(env Envelope, pins []SignerChain, prev []RevokedSigner, doc AdminRoster, required int) error {
 	for _, proof := range env.Chains {
 		if proof.Delegation != nil {
 			return fail(CodeRosterSignerWeak, "an admin roster change carries no session-key delegation")
@@ -240,6 +293,17 @@ func (v Verifier) checkRosterSigners(env Envelope, pins []SignerChain, prev []Re
 		if k.Type != KeyTypeWebAuthn {
 			return fail(CodeRosterSignerWeak, "admin roster changes need a Passkey; key %s is refused", k.ID)
 		}
+	}
+	users, err := v.signingUsers(env, signers)
+	if err != nil {
+		return err
+	}
+	distinct := map[string]bool{}
+	for _, u := range users {
+		distinct[u] = true
+	}
+	if len(distinct) < required {
+		return fail(CodeRosterThreshold, "roster version needs %d distinct administrators signing, got %d", required, len(distinct))
 	}
 	return nil
 }
@@ -262,7 +326,7 @@ func (v Verifier) AcceptGenesisRoster(env Envelope, pinnedHash string) (RosterSt
 	if len(doc.RevokedSigners) != 0 {
 		return RosterState{}, fail(CodeDocumentInvalid, "the genesis roster revokes no signer; revokedSigners must be empty")
 	}
-	if err := v.checkRosterSigners(env, doc.Admins, nil, doc); err != nil {
+	if err := v.checkRosterSigners(env, doc.Admins, nil, doc, RequiredRosterSigners(RosterState{})); err != nil {
 		return RosterState{}, err
 	}
 	return RosterState{Version: 1, Hash: pinnedHash, Admins: slices.Clone(doc.Admins), IssuedAt: doc.IssuedAt}, nil
@@ -295,10 +359,10 @@ func (v Verifier) AcceptRoster(state RosterState, env Envelope) (RosterState, er
 	if err := checkRevokedSignersCumulative(state.RevokedSigners, doc.RevokedSigners); err != nil {
 		return RosterState{}, err
 	}
-	if err := v.checkRosterSigners(env, state.Admins, state.RevokedSigners, doc); err != nil {
+	if err := v.checkRosterSigners(env, state.Admins, state.RevokedSigners, doc, RequiredRosterSigners(state)); err != nil {
 		return RosterState{}, err
 	}
-	if err := v.checkRevokedSignerPositions(env, doc.RevokedSigners); err != nil {
+	if err := v.checkRevokedSignerPositions(env, doc.RevokedSigners, state.RevokedSigners); err != nil {
 		return RosterState{}, err
 	}
 	return RosterState{
