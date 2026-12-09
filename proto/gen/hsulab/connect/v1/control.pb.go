@@ -906,7 +906,8 @@ type Envelope_SshdStatus struct {
 type Envelope_MachineReport struct {
 	// Daemon to relay: a signed hsulab.machine-report/1 document, the canonical JSON of its Envelope (see the
 	// comment on Envelope). The kind of the report (inventory, directory_status, route_state, local_accounts,
-	// sshd_status, session, command_result, policy_result, account_removal_result, audit) is inside the signed body.
+	// sshd_status, session, command_result, policy_result, account_removal_result, audit, daemon_hello) is inside
+	// the signed body.
 	MachineReport []byte `protobuf:"bytes,38,opt,name=machine_report,json=machineReport,proto3,oneof"`
 }
 

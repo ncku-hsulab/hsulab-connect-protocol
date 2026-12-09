@@ -26,6 +26,24 @@
       }
     },
     {
+      "name": "accepted: a daemon_hello report sent on connect",
+      "envelope": {
+        "payload": "eyJib2R5Ijp7ImFwcGxpZWRQb2xpY3lWZXJzaW9uIjo1LCJkYWVtb25WZXJzaW9uIjoiMC4xMS4yIn0sImlzc3VlZEF0IjoiMjAyNi0xMi0wOVQxMjowMDowMFoiLCJraW5kIjoiZGFlbW9uX2hlbGxvIiwibWFjaGluZUlkIjoiM2YxYzJiN2EtOWQ0ZS00ZjYwLThhMmItNWM2ZDdlOGY5YTBiIiwic2VxIjoxLCJ0eXBlIjoiaHN1bGFiLm1hY2hpbmUtcmVwb3J0LzEifQ",
+        "signatures": [
+          {
+            "type": "ed25519",
+            "keyId": "sha256:9a3d62323f8225ad0818ebef75ff6e024a225c5bede2ae77428483c4c6a8d751",
+            "signature": "2Se5FCZZafGIeVmMZs2ylENucRnCHUXeHffbNJjRG3BBJJLLRRK1Z-Duo7UfZ67vAcaqfeuKvbsuF5Ma8HAcCg"
+          }
+        ]
+      },
+      "expect": {
+        "accept": true,
+        "kind": "daemon_hello",
+        "seq": 1
+      }
+    },
+    {
       "name": "rejected: a report signed by another key",
       "envelope": {
         "payload": "eyJib2R5Ijp7Imhvc3RzIjozfSwiaXNzdWVkQXQiOiIyMDI2LTEyLTA5VDEyOjAwOjAwWiIsImtpbmQiOiJpbnZlbnRvcnkiLCJtYWNoaW5lSWQiOiIzZjFjMmI3YS05ZDRlLTRmNjAtOGEyYi01YzZkN2U4ZjlhMGIiLCJzZXEiOjcsInR5cGUiOiJoc3VsYWIubWFjaGluZS1yZXBvcnQvMSJ9",

@@ -59,6 +59,11 @@ func machineReportVectors() machineReportFile {
 		return policy.NewEnvelope(payload, sig)
 	}
 
+	hello, err := policy.SignMachineReport(policy.MachineReport{
+		MachineID: machineReportMachineID, Kind: "daemon_hello", Seq: 1, IssuedAt: policy.NewTimestamp(at),
+		Body: json.RawMessage(`{"daemonVersion":"0.11.2","appliedPolicyVersion":5}`),
+	}, machine.pin, machine.ed)
+	must(err)
 	valid, err := policy.SignMachineReport(report("inventory", 7, `{"hosts":3}`), machine.pin, machine.ed)
 	must(err)
 	wrongKey, err := policy.SignMachineReport(report("inventory", 7, `{"hosts":3}`), intruder.pin, intruder.ed)
@@ -83,6 +88,10 @@ func machineReportVectors() machineReportFile {
 			{
 				Name: "accepted: an inventory report signed by the machine key", Envelope: valid,
 				Expect: machineReportExpect{Accept: true, Kind: "inventory", Seq: 7},
+			},
+			{
+				Name: "accepted: a daemon_hello report sent on connect", Envelope: hello,
+				Expect: machineReportExpect{Accept: true, Kind: "daemon_hello", Seq: 1},
 			},
 			{
 				Name: "rejected: a report signed by another key", Envelope: wrongKey,
