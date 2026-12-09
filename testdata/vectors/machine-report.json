@@ -1,0 +1,125 @@
+{
+  "format": "hsulab-vectors/1",
+  "suite": "machine-report",
+  "machineKey": {
+    "id": "sha256:9a3d62323f8225ad0818ebef75ff6e024a225c5bede2ae77428483c4c6a8d751",
+    "type": "ed25519",
+    "publicKey": "FCWthToziUDfodSOVowa4zXWTabUULRYFZh2Sly4rP8"
+  },
+  "cases": [
+    {
+      "name": "accepted: an inventory report signed by the machine key",
+      "envelope": {
+        "payload": "eyJib2R5Ijp7Imhvc3RzIjozfSwiaXNzdWVkQXQiOiIyMDI2LTEyLTA5VDEyOjAwOjAwWiIsImtpbmQiOiJpbnZlbnRvcnkiLCJtYWNoaW5lSWQiOiIzZjFjMmI3YS05ZDRlLTRmNjAtOGEyYi01YzZkN2U4ZjlhMGIiLCJzZXEiOjcsInR5cGUiOiJoc3VsYWIubWFjaGluZS1yZXBvcnQvMSJ9",
+        "signatures": [
+          {
+            "type": "ed25519",
+            "keyId": "sha256:9a3d62323f8225ad0818ebef75ff6e024a225c5bede2ae77428483c4c6a8d751",
+            "signature": "RxqEGvhkiyN_Z3XI_ydcGj7t6cCeh-jK_EkdyIEGohKkwpilBqOPmSnis3k95XGqSsnzb5oCtJHeNJPLRKs3Cw"
+          }
+        ]
+      },
+      "expect": {
+        "accept": true,
+        "kind": "inventory",
+        "seq": 7
+      }
+    },
+    {
+      "name": "rejected: a report signed by another key",
+      "envelope": {
+        "payload": "eyJib2R5Ijp7Imhvc3RzIjozfSwiaXNzdWVkQXQiOiIyMDI2LTEyLTA5VDEyOjAwOjAwWiIsImtpbmQiOiJpbnZlbnRvcnkiLCJtYWNoaW5lSWQiOiIzZjFjMmI3YS05ZDRlLTRmNjAtOGEyYi01YzZkN2U4ZjlhMGIiLCJzZXEiOjcsInR5cGUiOiJoc3VsYWIubWFjaGluZS1yZXBvcnQvMSJ9",
+        "signatures": [
+          {
+            "type": "ed25519",
+            "keyId": "sha256:b6275184f87a3dba1cd27815a66d2a4c453722df11ffdedb1a78d3d2d2864809",
+            "signature": "svOq_3Z8AlY_tRyuLIgmCXnp5XvqEWrwDfMgivFpyP3oe-mu2h6JKFrd4iXFyUjRe5MXKhNy4tny8CAGPh09BQ"
+          }
+        ]
+      },
+      "expect": {
+        "reject": "signer_not_in_previous_set"
+      }
+    },
+    {
+      "name": "rejected: a body changed after signing",
+      "envelope": {
+        "payload": "eyJib2R5Ijp7Imhvc3RzIjo0fSwiaXNzdWVkQXQiOiIyMDI2LTEyLTA5VDEyOjAwOjAwWiIsImtpbmQiOiJpbnZlbnRvcnkiLCJtYWNoaW5lSWQiOiIzZjFjMmI3YS05ZDRlLTRmNjAtOGEyYi01YzZkN2U4ZjlhMGIiLCJzZXEiOjcsInR5cGUiOiJoc3VsYWIubWFjaGluZS1yZXBvcnQvMSJ9",
+        "signatures": [
+          {
+            "type": "ed25519",
+            "keyId": "sha256:9a3d62323f8225ad0818ebef75ff6e024a225c5bede2ae77428483c4c6a8d751",
+            "signature": "RxqEGvhkiyN_Z3XI_ydcGj7t6cCeh-jK_EkdyIEGohKkwpilBqOPmSnis3k95XGqSsnzb5oCtJHeNJPLRKs3Cw"
+          }
+        ]
+      },
+      "expect": {
+        "reject": "signature_invalid"
+      }
+    },
+    {
+      "name": "rejected: a host-keys document signed by the machine key, not a machine report",
+      "envelope": {
+        "payload": "eyJib2R5Ijp7Imhvc3RzIjozfSwiaXNzdWVkQXQiOiIyMDI2LTEyLTA5VDEyOjAwOjAwWiIsImtpbmQiOiJpbnZlbnRvcnkiLCJtYWNoaW5lSWQiOiIzZjFjMmI3YS05ZDRlLTRmNjAtOGEyYi01YzZkN2U4ZjlhMGIiLCJzZXEiOjcsInR5cGUiOiJoc3VsYWIuaG9zdC1rZXlzLzEifQ",
+        "signatures": [
+          {
+            "type": "ed25519",
+            "keyId": "sha256:9a3d62323f8225ad0818ebef75ff6e024a225c5bede2ae77428483c4c6a8d751",
+            "signature": "AAV_lWSnggXD93Wxwuy9g4ABi18gyHGTXw216GymXp-cNOdgAzR_HGhcjDZewIDievILNri0h6puNZ36pf7CAg"
+          }
+        ]
+      },
+      "expect": {
+        "reject": "document_type_mismatch"
+      }
+    },
+    {
+      "name": "rejected: a kind that is not reportable",
+      "envelope": {
+        "payload": "eyJib2R5Ijp7fSwiaXNzdWVkQXQiOiIyMDI2LTEyLTA5VDEyOjAwOjAwWiIsImtpbmQiOiJzaGVsbCIsIm1hY2hpbmVJZCI6IjNmMWMyYjdhLTlkNGUtNGY2MC04YTJiLTVjNmQ3ZThmOWEwYiIsInNlcSI6NywidHlwZSI6ImhzdWxhYi5tYWNoaW5lLXJlcG9ydC8xIn0",
+        "signatures": [
+          {
+            "type": "ed25519",
+            "keyId": "sha256:9a3d62323f8225ad0818ebef75ff6e024a225c5bede2ae77428483c4c6a8d751",
+            "signature": "BD2N9Iw_iq7KTlVqVihSSCk0B0CLHYqQi4uQ0gyzPXg5tCZrn36OrlNCHoyKfmol5E1LC9K4rQbzxOXTXslMBQ"
+          }
+        ]
+      },
+      "expect": {
+        "reject": "document_invalid"
+      }
+    },
+    {
+      "name": "rejected: seq 0",
+      "envelope": {
+        "payload": "eyJib2R5Ijp7fSwiaXNzdWVkQXQiOiIyMDI2LTEyLTA5VDEyOjAwOjAwWiIsImtpbmQiOiJpbnZlbnRvcnkiLCJtYWNoaW5lSWQiOiIzZjFjMmI3YS05ZDRlLTRmNjAtOGEyYi01YzZkN2U4ZjlhMGIiLCJzZXEiOjAsInR5cGUiOiJoc3VsYWIubWFjaGluZS1yZXBvcnQvMSJ9",
+        "signatures": [
+          {
+            "type": "ed25519",
+            "keyId": "sha256:9a3d62323f8225ad0818ebef75ff6e024a225c5bede2ae77428483c4c6a8d751",
+            "signature": "zezabhFUKLqukurpg1g0vtLSQcgtPEnwo5zNj4avCPUM3ZfayVgJ0M8unXlbNtSmv-1adeIOolOe8_MMu6XODg"
+          }
+        ]
+      },
+      "expect": {
+        "reject": "document_invalid"
+      }
+    },
+    {
+      "name": "rejected: a body that is not a JSON object",
+      "envelope": {
+        "payload": "eyJib2R5IjpbMSwyXSwiaXNzdWVkQXQiOiIyMDI2LTEyLTA5VDEyOjAwOjAwWiIsImtpbmQiOiJpbnZlbnRvcnkiLCJtYWNoaW5lSWQiOiIzZjFjMmI3YS05ZDRlLTRmNjAtOGEyYi01YzZkN2U4ZjlhMGIiLCJzZXEiOjcsInR5cGUiOiJoc3VsYWIubWFjaGluZS1yZXBvcnQvMSJ9",
+        "signatures": [
+          {
+            "type": "ed25519",
+            "keyId": "sha256:9a3d62323f8225ad0818ebef75ff6e024a225c5bede2ae77428483c4c6a8d751",
+            "signature": "SdmW4NLgtsIqSYE5v-QSHHuflYN9GC-2MJDwkgsTqz4X_Ruq_SNfdYHGv3tqhyk0cHSNqGl7FKp1jYNiMXoeBA"
+          }
+        ]
+      },
+      "expect": {
+        "reject": "document_invalid"
+      }
+    }
+  ]
+}
