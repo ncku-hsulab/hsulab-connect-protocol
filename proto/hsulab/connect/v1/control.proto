@@ -82,11 +82,6 @@ message Envelope {
     AccountCreateConfirm account_create_confirm = 35;
     // Relay to daemon: a signed hsulab.portal-key-pin/1 document, replayed on every Welcome.
     PortalKeyPin portal_key_pin = 36;
-    // Relay to daemon: the signed administrator roster chain as connect-api stores it (hsulab.admin-roster/1),
-    // sent on every Welcome and on each new version. The daemon also reads the copy in the Portal directory and
-    // keeps the longest chain that verifies from its pinned genesis, so neither server alone can hold back a
-    // roster change.
-    AdminRoster admin_roster = 37;
     // Daemon to relay: the result of an AccountRemovalOut. Terminal for that removalId.
     AccountRemovalResult account_removal_result = 15;
     // Daemon to relay: the result of an AccountCreateConfirm. Terminal for that confirmationId.
@@ -111,30 +106,21 @@ message Envelope {
     //     access_view_request and directory_proof_request (the daemon asking the relay for data).
     bytes machine_report = 38;
   }
+
+  // 37 was admin_roster (hsulab.admin-roster/1, v0.13.x). Administrators are a Portal role again (v0.14.0).
+  reserved 37;
+  reserved "admin_roster";
 }
 
-// Daemon to relay: the trust state of the Portal directory signing kid, and the administrator roster the daemon has
-// accepted (so admins can see whether each machine applied a roster change).
+// Daemon to relay: the trust state of the Portal directory signing kid.
 message DirectoryStatus {
   bool trusted = 1;
   string kid = 2;
-  // Version of the roster head the daemon has accepted; 0 when it has none yet.
-  uint64 roster_version = 3;
-  // RosterHash of that head (base64url SHA-256 of its payload); empty when there is none.
-  string roster_head_hash = 4;
-  // The daemon's roster state (see RosterStatus).
-  RosterStatus roster_status = 5;
-}
 
-// The daemon's administrator roster state, as reported in DirectoryStatus.
-enum RosterStatus {
-  ROSTER_STATUS_UNSPECIFIED = 0;
-  // No roster accepted yet (roster_version is 0).
-  ROSTER_STATUS_NONE = 1;
-  // The daemon has accepted the chain it trusts up to roster_version.
-  ROSTER_STATUS_OK = 2;
-  // The daemon refused a chain that forks from or replaces the one it trusts.
-  ROSTER_STATUS_CONFLICT = 3;
+  // 3-5 were the administrator roster state (roster_version, roster_head_hash, roster_status, v0.13.1). Administrators
+  // come from Portal's directory again (v0.14.0), so the daemon no longer reports a roster.
+  reserved 3, 4, 5;
+  reserved "roster_version", "roster_head_hash", "roster_status";
 }
 
 enum Transport {
@@ -390,19 +376,12 @@ message Revocation {
   // device_key only: the canonical chain head hash at revoked_at_chain_seq (PROTOCOL.md 12.1a). A link by the key
   // is valid only on a chain that replays through this head.
   string revoked_at_head_hash = 6;
-  // Deprecated: unused; roster revocations live in the signed roster (hsulab.admin-roster/1 revokedSigners). The field
-  // number stays reserved so that old and new daemons still decode each other's messages.
-  // device_key only: the administrator roster version current when the key was revoked (unused).
-  uint64 roster_version = 7;
+  // 7 was roster_version (unused since v0.13.0). Reserved so that old and new daemons still decode each other's messages.
+  reserved 7;
+  reserved "roster_version";
   // device_key only: canonical JSON of a signed hsulab.key-revocation/1 Envelope. Empty for legacy unsigned revocations,
   // which carry only the positions above.
   bytes key_revocation = 8;
-}
-
-// AdminRoster is the administrator roster chain: every hsulab.admin-roster/1 envelope (JSON bytes) from the genesis,
-// ascending by version.
-message AdminRoster {
-  repeated bytes versions = 1;
 }
 
 enum CommandKind {

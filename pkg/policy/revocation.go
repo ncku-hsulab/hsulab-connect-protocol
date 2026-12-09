@@ -8,32 +8,29 @@ import (
 )
 
 // TypeKeyRevocation is the `type` of a hsulab.key-revocation/1 document. It revokes a key for device access (SSH, grants,
-// what a machine accepts from a key). It is NOT roster input: the roster is self-contained (roster.go), so no revocation
-// can change which administrators a roster names or which of their signatures count. A stolen key can therefore hurt
-// only its own user, whose device-access positions a document can then lower.
+// what a machine accepts from a key). A revocation only lowers what a machine accepts. The administrators who may sign an
+// administrator-path revocation are not decided here: the caller supplies that set (see VerifyKeyRevocation).
 const TypeKeyRevocation = "hsulab.key-revocation/1"
 
 // KeyRevocation is hsulab.key-revocation/1. It says that keyId, a device or passkey key of userId's chain, stops
 // counting from chain position RevokedAtChainSeq (the chain length, with RevokedAtHeadHash the head at that length).
-// RosterVersion names the roster version whose administrators sign an admin-path revocation (it is 0 when no roster
-// applies, and then no admin path exists). IssuedAt is the time of signature. A session key delegation is checked at it.
+// IssuedAt is the time of signature. A session key delegation is checked at it.
 //
 // It is signed by exactly one key of one of two kinds:
 //   - another key of the same user's chain, of any type (a session key included). The chain must be pinned for that
-//     user by the caller (userPins). This is the self path. It needs no roster. A key cannot revoke itself.
-//   - a Passkey of an administrator of a roster version at or before the current one. RosterVersion names that version
-//     (1 for version 0). This is the admin path. The signer must have been an administrator at RosterVersion, and must
-//     not be a revoked signer of the CURRENT roster. So an administrator's revocation of an older version still counts
-//     after the roster advances, unless that administrator has since been revoked. The envelope must carry the user's
-//     chain proof, which the position is checked against: the administrator attests the key, and the proof confirms
-//     the position.
+//     user by the caller (userPins). This is the self path. A key cannot revoke itself, and a Passkey or a chain root
+//     can be revoked only by a Passkey of the same chain.
+//   - a Passkey in the pinned chain of an administrator. The caller supplies the administrator set (the user IDs that
+//     Portal's signed directory lists as administrators) and the pinned chains of those users (userPins). This is the
+//     admin path.
+//
+// Both paths need the revoked user's chain proof in the envelope. The position is checked against it.
 type KeyRevocation struct {
 	Type              string    `json:"type"`
 	UserID            string    `json:"userId"`
 	KeyID             string    `json:"keyId"`
 	RevokedAtChainSeq uint64    `json:"revokedAtChainSeq"`
 	RevokedAtHeadHash string    `json:"revokedAtHeadHash"`
-	RosterVersion     uint64    `json:"rosterVersion"`
 	IssuedAt          Timestamp `json:"issuedAt"`
 }
 
@@ -190,24 +187,23 @@ func userPinsFor(pins []SignerChain, userID string) []SignerChain {
 	return out
 }
 
+// adminPinsFor returns the pinned chains of the users that admins lists. A nil admins set lists no one.
+func adminPinsFor(pins []SignerChain, admins map[string]bool) []SignerChain {
+	var out []SignerChain
+	for _, p := range pins {
+		if admins[p.UserID] {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
 // checkedRevocation is a revocation that verified on its own. signer is the key that signed it, and self is whether it
 // was signed on the self path (by a key of the revoked user's chain).
 type checkedRevocation struct {
 	doc    KeyRevocation
 	signer string
 	self   bool
-}
-
-// rosterAt returns the roster state of a version: the current one, or an earlier one from history.
-func rosterAt(current RosterState, history []RosterState, version uint64) (RosterState, bool) {
-	if version == current.Version {
-		return current, true
-	}
-	i := slices.IndexFunc(history, func(s RosterState) bool { return s.Version == version })
-	if i < 0 {
-		return RosterState{}, false
-	}
-	return history[i], true
 }
 
 // targetNeedsPasskey reports whether keyID is the chain root or a Passkey of owner's chain. Only a Passkey may revoke
@@ -220,15 +216,11 @@ func targetNeedsPasskey(owner DeviceChain, keyID string) bool {
 	return ok && k.Type == KeyTypeWebAuthn
 }
 
-// verifyRevocation checks one revocation document: its shape, its single signature, its position, and its signer by
-// the rules in KeyRevocation. The self path is tried first, against the pinned chains of the user. The admin path
-// follows, against the administrators of the roster version the document names. history holds the earlier roster states
-// (roster itself is current). A roster with no versions has no admin path.
-//
-// Both paths honor the current roster's revoked signers, with the verifier's clock for delegation expiry. The revoked
-// set is the current one, not the one of the version the document names. A signer on the self path that the roster
-// revokes is refused whatever its chain position, so its signature stops counting as soon as the roster lists it.
-func (v Verifier) verifyRevocation(env Envelope, roster RosterState, history []RosterState, userPins []SignerChain) (checkedRevocation, error) {
+// verifyRevocation checks one revocation document: its shape, its single signature, its position, and its signer by the
+// rules in KeyRevocation. The self path is tried first, against the pinned chains of the user. The admin path follows,
+// against the pinned chains of the users in admins. admins is the caller's administrator set (user IDs); a nil or empty
+// set means there is no administrator path.
+func (v Verifier) verifyRevocation(env Envelope, admins map[string]bool, userPins []SignerChain) (checkedRevocation, error) {
 	doc, err := parseKeyRevocation(env)
 	if err != nil {
 		return checkedRevocation{}, err
@@ -247,14 +239,10 @@ func (v Verifier) verifyRevocation(env Envelope, roster RosterState, history []R
 	if err := v.checkRevocationPosition(doc, links); err != nil {
 		return checkedRevocation{}, err
 	}
-	current := revokedKeys(roster.RevokedSigners)
 
-	// Self path: a key of the user's own pinned chain. Only the chain's pin is needed, not the roster's administrators.
+	// Self path: a key of the user's own pinned chain.
 	if pins := userPinsFor(userPins, doc.UserID); len(pins) > 0 {
-		_, signers, err := v.verifySigners(env, pins, current, nil, v.now())
-		if err != nil && CodeOf(err) == CodeSignerRevoked {
-			return checkedRevocation{}, err
-		}
+		_, signers, err := v.verifySigners(env, pins, nil, nil, v.now())
 		if err == nil && len(signers) == 1 && owner.ownsSigner(signers[0]) {
 			signer := signers[0]
 			if signer.ID == doc.KeyID {
@@ -267,17 +255,12 @@ func (v Verifier) verifyRevocation(env Envelope, roster RosterState, history []R
 		}
 	}
 
-	// Admin path: a Passkey of an administrator of the roster version the document names (version 0 names the genesis).
-	// That version may be earlier than the current one, but not later.
-	version := max(doc.RosterVersion, 1)
-	if version > roster.Version {
-		return checkedRevocation{}, fail(CodeRevocationInvalid, "an administrator revocation names roster version %d, after the current version %d", doc.RosterVersion, roster.Version)
+	// Admin path: a Passkey in the pinned chain of an administrator the caller lists.
+	pins := adminPinsFor(userPins, admins)
+	if len(pins) == 0 {
+		return checkedRevocation{}, fail(CodeRevocationInvalid, "an administrator revocation needs a pinned chain of a listed administrator")
 	}
-	named, ok := rosterAt(roster, history, version)
-	if !ok {
-		return checkedRevocation{}, fail(CodeRevocationInvalid, "no roster state for version %d", version)
-	}
-	_, signers, err := v.verifySigners(env, named.Admins, current, nil, v.now())
+	_, signers, err := v.verifySigners(env, pins, nil, nil, v.now())
 	if err != nil {
 		return checkedRevocation{}, err
 	}
@@ -290,15 +273,15 @@ func (v Verifier) verifyRevocation(env Envelope, roster RosterState, history []R
 	return checkedRevocation{doc: doc, signer: signers[0].ID}, nil
 }
 
-// VerifyKeyRevocation verifies one revocation document for acceptance on a device. It returns the document if it is
-// valid. roster is the current roster state, zero when none is known, and history holds the earlier states that an
-// administrator revocation may name (ResolveRosterHistory returns them; nil means only roster is known). userPins are
-// the pinned chains the caller trusts for the revoked user, and the self path needs them. The self path needs no
-// administrator set. The admin path takes the administrators of the version the document names, which may be earlier
-// than roster's version, and it refuses a signer that roster revokes. A Passkey or chain-root target can be revoked only
-// by a Passkey. Delegation expiry is judged by the verifier's clock.
-func (v Verifier) VerifyKeyRevocation(env Envelope, roster RosterState, history []RosterState, userPins []SignerChain) (KeyRevocation, error) {
-	c, err := v.verifyRevocation(env, roster, history, userPins)
+// VerifyKeyRevocation verifies one revocation document for acceptance on a device and returns it if it is valid.
+//
+// admins is the administrator set the caller trusts: the user IDs that Portal's signed directory lists as administrators.
+// The caller is responsible for obtaining it from a verified directory snapshot. userPins are the pinned chains the caller
+// trusts. The self path needs the revoked user's chains in it. The admin path needs the chains of the listed administrators
+// in it, and it refuses a signer whose chain is not pinned for a listed user. A Passkey or chain-root target can be revoked
+// only by a Passkey. Delegation expiry is judged by the verifier's clock.
+func (v Verifier) VerifyKeyRevocation(env Envelope, admins map[string]bool, userPins []SignerChain) (KeyRevocation, error) {
+	c, err := v.verifyRevocation(env, admins, userPins)
 	if err != nil {
 		return KeyRevocation{}, err
 	}
@@ -310,8 +293,8 @@ func (v Verifier) VerifyKeyRevocation(env Envelope, roster RosterState, history 
 // relay, a database) must never be fed in as UnsignedRevocation. A verifier takes an unsigned position as served, so
 // any unsigned input is trusted outright. Production revocations recorded before signed documents existed go through
 // the verifier's own persisted state, not directly from a source.
-// It is for DEVICE ACCESS ONLY, never roster input. It merges with signed documents under the same minimum-position
-// rule, so it can only remove trust, and a signed document can still lower the position.
+// It is for DEVICE ACCESS ONLY. It merges with signed documents under the same minimum-position rule, so it can only
+// remove trust, and a signed document can still lower the position.
 type UnsignedRevocation struct {
 	KeyID    string `json:"keyId"`
 	ChainSeq uint64 `json:"chainSeq"`
@@ -335,8 +318,10 @@ func (u UnsignedRevocation) validate() error {
 //     in Rejected and not counted.
 //   - unsigned are UnsignedRevocation entries. A malformed one is reported and not counted.
 //
-// Both merge under one rule: each key keeps the minimum position over every valid input. A signed document can lower a
-// position, and an unsigned one can lower it too, so each can only remove trust.
+// admins and userPins are as in VerifyKeyRevocation and apply to every signed document.
+//
+// Both inputs merge under one rule: each key keeps the minimum position over every valid input. A signed document can lower
+// a position, and an unsigned one can lower it too, so each can only remove trust.
 //
 // One more rule applies to self-path documents: a self-path revocation by a key that some valid input revokes at a
 // position at or before the revocation's own position is refused (signer_revoked). The rule is applied once over the
@@ -347,12 +332,12 @@ func (u UnsignedRevocation) validate() error {
 // returns for unsigned entries. A verifier must persist the positions it has seen and feed them back as unsigned on
 // later calls, and it must never store a higher position over a lower one. That keeps a restored or replayed older
 // response from raising trust. The persisted state is then the verifier's own storage, not a server's word.
-func (v Verifier) ResolveRevocations(roster RosterState, history []RosterState, userPins []SignerChain, revocations []Envelope, unsigned []UnsignedRevocation) RevocationSet {
+func (v Verifier) ResolveRevocations(admins map[string]bool, userPins []SignerChain, revocations []Envelope, unsigned []UnsignedRevocation) RevocationSet {
 	set := RevocationSet{chain: map[string]RevokedKey{}}
 	var valid []checkedRevocation
 	var indexes []int
 	for i, env := range revocations {
-		c, err := v.verifyRevocation(env, roster, history, userPins)
+		c, err := v.verifyRevocation(env, admins, userPins)
 		if err != nil {
 			set.reject(SourceSigned, i, err)
 			continue

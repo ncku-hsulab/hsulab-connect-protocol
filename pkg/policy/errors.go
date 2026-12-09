@@ -74,14 +74,6 @@ const (
 	// Machine kind and owner changes (PROTOCOL.md 12.1b). Only a handover (or a local reset) changes them.
 	CodeAuthorityInvalid     = "authority_invalid"
 	CodeAuthorityNotAccepted = "authority_not_accepted"
-	// Administrator roster (hsulab.admin-roster/1). The pin mismatch is a genesis that is not the hash the verifier
-	// recorded on first trust; a weak signer is a device key on a roster change, which needs a Passkey or a session key.
-	// CodeRosterThreshold is kept for callers; a roster version needs one administrator signature, so it is not raised
-	// for a missing second signature.
-	CodeRosterPinMismatch     = "roster_pin_mismatch"
-	CodeRosterSignerWeak      = "roster_signer_not_passkey"
-	CodeRosterThreshold       = "roster_threshold_unmet"
-	CodeRosterAdminUnsignable = "roster_admin_unsignable"
 	// Signed key revocations (hsulab.key-revocation/1). An invalid revocation is refused by its signer rules or its
 	// shape; a position error is a signed position the user's chain does not have.
 	CodeRevocationInvalid  = "revocation_invalid"

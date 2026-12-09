@@ -1306,7 +1306,7 @@ func main() {
 
 	write(dir, "terminal-key.json", terminalKeyVectors())
 
-	write(dir, "admin-roster.json", rosterVectors())
+	write(dir, "key-revocation.json", revocationVectors())
 
 	write(dir, "machine-report.json", machineReportVectors())
 }

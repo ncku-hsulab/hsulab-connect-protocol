@@ -13,7 +13,7 @@ run = "golangci-lint run ./..."
 
 [tasks.vet]
 description = "Run go vet (host, and cmd/webterm for js/wasm)"
-run = ["go vet ./...", "GOOS=js GOARCH=wasm go vet ./cmd/webterm/...", "GOOS=wasip1 GOARCH=wasm go vet ./cmd/rosterverify/..."]
+run = ["go vet ./...", "GOOS=js GOARCH=wasm go vet ./cmd/webterm/..."]
 
 [tasks.test]
 description = "Run the tests"
@@ -26,10 +26,6 @@ run = "buf generate proto"
 [tasks.vectors]
 description = "Regenerate testdata/vectors (ECDSA bytes change; the tests are the check)"
 run = "go run ./tools/genvectors testdata/vectors"
-
-[tasks.rosterverify]
-description = "Build the admin roster verifier (cmd/rosterverify) for WASI to dist/rosterverify.wasm (Portal runs it)"
-run = "mkdir -p dist && GOOS=wasip1 GOARCH=wasm go build -trimpath -ldflags='-s -w' -o dist/rosterverify.wasm ./cmd/rosterverify"
 
 [tasks.webterm]
 description = "Build the browser web terminal (cmd/webterm) to dist/webterm: webterm.wasm and wasm_exec.js"

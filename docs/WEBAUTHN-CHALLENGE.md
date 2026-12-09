@@ -6,7 +6,7 @@ Status: decided. The challenge format stays as it is.
 
 A passkey assertion in this protocol signs `base64url(SHA-256(payload))`, and the payload is the canonical JSON of the
 document. The check is in `pkg/policy/webauthn.go` (`verifyWebAuthn`): the challenge must equal that hash, and the
-payload carries its own `type` (for example `hsulab.admin-roster/1` or `hsulab.key-revocation/1`). The verifier reads
+payload carries its own `type` (for example `hsulab.key-revocation/1` or `hsulab.machine-report/1`). The verifier reads
 the type from the signed bytes, so an assertion made for one document type cannot be presented as another.
 
 We do not add a type prefix or domain tag to the challenge.
@@ -22,5 +22,5 @@ We do not add a type prefix or domain tag to the challenge.
 
 ## What this does not cover
 
-Protection against a compromised relying party comes from the verifier side: pinned chains, the roster's Passkey rules,
+Protection against a compromised relying party comes from the verifier side: pinned chains, the Passkey rules for revocations and administrators,
 the high-risk window for session keys, and the verifier's own clock. Those are checked whatever the challenge says.
