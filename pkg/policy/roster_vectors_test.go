@@ -273,3 +273,59 @@ func TestRevocationSetOrderIndependent(t *testing.T) {
 		})
 	}
 }
+
+// TestTrustFirstRoster checks the trust-on-first-use entry point. A valid chain yields the hash of its version 1 and the
+// same history ResolveRosterHistory gives with that hash; afterwards a chain with another genesis is refused. An empty
+// chain, a first envelope that is not a genesis, and a broken link are refused with the code of the failing check.
+func TestTrustFirstRoster(t *testing.T) {
+	file := loadRosterVectors(t)
+	v := rosterVerifier(t, file.Now)
+
+	t.Run("valid chain", func(t *testing.T) {
+		hash, history, err := v.TrustFirstRoster(file.RosterChain)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if hash != file.Genesis.Hash {
+			t.Fatalf("genesis hash %s, want %s", hash, file.Genesis.Hash)
+		}
+		if len(history) != len(file.RosterChain) || history[0].Version != 1 || history[0].Hash != hash {
+			t.Fatalf("history %+v for %d envelopes", history, len(file.RosterChain))
+		}
+		again, err := v.ResolveRosterHistory(hash, file.RosterChain)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.EqualFunc(history, again, func(a, b policy.RosterState) bool {
+			return a.Version == b.Version && a.Hash == b.Hash && slices.Equal(a.Admins, b.Admins)
+		}) {
+			t.Fatal("history differs from ResolveRosterHistory with the recorded hash")
+		}
+		other := policy.HashBase64URL([]byte("another genesis"))
+		if _, err := v.ResolveRoster(other, file.RosterChain); policy.CodeOf(err) != policy.CodeRosterPinMismatch {
+			t.Fatalf("another genesis after trust: code %q (%v), want %q", policy.CodeOf(err), err, policy.CodeRosterPinMismatch)
+		}
+	})
+
+	t.Run("empty chain", func(t *testing.T) {
+		_, _, err := v.TrustFirstRoster(nil)
+		if got := policy.CodeOf(err); got != policy.CodeDocumentInvalid {
+			t.Fatalf("code %q (%v), want %q", got, err, policy.CodeDocumentInvalid)
+		}
+	})
+
+	t.Run("first envelope is not a genesis", func(t *testing.T) {
+		_, _, err := v.TrustFirstRoster(file.RosterChain[1:])
+		if got := policy.CodeOf(err); got != policy.CodeDocumentInvalid {
+			t.Fatalf("code %q (%v), want %q", got, err, policy.CodeDocumentInvalid)
+		}
+	})
+
+	t.Run("broken link", func(t *testing.T) {
+		// Version 3 directly after the genesis skips version 2.
+		_, _, err := v.TrustFirstRoster([]policy.Envelope{file.RosterChain[0], file.RosterChain[2]})
+		if got := policy.CodeOf(err); got != policy.CodePolicyVersionGap {
+			t.Fatalf("code %q (%v), want %q", got, err, policy.CodePolicyVersionGap)
+		}
+	})
+}

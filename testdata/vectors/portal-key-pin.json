@@ -15,6 +15,7 @@
         "machineId": "7d1f4c52-3a8e-4b6d-9c21-5e0a8f2b9d10",
         "machineKeyId": "sha256:220a99b63e5e71600768b5dc601fb35892a1bdb7e7a9e8e7cf7cf1ab8d709b92",
         "ownerUserId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+        "kind": "LAB",
         "version": 1,
         "headHash": "K6lmR6R0pqK1wi5zZon_IQChEkQqrU7SucCEywUsSNw",
         "signers": [
@@ -79,6 +80,7 @@
         "machineId": "7d1f4c52-3a8e-4b6d-9c21-5e0a8f2b9d10",
         "machineKeyId": "sha256:220a99b63e5e71600768b5dc601fb35892a1bdb7e7a9e8e7cf7cf1ab8d709b92",
         "ownerUserId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+        "kind": "LAB",
         "version": 1,
         "headHash": "K6lmR6R0pqK1wi5zZon_IQChEkQqrU7SucCEywUsSNw",
         "signers": [
@@ -117,6 +119,7 @@
         "machineId": "7d1f4c52-3a8e-4b6d-9c21-5e0a8f2b9d10",
         "machineKeyId": "sha256:220a99b63e5e71600768b5dc601fb35892a1bdb7e7a9e8e7cf7cf1ab8d709b92",
         "ownerUserId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+        "kind": "LAB",
         "version": 1,
         "headHash": "K6lmR6R0pqK1wi5zZon_IQChEkQqrU7SucCEywUsSNw",
         "signers": [
@@ -181,6 +184,7 @@
         "machineId": "7d1f4c52-3a8e-4b6d-9c21-5e0a8f2b9d10",
         "machineKeyId": "sha256:220a99b63e5e71600768b5dc601fb35892a1bdb7e7a9e8e7cf7cf1ab8d709b92",
         "ownerUserId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+        "kind": "LAB",
         "version": 1,
         "headHash": "K6lmR6R0pqK1wi5zZon_IQChEkQqrU7SucCEywUsSNw",
         "signers": [
@@ -245,6 +249,7 @@
         "machineId": "7d1f4c52-3a8e-4b6d-9c21-5e0a8f2b9d10",
         "machineKeyId": "sha256:220a99b63e5e71600768b5dc601fb35892a1bdb7e7a9e8e7cf7cf1ab8d709b92",
         "ownerUserId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+        "kind": "LAB",
         "version": 1,
         "headHash": "K6lmR6R0pqK1wi5zZon_IQChEkQqrU7SucCEywUsSNw",
         "signers": [
@@ -309,6 +314,7 @@
         "machineId": "7d1f4c52-3a8e-4b6d-9c21-5e0a8f2b9d10",
         "machineKeyId": "sha256:220a99b63e5e71600768b5dc601fb35892a1bdb7e7a9e8e7cf7cf1ab8d709b92",
         "ownerUserId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+        "kind": "LAB",
         "version": 1,
         "headHash": "K6lmR6R0pqK1wi5zZon_IQChEkQqrU7SucCEywUsSNw",
         "signers": [
@@ -373,6 +379,7 @@
         "machineId": "7d1f4c52-3a8e-4b6d-9c21-5e0a8f2b9d10",
         "machineKeyId": "sha256:220a99b63e5e71600768b5dc601fb35892a1bdb7e7a9e8e7cf7cf1ab8d709b92",
         "ownerUserId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+        "kind": "LAB",
         "version": 1,
         "headHash": "K6lmR6R0pqK1wi5zZon_IQChEkQqrU7SucCEywUsSNw",
         "signers": [

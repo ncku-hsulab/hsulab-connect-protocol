@@ -105,7 +105,7 @@ func sessionKeyVectors() sessionFile {
 	p1 := sessionGenesis([]policy.SignerChain{pinA}, v1Grants, issuedAt)
 	h1 := policy.HashBase64URL(p1)
 	state := stateJSON{
-		MachineID: machineID, MachineKeyID: machineKey().pin.ID, OwnerUserID: ownerUser, Version: 1, HeadHash: h1,
+		Kind: "LAB", MachineID: machineID, MachineKeyID: machineKey().pin.ID, OwnerUserID: ownerUser, Version: 1, HeadHash: h1,
 		Signers: []policy.SignerChain{pinA}, RevokedGrantIDs: []string{}, RevokedDeviceKeys: []revokedKeyJSON{},
 	}
 

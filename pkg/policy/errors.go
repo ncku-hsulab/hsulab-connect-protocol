@@ -75,7 +75,9 @@ const (
 	CodeAuthorityInvalid     = "authority_invalid"
 	CodeAuthorityNotAccepted = "authority_not_accepted"
 	// Administrator roster (hsulab.admin-roster/1). The pin mismatch is a genesis that is not the hash the verifier
-	// carries; a weak signer is a device key on a roster change, which needs a Passkey or a session key.
+	// recorded on first trust; a weak signer is a device key on a roster change, which needs a Passkey or a session key.
+	// CodeRosterThreshold is kept for callers; a roster version needs one administrator signature, so it is not raised
+	// for a missing second signature.
 	CodeRosterPinMismatch     = "roster_pin_mismatch"
 	CodeRosterSignerWeak      = "roster_signer_not_passkey"
 	CodeRosterThreshold       = "roster_threshold_unmet"

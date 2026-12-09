@@ -253,9 +253,11 @@ func grant(id, user, root string) policy.Grant {
 
 // stateJSON is the chain state a vector starts from.
 type stateJSON struct {
-	MachineID         string               `json:"machineId"`
-	MachineKeyID      string               `json:"machineKeyId"`
-	OwnerUserID       string               `json:"ownerUserId"`
+	MachineID    string `json:"machineId"`
+	MachineKeyID string `json:"machineKeyId"`
+	OwnerUserID  string `json:"ownerUserId"`
+	// Kind is the machine authority kind, LAB or PERSONAL. A state without it has no authority to change.
+	Kind              string               `json:"kind"`
 	Version           uint64               `json:"version"`
 	HeadHash          string               `json:"headHash"`
 	Signers           []policy.SignerChain `json:"signers"`
@@ -378,7 +380,7 @@ func policyChainCases() []policyCase {
 
 	pinA := userA.pin()
 	pinB := userB.pin()
-	genesis := stateJSON{MachineID: machineID, OwnerUserID: ownerUser, MachineKeyID: machineKey().pin.ID, Version: 0, Signers: []policy.SignerChain{pinA}, RevokedGrantIDs: []string{}, RevokedDeviceKeys: []revokedKeyJSON{}}
+	genesis := stateJSON{Kind: "LAB", MachineID: machineID, OwnerUserID: ownerUser, MachineKeyID: machineKey().pin.ID, Version: 0, Signers: []policy.SignerChain{pinA}, RevokedGrantIDs: []string{}, RevokedDeviceKeys: []revokedKeyJSON{}}
 
 	p1 := policyPayload(1, "", []policy.SignerChain{pinA}, []policy.Grant{grant(grantOne, userA.userID, userA.root.pin.ID)})
 	s1 := policy.Envelope{Payload: policy.EncodeBase64URL(p1), Signatures: []policy.Signature{a2.sign(p1)}, Chains: chainA}
@@ -442,7 +444,7 @@ func policyChainCases() []policyCase {
 		Name:     "webauthn ES256 passkey in a chain signs v1",
 		Now:      nowString(),
 		Verifier: verifier(),
-		Initial:  stateJSON{MachineID: machineID, OwnerUserID: ownerUser, MachineKeyID: machineKey().pin.ID, Version: 0, Signers: []policy.SignerChain{userES.pin()}, RevokedGrantIDs: []string{}, RevokedDeviceKeys: []revokedKeyJSON{}},
+		Initial:  stateJSON{Kind: "LAB", MachineID: machineID, OwnerUserID: ownerUser, MachineKeyID: machineKey().pin.ID, Version: 0, Signers: []policy.SignerChain{userES.pin()}, RevokedGrantIDs: []string{}, RevokedDeviceKeys: []revokedKeyJSON{}},
 		Steps: []stepJSON{{
 			Name:     "v1 signed by ES256 passkey with UP and UV",
 			Envelope: policy.Envelope{Payload: policy.EncodeBase64URL(pe), Signatures: []policy.Signature{es.assert(pe, assertionOpts{})}, Chains: proof(userES.links...)},
@@ -459,7 +461,7 @@ func policyChainCases() []policyCase {
 		Name:     "webauthn EdDSA passkey in a chain signs v1",
 		Now:      nowString(),
 		Verifier: verifier(),
-		Initial:  stateJSON{MachineID: machineID, OwnerUserID: ownerUser, MachineKeyID: machineKey().pin.ID, Version: 0, Signers: []policy.SignerChain{userED.pin()}, RevokedGrantIDs: []string{}, RevokedDeviceKeys: []revokedKeyJSON{}},
+		Initial:  stateJSON{Kind: "LAB", MachineID: machineID, OwnerUserID: ownerUser, MachineKeyID: machineKey().pin.ID, Version: 0, Signers: []policy.SignerChain{userED.pin()}, RevokedGrantIDs: []string{}, RevokedDeviceKeys: []revokedKeyJSON{}},
 		Steps: []stepJSON{{
 			Name:     "v1 signed by EdDSA passkey",
 			Envelope: policy.Envelope{Payload: policy.EncodeBase64URL(pd), Signatures: []policy.Signature{ed.assert(pd, assertionOpts{})}, Chains: proof(userED.links...)},
@@ -482,13 +484,13 @@ func ownerPolicyCases(userA *userChain, a2 keyPair, userB *userChain) []policyCa
 	genesis := policyPayloadFull(1, "", machine, ownerUser, []policy.SignerChain{pinA}, grants)
 	gh := policy.HashBase64URL(genesis)
 	changedOwner := policyPayloadFull(2, gh, machine, userB.userID, []policy.SignerChain{pinA}, grants)
-	atV1 := stateJSON{MachineID: machineID, OwnerUserID: ownerUser, MachineKeyID: machine, Version: 1, HeadHash: gh, Signers: []policy.SignerChain{pinA}, RevokedGrantIDs: []string{}, RevokedDeviceKeys: []revokedKeyJSON{}}
+	atV1 := stateJSON{Kind: "LAB", MachineID: machineID, OwnerUserID: ownerUser, MachineKeyID: machine, Version: 1, HeadHash: gh, Signers: []policy.SignerChain{pinA}, RevokedGrantIDs: []string{}, RevokedDeviceKeys: []revokedKeyJSON{}}
 	return []policyCase{
 		{
 			Name:     "genesis must name the owner",
 			Now:      nowString(),
 			Verifier: verifier(),
-			Initial:  stateJSON{MachineID: machineID, MachineKeyID: machine, Version: 0, Signers: []policy.SignerChain{pinA}, RevokedGrantIDs: []string{}, RevokedDeviceKeys: []revokedKeyJSON{}},
+			Initial:  stateJSON{Kind: "LAB", MachineID: machineID, MachineKeyID: machine, Version: 0, Signers: []policy.SignerChain{pinA}, RevokedGrantIDs: []string{}, RevokedDeviceKeys: []revokedKeyJSON{}},
 			Steps: []stepJSON{
 				{Name: "genesis without ownerUserId", Envelope: policy.Envelope{Payload: policy.EncodeBase64URL(genesisNoOwner), Signatures: []policy.Signature{a2.sign(genesisNoOwner)}, Chains: chainA}, Expect: expectJSON{Reject: "document_invalid"}},
 			},
@@ -510,7 +512,7 @@ func negativePolicyCases(userA *userChain, a2 keyPair, userB *userChain, es keyP
 	signersA := []policy.SignerChain{pinA}
 	chainA := proof(userA.links...)
 	machine := machineKey().pin.ID
-	genesis := stateJSON{MachineID: machineID, OwnerUserID: ownerUser, MachineKeyID: machine, Version: 0, Signers: signersA, RevokedGrantIDs: []string{}, RevokedDeviceKeys: []revokedKeyJSON{}}
+	genesis := stateJSON{Kind: "LAB", MachineID: machineID, OwnerUserID: ownerUser, MachineKeyID: machine, Version: 0, Signers: signersA, RevokedGrantIDs: []string{}, RevokedDeviceKeys: []revokedKeyJSON{}}
 	oneAt := func(version uint64, head string, signers []policy.SignerChain, revoked []string, revokedKeys []revokedKeyJSON) stateJSON {
 		if revoked == nil {
 			revoked = []string{}
@@ -518,7 +520,7 @@ func negativePolicyCases(userA *userChain, a2 keyPair, userB *userChain, es keyP
 		if revokedKeys == nil {
 			revokedKeys = []revokedKeyJSON{}
 		}
-		return stateJSON{MachineID: machineID, OwnerUserID: ownerUser, MachineKeyID: machine, Version: version, HeadHash: head, Signers: signers, RevokedGrantIDs: revoked, RevokedDeviceKeys: revokedKeys}
+		return stateJSON{Kind: "LAB", MachineID: machineID, OwnerUserID: ownerUser, MachineKeyID: machine, Version: version, HeadHash: head, Signers: signers, RevokedGrantIDs: revoked, RevokedDeviceKeys: revokedKeys}
 	}
 	bogusHead := policy.EncodeBase64URL(label("bogus head"))
 
@@ -637,7 +639,7 @@ func negativePolicyCases(userA *userChain, a2 keyPair, userB *userChain, es keyP
 	// WebAuthn: bad rpIdHash (assertion made for another relying party).
 	esSigners := []policy.SignerChain{userES.pin()}
 	esP := policyPayload(1, "", esSigners, []policy.Grant{grant(grantOne, userA.userID, userA.root.pin.ID)})
-	esGenesis := stateJSON{MachineID: machineID, OwnerUserID: ownerUser, MachineKeyID: machine, Version: 0, Signers: esSigners, RevokedGrantIDs: []string{}, RevokedDeviceKeys: []revokedKeyJSON{}}
+	esGenesis := stateJSON{Kind: "LAB", MachineID: machineID, OwnerUserID: ownerUser, MachineKeyID: machine, Version: 0, Signers: esSigners, RevokedGrantIDs: []string{}, RevokedDeviceKeys: []revokedKeyJSON{}}
 	esEnv := func(o assertionOpts) policy.Envelope {
 		return policy.Envelope{Payload: policy.EncodeBase64URL(esP), Signatures: []policy.Signature{es.assert(esP, o)}, Chains: proof(userES.links...)}
 	}
@@ -1094,6 +1096,7 @@ func accountRemovalVectors() accountRemovalFile {
 	chainA := proof(userA.links...)
 	machine := machineKey().pin.ID
 	state := stateJSON{
+		Kind:      "LAB",
 		MachineID: machineID, OwnerUserID: ownerUser, MachineKeyID: machine, Version: 1,
 		HeadHash: policy.EncodeBase64URL(label("head v1")), Signers: []policy.SignerChain{userA.pin()},
 		RevokedGrantIDs: []string{}, RevokedDeviceKeys: []revokedKeyJSON{},
@@ -1197,6 +1200,7 @@ func portalKeyPinVectors() portalKeyPinFile {
 	chainA := proof(userA.links...)
 	machine := machineKey().pin.ID
 	state := stateJSON{
+		Kind:      "LAB",
 		MachineID: machineID, OwnerUserID: ownerUser, MachineKeyID: machine, Version: 1,
 		HeadHash: policy.EncodeBase64URL(label("head v1")), Signers: []policy.SignerChain{userA.pin()},
 		RevokedGrantIDs: []string{}, RevokedDeviceKeys: []revokedKeyJSON{},

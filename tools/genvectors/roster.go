@@ -285,7 +285,8 @@ func rosterVectors() rosterFile {
 	g1Hash := policy.HashBase64URL(g1)
 	genesis := signed(g1, passA, chainA.links)
 
-	// Version 2 lists three administrators, so version 3 needs two distinct administrators to sign it.
+	// Version 2 lists three administrators. Version 3 needs one distinct administrator of version 2 to sign it, whatever
+	// the number of administrators (RequiredRosterSigners is 1).
 	v2a := doc(2, g1Hash, changeAt, adminsABC, nil)
 	v2aHash := policy.HashBase64URL(v2a)
 	v3a := doc(3, v2aHash, laterAt, adminsAC, nil)
@@ -434,12 +435,21 @@ func rosterVectors() rosterFile {
 		rosterCaseOf("rejected: a link signed by the laptop after its revoked position, in a proof of version 3", g1Hash,
 			[]policy.Envelope{genesis, multi(v2laptop, passB, chainB.links, chainA.links), multi(v3laptop, passC, chainC.links, chainA.links)},
 			reject(policy.CodeSignerRevoked)),
-		rosterCaseOf("rejected: three administrators, one signer for version 3", g1Hash,
+		rosterCaseOf("accepted: three administrators, one signer for version 3", g1Hash,
 			[]policy.Envelope{genesis, signed(v2a, passB, chainB.links), signed(v3a, passC, chainC.links)},
-			reject(policy.CodeRosterThreshold)),
-		rosterCaseOf("rejected: three administrators, two keys of one user for version 3", g1Hash,
+			rosterExpect{Accept: true, Version: 3, HeadHash: policy.HashBase64URL(v3a), Admins: adminsAC}),
+		rosterCaseOf("accepted: three administrators, two keys of one user for version 3 (one administrator)", g1Hash,
 			[]policy.Envelope{genesis, signed(v2a, passB, chainB.links), byTwoKeysOfA},
-			reject(policy.CodeRosterThreshold)),
+			rosterExpect{Accept: true, Version: 3, HeadHash: policy.HashBase64URL(v3a), Admins: adminsAC}),
+		rosterCaseOf("rejected: version 2 co-signed by an administrator and a chain that is not an administrator of version 1", g1Hash,
+			[]policy.Envelope{genesis, together(signed(v2a, passB, chainB.links), signed(v2a, passC, chainC.links))},
+			reject(policy.CodeSignerNotInPreviousSet)),
+		rosterCaseOf("rejected: version 3 co-signed by an administrator and a passkey the version 2 roster revokes", g1Hash,
+			[]policy.Envelope{
+				genesis, multi(v2r, passB, chainB.links, chainA.links),
+				together(signed(v3ok, passC, chainC.links), multi(v3ok, passA, chainA.links)),
+			},
+			reject(policy.CodeSignerRevoked)),
 		rosterCaseOf("rejected: version 2 lists its entries out of order", g1Hash,
 			[]policy.Envelope{genesis, signed(v2unsorted, passB, chainB.links)}, reject(policy.CodeDocumentInvalid)),
 		rosterCaseOf("rejected: version 2 lists one key twice", g1Hash,

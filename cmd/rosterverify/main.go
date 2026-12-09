@@ -2,7 +2,7 @@
 // server written in another language (Portal, TypeScript) never reimplements it. It is built for WASI
 // (GOOS=wasip1 GOARCH=wasm) and run once per check: it reads one JSON request on stdin and writes one JSON response on
 // stdout. It has no network or file access, and it reads no clock. The roster is self-contained, so the request names
-// only the pinned genesis, the envelopes and the verifier's relying party.
+// only the genesis hash the verifier recorded on first trust, the envelopes and the verifier's relying party.
 //
 // Request (unknown fields are refused):
 //

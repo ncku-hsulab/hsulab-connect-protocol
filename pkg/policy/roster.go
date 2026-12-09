@@ -7,9 +7,10 @@ import (
 )
 
 // TypeAdminRoster is the `type` of a hsulab.admin-roster/1 document: the signed, hash-chained list of lab
-// administrators and of the keys they have revoked. Machines anchor it in the hash of version 1 (the genesis), which
-// hsulabd carries in its release. The roster is self-contained: replaying it needs its envelopes and the pinned genesis
-// hash, and nothing else.
+// administrators and of the keys they have revoked. Each verifier trusts the roster on first use: it records the hash of
+// version 1 (the genesis) the first time it accepts a chain (TrustFirstRoster), and afterwards accepts only chains that
+// extend that same genesis. No release carries the genesis hash. The roster is self-contained: replaying it needs its
+// envelopes and the genesis hash the verifier recorded, and nothing else.
 const TypeAdminRoster = "hsulab.admin-roster/1"
 
 // MaxRosterAdmins bounds the administrators named by one roster version.
@@ -30,7 +31,8 @@ type RevokedSigner struct {
 }
 
 // AdminRoster is hsulab.admin-roster/1. Version 1 is the genesis and has no prevHash. Every later version names the
-// hash of the previous envelope's payload (RosterHash) and is signed by an administrator of that previous version.
+// hash of the previous envelope's payload (RosterHash) and is signed by one distinct administrator of that previous
+// version (RequiredRosterSigners).
 // Admins is sorted by userId, unique, and each entry is a pinned user chain (SignerChain).
 //
 // RevokedSigners is required and may be empty. It is cumulative: a version must contain every entry of the version
@@ -151,10 +153,14 @@ func parseAdminRoster(env Envelope) (AdminRoster, []byte, error) {
 	return doc, raw, nil
 }
 
-// The roster rules. Replay reads no clock and no input other than the pinned genesis hash and the envelopes.
+// The roster rules. Replay reads no clock and no input other than the genesis hash the verifier recorded and the
+// envelopes.
 //
 //   - Signers are Passkeys only. A device key, a session key, or a chain proof with a session-key delegation is refused,
 //     so no session window or expiry applies to a roster change.
+//   - One distinct administrator of the previous version signs each version after the genesis, whatever the number of
+//     administrators (RequiredRosterSigners is always 1). Signatures by keys that are not administrators, or that the
+//     previous version revokes, are refused even when another administrator also signs.
 //   - Versions are ordered by the hash chain: version n+1 names the hash of version n and must be exactly n+1. Its
 //     issuedAt may not be earlier than the previous version's. It is never compared with a clock.
 //   - A version may not be signed by any key listed in the previous version's revokedSigners, whatever the position.
@@ -197,15 +203,12 @@ func checkRevokedSignersCumulative(prev, next []RevokedSigner) error {
 	return nil
 }
 
-// RequiredRosterSigners is how many distinct administrator users of prev must sign the next version. The genesis is
-// signed by one listed administrator, so it needs 1 (and so does any version with no previous state). From version 2,
-// one signature suffices while the previous version lists at most 2 administrators, and two distinct administrators
-// are required above that. Several keys of one user count once.
+// RequiredRosterSigners is how many distinct administrator users of the previous version must sign the next one. It is
+// always 1, whatever the number of administrators: every roster version after version 1 needs exactly one signature
+// from an administrator of the version before it (several keys of one user count once). The function takes the
+// previous state so that callers keep compiling; the argument is not consulted.
 func RequiredRosterSigners(prev RosterState) int {
-	if prev.Version == 0 || len(prev.Admins) <= 2 {
-		return 1
-	}
-	return 2
+	return 1
 }
 
 // checkRevokedSignerPositions checks the position of every entry against the chain proofs of env. A proof of the
@@ -381,9 +384,9 @@ func (v Verifier) checkRosterSigners(env Envelope, pins []SignerChain, prev []Re
 }
 
 // AcceptGenesisRoster verifies version 1 of the administrator roster. Its payload hash must equal pinnedHash, the
-// value the machine or client carries from its release. The genesis is signed by one of the administrators it lists,
-// so the signers are checked against its own Admins. Its revokedSigners must be empty: nothing is revoked before the
-// first version.
+// genesis hash the verifier recorded when it first trusted the roster (see TrustFirstRoster). The genesis is signed by
+// one of the administrators it lists, so the signers are checked against its own Admins. Its revokedSigners must be
+// empty: nothing is revoked before the first version.
 func (v Verifier) AcceptGenesisRoster(env Envelope, pinnedHash string) (RosterState, error) {
 	doc, raw, err := parseAdminRoster(env)
 	if err != nil {
@@ -452,10 +455,31 @@ func (v Verifier) AcceptRoster(state RosterState, env Envelope) (RosterState, er
 	}, nil
 }
 
-// ResolveRosterHistory replays the whole roster from its pinned genesis and returns the state of every version, in
-// order: element n is version n+1. Its inputs are the pinned hash and the envelopes, nothing else. A key revocation that
-// names an earlier roster version is checked against that version's administrators (VerifyKeyRevocation). An error
-// names the first version that fails, and then no states are returned.
+// TrustFirstRoster is the trust-on-first-use entry point for a verifier that holds no roster yet. It takes the genesis
+// hash from versions[0] itself, so the verifier can record it, and replays the whole chain with ResolveRosterHistory.
+// It returns the genesis hash to record and the state of every version. Once a hash is recorded, the verifier uses
+// ResolveRoster or ResolveRosterHistory with it instead, so a chain with another genesis is refused. A new genesis is
+// accepted only after an explicit local reset of the verifier, which is outside this package. An empty chain, a
+// versions[0] that is not a genesis, or a broken link fails with the code of the failing check.
+func (v Verifier) TrustFirstRoster(versions []Envelope) (genesisHash string, history []RosterState, err error) {
+	if len(versions) == 0 {
+		return "", nil, fail(CodeDocumentInvalid, "roster chain is empty")
+	}
+	genesisHash, err = RosterHash(versions[0])
+	if err != nil {
+		return "", nil, err
+	}
+	history, err = v.ResolveRosterHistory(genesisHash, versions)
+	if err != nil {
+		return "", nil, err
+	}
+	return genesisHash, history, nil
+}
+
+// ResolveRosterHistory replays the whole roster from the genesis hash the verifier recorded and returns the state of
+// every version, in order: element n is version n+1. Its inputs are that hash and the envelopes, nothing else. A key
+// revocation that names an earlier roster version is checked against that version's administrators
+// (VerifyKeyRevocation). An error names the first version that fails, and then no states are returned.
 func (v Verifier) ResolveRosterHistory(pinnedGenesisHash string, versions []Envelope) ([]RosterState, error) {
 	if len(versions) == 0 {
 		return nil, fail(CodeDocumentInvalid, "roster chain is empty")
@@ -474,8 +498,9 @@ func (v Verifier) ResolveRosterHistory(pinnedGenesisHash string, versions []Enve
 	return history, nil
 }
 
-// ResolveRoster replays the whole roster from its pinned genesis and returns the state of the last version. It is the
-// single entry point a verifier needs for the roster: its inputs are the pinned hash and the envelopes, nothing else.
+// ResolveRoster replays the whole roster from the genesis hash the verifier recorded and returns the state of the last
+// version. It is the single entry point a verifier needs for the roster once it has recorded a genesis: its inputs are
+// that hash and the envelopes, nothing else.
 // versions[0] is the genesis, and versions[n] is version n+1. An error names the first version that fails, and then
 // the state is empty.
 func (v Verifier) ResolveRoster(pinnedGenesisHash string, versions []Envelope) (RosterState, error) {
