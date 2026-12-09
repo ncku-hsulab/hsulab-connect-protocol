@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"maps"
 	"slices"
+	"strings"
 )
 
 // TypeKeyRevocation is the `type` of a hsulab.key-revocation/1 document. It revokes a key for device access (SSH, grants,
@@ -39,10 +40,17 @@ func isHash32(s string) bool {
 	return err == nil && len(raw) == sha256.Size
 }
 
-// RejectedRevocation is a revocation document that did not verify or was refused by the set. It is not counted, and it
-// does not fail the set, so a forged document cannot hold a valid one back. Index is its position in the argument of
-// ResolveRevocations.
+// Sources of a RejectedRevocation: the signed documents or the unsigned entries of ResolveRevocations.
+const (
+	SourceSigned   = "signed"
+	SourceUnsigned = "unsigned"
+)
+
+// RejectedRevocation is a revocation that is not counted: a document that did not verify, a document the set refused,
+// or an unsigned entry that is malformed. It does not fail the set, so a forged document cannot hold a valid one back.
+// Source says which input it came from, and Index is its position in that input.
 type RejectedRevocation struct {
+	Source string
 	Index  int
 	Code   string
 	Detail string
@@ -74,12 +82,12 @@ func (s *RevocationSet) addChain(keyID string, pos RevokedKey) {
 	}
 }
 
-func (s *RevocationSet) reject(index int, err error) {
+func (s *RevocationSet) reject(source string, index int, err error) {
 	code := CodeOf(err)
 	if code == "" {
 		code = CodeRevocationInvalid
 	}
-	s.rejected = append(s.rejected, RejectedRevocation{Index: index, Code: code, Detail: err.Error()})
+	s.rejected = append(s.rejected, RejectedRevocation{Source: source, Index: index, Code: code, Detail: err.Error()})
 }
 
 // parseKeyRevocation decodes a revocation payload strictly and checks its fields. It checks no signature.
@@ -250,24 +258,53 @@ func (v Verifier) VerifyKeyRevocation(env Envelope, roster RosterState, userPins
 	return c.doc, nil
 }
 
-// ResolveRevocations verifies revocation documents and returns the set of chain positions they establish. A document
-// that fails VerifyKeyRevocation is reported in Rejected and not counted. Then one more rule applies to self-path
-// documents: a self-path revocation by a key that some valid document revokes at a position at or before the
-// revocation's own position is refused (signer_revoked). Its signer had already been revoked when it signed.
+// UnsignedRevocation is a revocation with no signature: production revocations made before signed documents existed,
+// or positions a verifier persisted earlier (see ResolveRevocations). A verifier takes the position as served.
+// It is for DEVICE ACCESS ONLY, never roster input. It merges with signed documents under the same minimum-position
+// rule, so it can only remove trust, and a signed document can still lower the position.
+type UnsignedRevocation struct {
+	KeyID    string `json:"keyId"`
+	ChainSeq uint64 `json:"chainSeq"`
+	HeadHash string `json:"headHash"`
+}
+
+func (u UnsignedRevocation) validate() error {
+	if !keyIDPattern.MatchString(u.KeyID) {
+		return fail(CodeRevocationInvalid, "unsigned revocation keyId is not a key ID")
+	}
+	if u.ChainSeq < 1 || !isHash32(u.HeadHash) {
+		return fail(CodeRevocationInvalid, "unsigned revocation of %s needs a chain position of at least 1 and a head hash", u.KeyID)
+	}
+	return nil
+}
+
+// ResolveRevocations returns the set of chain positions that revocations establish for device access. It takes two
+// inputs, and both are device-access only:
 //
-// The rule is applied once over the documents that verified on their own. A mutual pair, where each key revokes the
-// other, therefore does not leave both revoked: the document whose signer was revoked earlier is refused, and the
-// other stands. A caller that needs both revoked must use the admin path.
+//   - revocations are signed hsulab.key-revocation/1 envelopes. A document that fails VerifyKeyRevocation is reported
+//     in Rejected and not counted.
+//   - unsigned are UnsignedRevocation entries. A malformed one is reported and not counted.
 //
-// The result does not depend on the order of revocations. It is a device-access input only (see TypeKeyRevocation).
-func (v Verifier) ResolveRevocations(roster RosterState, userPins []SignerChain, revocations []Envelope) RevocationSet {
+// Both merge under one rule: each key keeps the minimum position over every valid input. A signed document can lower a
+// position, and an unsigned one can lower it too, so each can only remove trust.
+//
+// One more rule applies to self-path documents: a self-path revocation by a key that some valid input revokes at a
+// position at or before the revocation's own position is refused (signer_revoked). The rule is applied once over the
+// inputs that are valid on their own, so the result does not depend on their order. A mutual pair, where each key
+// revokes the other, is one-sided: the document whose signer was revoked earlier is refused, and the other stands.
+//
+// Persistence residual. An unsigned position is taken as served. A fresh verifier therefore trusts whatever the server
+// returns for unsigned entries. A verifier must persist the positions it has seen and feed them back as unsigned on
+// later calls, and it must never store a higher position over a lower one. That keeps a restored or replayed older
+// response from raising trust. The persisted state is then the verifier's own storage, not a server's word.
+func (v Verifier) ResolveRevocations(roster RosterState, userPins []SignerChain, revocations []Envelope, unsigned []UnsignedRevocation) RevocationSet {
 	set := RevocationSet{chain: map[string]RevokedKey{}}
 	var valid []checkedRevocation
 	var indexes []int
 	for i, env := range revocations {
 		c, err := v.verifyRevocation(env, roster, userPins)
 		if err != nil {
-			set.reject(i, err)
+			set.reject(SourceSigned, i, err)
 			continue
 		}
 		valid = append(valid, c)
@@ -275,18 +312,39 @@ func (v Verifier) ResolveRevocations(roster RosterState, userPins []SignerChain,
 	}
 
 	earliest := map[string]uint64{}
-	for _, c := range valid {
-		if cur, ok := earliest[c.doc.KeyID]; !ok || c.doc.RevokedAtChainSeq < cur {
-			earliest[c.doc.KeyID] = c.doc.RevokedAtChainSeq
+	note := func(keyID string, seq uint64) {
+		if cur, ok := earliest[keyID]; !ok || seq < cur {
+			earliest[keyID] = seq
 		}
 	}
+	for _, c := range valid {
+		note(c.doc.KeyID, c.doc.RevokedAtChainSeq)
+	}
+	for i, u := range unsigned {
+		if err := u.validate(); err != nil {
+			set.reject(SourceUnsigned, i, err)
+			continue
+		}
+		note(u.KeyID, u.ChainSeq)
+	}
+
 	for j, c := range valid {
 		if at, revoked := earliest[c.signer]; c.self && revoked && at <= c.doc.RevokedAtChainSeq {
-			set.reject(indexes[j], fail(CodeSignerRevoked, "signer %s was revoked at chain position %d, at or before this revocation's position %d", c.signer, at, c.doc.RevokedAtChainSeq))
+			set.reject(SourceSigned, indexes[j], fail(CodeSignerRevoked, "signer %s was revoked at chain position %d, at or before this revocation's position %d", c.signer, at, c.doc.RevokedAtChainSeq))
 			continue
 		}
 		set.addChain(c.doc.KeyID, RevokedKey{ChainSeq: c.doc.RevokedAtChainSeq, HeadHash: c.doc.RevokedAtHeadHash})
 	}
-	slices.SortFunc(set.rejected, func(a, b RejectedRevocation) int { return a.Index - b.Index })
+	for _, u := range unsigned {
+		if u.validate() == nil {
+			set.addChain(u.KeyID, RevokedKey{ChainSeq: u.ChainSeq, HeadHash: u.HeadHash})
+		}
+	}
+	slices.SortFunc(set.rejected, func(a, b RejectedRevocation) int {
+		if a.Source != b.Source {
+			return strings.Compare(a.Source, b.Source)
+		}
+		return a.Index - b.Index
+	})
 	return set
 }

@@ -30,8 +30,9 @@ type rosterVectorFile struct {
 		Expect   revocationVectorExpect `json:"expect"`
 	} `json:"revocations"`
 	RevocationSets []struct {
-		Name        string            `json:"name"`
-		Revocations []policy.Envelope `json:"revocations"`
+		Name        string                      `json:"name"`
+		Revocations []policy.Envelope           `json:"revocations"`
+		Unsigned    []policy.UnsignedRevocation `json:"unsigned"`
 		Expect      struct {
 			ChainRevoked map[string]revokedAtVector `json:"chainRevoked"`
 			Rejected     []rejectedVector           `json:"rejected"`
@@ -59,8 +60,9 @@ type revokedAtVector struct {
 }
 
 type rejectedVector struct {
-	Index int    `json:"index"`
-	Code  string `json:"code"`
+	Source string `json:"source"`
+	Index  int    `json:"index"`
+	Code   string `json:"code"`
 }
 
 func loadRosterVectors(t *testing.T) rosterVectorFile {
@@ -137,7 +139,7 @@ func TestRevocationSetVectors(t *testing.T) {
 	}
 	for _, c := range file.RevocationSets {
 		t.Run(c.Name, func(t *testing.T) {
-			set := v.ResolveRevocations(state, file.UserPins, c.Revocations)
+			set := v.ResolveRevocations(state, file.UserPins, c.Revocations, c.Unsigned)
 			want := map[string]policy.RevokedKey{}
 			for id, at := range c.Expect.ChainRevoked {
 				want[id] = policy.RevokedKey{ChainSeq: at.ChainSeq, HeadHash: at.HeadHash}
@@ -150,7 +152,11 @@ func TestRevocationSetVectors(t *testing.T) {
 				t.Fatalf("rejected %+v, want %+v", got, c.Expect.Rejected)
 			}
 			for i := range got {
-				if got[i].Index != c.Expect.Rejected[i].Index || got[i].Code != c.Expect.Rejected[i].Code {
+				want := c.Expect.Rejected[i]
+				if want.Source == "" {
+					want.Source = policy.SourceSigned
+				}
+				if got[i].Source != want.Source || got[i].Index != want.Index || got[i].Code != want.Code {
 					t.Fatalf("rejected %+v, want %+v", got, c.Expect.Rejected)
 				}
 			}
@@ -223,5 +229,29 @@ func TestRosterStateIsAdmin(t *testing.T) {
 	}
 	if state.IsAdmin("00000000-0000-4000-8000-000000000000", admin.RootKeyID) {
 		t.Fatal("an unlisted user is an admin")
+	}
+}
+
+// TestRevocationSetOrderIndependent checks that the merged positions do not depend on the order of the inputs, for every
+// set vector, with the signed documents and the unsigned entries reversed.
+func TestRevocationSetOrderIndependent(t *testing.T) {
+	file := loadRosterVectors(t)
+	v := policy.Verifier{RPID: "portal.hsulab.net", Origins: []string{"https://portal.hsulab.net"}}
+	state, err := v.ResolveRoster(file.Genesis.Hash, []policy.Envelope{file.Genesis.Envelope})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range file.RevocationSets {
+		t.Run(c.Name, func(t *testing.T) {
+			revs := slices.Clone(c.Revocations)
+			slices.Reverse(revs)
+			unsigned := slices.Clone(c.Unsigned)
+			slices.Reverse(unsigned)
+			forward := v.ResolveRevocations(state, file.UserPins, c.Revocations, c.Unsigned).ChainRevoked()
+			reversed := v.ResolveRevocations(state, file.UserPins, revs, unsigned).ChainRevoked()
+			if !maps.Equal(forward, reversed) {
+				t.Fatalf("forward %+v, reversed %+v", forward, reversed)
+			}
+		})
 	}
 }
