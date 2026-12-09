@@ -1,33 +1,45 @@
 # hsulab-connect-protocol
 
-Go packages for the HsuLab Connect wire protocol, shared by the `hsulab` command line client and
-its `hsulabd` machine daemon (public) and by the HsuLab Connect service (a separate, private
-repository). The module contains only what both sides must agree on byte for byte. It has no
-server, no database and no network listener.
+The HsuLab Connect wire protocol as Go packages: everything the `hsulab` CLI, its `hsulabd` machine daemon
+([hsulab-cli](https://github.com/ncku-hsulab/hsulab-cli)) and the Connect service
+([hsulab-connect](https://github.com/ncku-hsulab/hsulab-connect)) must agree on byte for byte. It has no server, no
+database and no network listener. The protocol itself, its limits and its decisions are specified in Connect's
+[docs/PROTOCOL.md](https://github.com/ncku-hsulab/hsulab-connect/blob/main/docs/PROTOCOL.md).
 
-## What is here
+## Signed documents
 
-| Path | Contents |
+| Package | Contents |
 |---|---|
-| `pkg/jcs` | RFC 8785 JSON Canonicalization (integer subset), used before signing |
-| `pkg/policy` | Signed document envelopes, Ed25519 and WebAuthn verification, and the policy, device-chain, enrollment, account-removal, session-key, terminal-key and key-revocation rules; the requester proof (one JSON object: links, plus the terminal key and its delegation from a browser). Machine reports are not signed documents |
-| `pkg/noise` | Noise IK handshake and transport encryption over one protocol stream; the static key may be held outside the process (WebCrypto) |
-| `pkg/clientstream` | Client side of a data stream over any `io.ReadWriteCloser`: StreamHeader and requester proof framing, the Noise prologue, the relay's browser challenge and hello, and the open sequences for a device and a browser terminal |
-| `pkg/transport` | Client side of the `hsulab-connect/1` transports: QUIC, TLS over TCP with yamux, and WebSocket with yamux; the dial race, path upgrades, path memory and reconnect backoff |
-| `cmd/webterm` | The browser web terminal (Go to WebAssembly): relay hello, Noise and SSH end to end, keys in WebCrypto through callbacks; see below |
-| `pkg/wordlist` | Six-word fingerprint rendering (EFF Short Wordlist #1, see `pkg/wordlist/NOTICE`) |
-| `proto/hsulab/connect/v1` | `control.proto`, the control and data stream messages; generated Go in `proto/gen`. Machine report frames are plain control messages (no signature): `Hello` (kind `daemon_hello`), `Inventory` (`inventory`), `Metrics` (`metrics`), `RouteState` (`route_state`), `CommandResult` (`command_result`), `PolicyResult` (`policy_result`), `LocalAccounts` (`local_accounts`), `AccountRemovalResult` (`account_removal_result`), `AccountCreateResult` (`account_create_result`), `SshdStatus` (`sshd_status`). `HostKeys` and `GrantNoticeOut` keep their own signatures |
-| `testdata/vectors` | Deterministic, test-only vectors for the signed-document rules; the TypeScript dashboard checks the same expectations |
-| `tools/genvectors` | Generator for `testdata/vectors` |
+| `pkg/jcs` | RFC 8785 JSON Canonicalization, integer subset (magnitude at most 2^53−1; no fractions or exponents), used before every signature |
+| `pkg/policy` | Signed envelopes; Ed25519 and WebAuthn verification; the machine-policy chain, device chain, Passkey chain roots, enrollment approval, handover, account removal, session keys, terminal keys and key revocations; the requester proof |
 
-The wire protocol (stream framing, the Hello and Welcome exchange, the document formats and the
-limits) is specified in the server repository. This module implements it on the client side and
-exposes the same signature and key-ID rules to the server.
+- Every document type is in the signed bytes, so a signature for one type cannot be presented as another. A Passkey
+  signs `base64url(SHA-256(document))` as its WebAuthn challenge ([docs/WEBAUTHN-CHALLENGE.md](docs/WEBAUTHN-CHALLENGE.md)).
+- Unknown fields, duplicate keys and trailing data are refused; verifiers re-canonicalize and refuse any byte
+  difference.
+- The requester proof is one JSON object, `{"links": [...], "delegation"?: envelope, "terminal"?: envelope}`. A device
+  sends its chain links; a browser terminal adds its terminal key and, when a session key signed it, the delegation.
+- Machine reports are not signed documents: they are plain control frames, authenticated by the machine's mTLS
+  connection. SSH host keys (`hsulab.host-keys/1`) and grant notices stay signed by the machine key.
+- Error codes are stable strings (`pkg/policy/errors.go`); callers log codes, never payloads or key material.
 
-Keys in `testdata/vectors` are derived from public labels. They are test material and authorize
-nothing.
+## Streams and transports
 
-## Web terminal (`cmd/webterm`)
+| Package | Contents |
+|---|---|
+| `pkg/noise` | Noise IK (`Noise_IK_25519_ChaChaPoly_BLAKE2s`) handshake and transport encryption over one stream; the static key may be held outside the process (WebCrypto) |
+| `pkg/clientstream` | Client side of a data stream over any `io.ReadWriteCloser`: `StreamHeader` and requester-proof framing, the Noise prologue, the relay's browser challenge and hello, and the open sequences for a device and a browser terminal |
+| `pkg/transport` | Client side of the `hsulab-connect/1` transports: QUIC, TLS 1.3 over TCP with yamux, and WebSocket with yamux. QUIC starts first, TCP 300 ms later, WebSocket 300 ms after that; the first to connect wins within 3 s. The winner is remembered per network, and QUIC is re-probed every 5 minutes after a fallback. Also path upgrades and reconnect backoff |
+| `proto/hsulab/connect/v1` | `control.proto`: control and data stream messages, with generated Go in `proto/gen`. Report frames (`Hello` as `daemon_hello`, `Inventory`, `Metrics`, `RouteState`, `CommandResult`, `PolicyResult`, `LocalAccounts`, `AccountRemovalResult`, `AccountCreateResult`, `SshdStatus`) carry no signature; `HostKeys` and `GrantNoticeOut` keep theirs. `ReplayComplete` ends the relay's catch-up after every Welcome, and `Policy.feed_seq` tells the daemon which reductions a version clears |
+
+## Web terminal
+
+`cmd/webterm` is the browser web terminal, Go compiled to WebAssembly: relay hello, Noise and SSH end to end to the
+machine, with its keys in WebCrypto through callbacks. Portal, Connect and the relay see only ciphertext. Before
+dialing it verifies the machine's signed enrollment bundle against the owner's Passkey key IDs and pins the
+machine's signed host keys.
+
+### JavaScript API
 
 `mise run webterm` builds `dist/webterm/webterm.wasm` and copies Go's `wasm_exec.js` next to it. Loading
 the module sets `globalThis.hsulabWebterm = {version, open(config)}`. `open` returns a handle
@@ -54,10 +66,30 @@ a bundle that does not verify, or pins another machine, is refused as `target_un
 that up to 4 MiB may wait for the SSH window; a write that does not fit is dropped whole. The logic is in
 `cmd/webterm/internal/core` and is tested on the host against an in-process relay, target and SSH server.
 
+## Fingerprint words
+
+`pkg/wordlist` renders the six-word fingerprints people compare when enrolling a machine by code (EFF Short
+Wordlist #1, see `pkg/wordlist/NOTICE`).
+
+## Test vectors
+
+`testdata/vectors` holds deterministic, test-only vectors for JCS, the device chain, policy chains, Passkey roots,
+enrollment approval, session and terminal keys, key revocations, account removal and the requester proof. The
+TypeScript dashboard in Portal checks the same expectations. `tools/genvectors` regenerates them (`mise run
+vectors`). Their keys are derived from public labels and authorize nothing.
+
+## Security
+
+The security design these packages implement, with its threat model and accepted risks, is in the
+[HsuLab security whitepaper](https://github.com/ncku-hsulab/hsulab-connect/blob/main/docs/SECURITY-WHITEPAPER.en.md)
+([繁體中文](https://github.com/ncku-hsulab/hsulab-connect/blob/main/docs/SECURITY-WHITEPAPER.md)). Report
+vulnerabilities privately: see [SECURITY.md](SECURITY.md).
+
 ## Stability
 
-Version `v0.x` is a pre-release. Wire messages only gain fields. A change that removes or renumbers
-a field, or changes a canonical form or a signature rule, needs a new protocol version and ALPN.
+Version `v0.x` is a pre-release. Wire messages only gain fields. A change that removes or renumbers a field, or
+changes a canonical form or a signature rule, needs a new protocol version, and the CLI, the daemon and Connect move
+to it in the same release.
 
 ### Change notes
 
