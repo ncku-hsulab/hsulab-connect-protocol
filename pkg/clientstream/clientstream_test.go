@@ -19,12 +19,13 @@ import (
 	controlv1 "github.com/ncku-hsulab/hsulab-connect-protocol/proto/gen/hsulab/connect/v1"
 )
 
-// Golden bytes written by hsulab-cli internal/daemon/forward/wire.go (WriteHeader, Prologue, WriteProof) for
-// the header and proof below. This package must keep writing exactly these bytes.
+// Golden bytes for the header and device proof below, as hsulab-cli internal/daemon/forward/wire.go must write
+// them (WriteHeader, Prologue, and the requester proof object {"links": [...]}). This package must keep
+// writing exactly these bytes.
 const (
 	goldenHeader   = "000000a2080320162a6f0a2435613965326234312d306337642d346633652d386236352d31643263336534663561363012477368613235363a3030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303132056f776e65723a2437643166346335322d336138652d346236642d396332312d356530613866326239643130"
 	goldenPrologue = "080320162a6f0a2435613965326234312d306337642d346633652d386236352d31643263336534663561363012477368613235363a3030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303132056f776e6572"
-	goldenProof    = "000000635b7b227061796c6f6164223a2265794a68496a6f786651222c227369676e617475726573223a5b7b2274797065223a2265643235353139222c226b65794964223a227368613235363a6162222c227369676e6174757265223a2263326c6e227d5d7d5d"
+	goldenProof    = "0000006d7b226c696e6b73223a5b7b227061796c6f6164223a2265794a68496a6f786651222c227369676e617475726573223a5b7b2274797065223a2265643235353139222c226b65794964223a227368613235363a6162222c227369676e6174757265223a2263326c6e227d5d7d5d7d"
 )
 
 const (
@@ -51,12 +52,8 @@ func TestWireBytesMatchHsulabCLI(t *testing.T) {
 		t.Fatalf("prologue differs: %x %v", p, err)
 	}
 	b.Reset()
-	if err := WriteProof(&b, goldenLinks); err != nil || hexOf(b.Bytes()) != goldenProof {
-		t.Fatalf("proof bytes differ: %x %v", b.Bytes(), err)
-	}
-	b.Reset()
 	if err := WriteRequesterProof(&b, policy.RequesterProof{Links: goldenLinks}); err != nil || hexOf(b.Bytes()) != goldenProof {
-		t.Fatalf("v1 requester proof differs from WriteProof: %x %v", b.Bytes(), err)
+		t.Fatalf("device proof bytes differ: %x %v", b.Bytes(), err)
 	}
 
 	// Reading back.
@@ -66,12 +63,8 @@ func TestWireBytesMatchHsulabCLI(t *testing.T) {
 		t.Fatalf("ReadHeader: %v %v", got, err)
 	}
 	raw, _ = hex.DecodeString(goldenProof)
-	links, err := ReadProof(bytes.NewReader(raw))
-	if err != nil || len(links) != 1 || links[0].Payload != "eyJhIjoxfQ" {
-		t.Fatalf("ReadProof: %v %v", links, err)
-	}
 	rp, err := ReadRequesterProof(bytes.NewReader(raw))
-	if err != nil || len(rp.Links) != 1 || rp.Terminal != nil {
+	if err != nil || len(rp.Links) != 1 || rp.Links[0].Payload != "eyJhIjoxfQ" || rp.Terminal != nil || rp.Delegation != nil {
 		t.Fatalf("ReadRequesterProof: %v %v", rp, err)
 	}
 }

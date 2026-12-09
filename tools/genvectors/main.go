@@ -1305,6 +1305,7 @@ func main() {
 	write(dir, "session-key.json", sessionKeyVectors())
 
 	write(dir, "terminal-key.json", terminalKeyVectors())
+	write(dir, "requester-proof.json", requesterProofVectors())
 
 	write(dir, "key-revocation.json", revocationVectors())
 }

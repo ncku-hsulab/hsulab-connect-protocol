@@ -440,3 +440,42 @@ func TestSessionKeyVectors(t *testing.T) {
 		})
 	}
 }
+
+func TestRequesterProofVectors(t *testing.T) {
+	var file struct {
+		Cases []struct {
+			Name   string `json:"name"`
+			Proof  string `json:"proof"`
+			Expect struct {
+				Accept     bool   `json:"accept"`
+				Reject     string `json:"reject"`
+				Links      int    `json:"links"`
+				Terminal   bool   `json:"terminal"`
+				Delegation bool   `json:"delegation"`
+			} `json:"expect"`
+		} `json:"cases"`
+	}
+	loadVectors(t, "requester-proof.json", &file)
+	if len(file.Cases) == 0 {
+		t.Fatal("no cases")
+	}
+	for _, c := range file.Cases {
+		p, err := policy.ParseRequesterProof([]byte(c.Proof))
+		if !c.Expect.Accept {
+			if got := policy.CodeOf(err); got != c.Expect.Reject {
+				t.Errorf("%s: %q (%v), want %q", c.Name, got, err, c.Expect.Reject)
+			}
+			continue
+		}
+		if err != nil {
+			t.Errorf("%s: %v", c.Name, err)
+			continue
+		}
+		if len(p.Links) != c.Expect.Links || (p.Terminal != nil) != c.Expect.Terminal || (p.Delegation != nil) != c.Expect.Delegation {
+			t.Errorf("%s: %d links, terminal %t, delegation %t", c.Name, len(p.Links), p.Terminal != nil, p.Delegation != nil)
+		}
+		if back, err := policy.MarshalRequesterProof(p); err != nil || string(back) != c.Proof {
+			t.Errorf("%s: does not marshal back to the same bytes (%v)", c.Name, err)
+		}
+	}
+}

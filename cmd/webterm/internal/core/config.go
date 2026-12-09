@@ -35,7 +35,7 @@ type Config struct {
 	MachineID     string
 	GrantID       string
 	TerminalKeyID string
-	// Proof is the JSON of the v2 requester proof {links, delegation?, terminal}.
+	// Proof is the JSON of the requester proof {links, delegation?, terminal}; terminal is required here.
 	Proof string
 	// TargetNoiseKey is the machine's X25519 Noise static key, base64url.
 	TargetNoiseKey string
@@ -243,7 +243,7 @@ func parseUserCert(line string, key ed25519.PublicKey) (*ssh.Certificate, error)
 	return cert, nil
 }
 
-// parseProof parses the v2 proof and checks that its terminal key is the one this config names: its key
+// parseProof parses the proof and checks that its terminal key is the one this config names: its key
 // ID, user, machine and Noise key. It returns the terminal key's Ed25519 public key.
 func (c Config) parseProof(noisePublic []byte) (policy.RequesterProof, ed25519.PublicKey, error) {
 	proof, err := policy.ParseRequesterProof([]byte(c.Proof))

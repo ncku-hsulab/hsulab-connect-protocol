@@ -23,7 +23,7 @@ type Request struct {
 	// Header opens the stream. Requester must be what the relay will set: the device (CLI) or the terminal
 	// key (browser), since the Noise prologue binds it.
 	Header *controlv1.StreamHeader
-	// Proof proves the requester to the target: v1 links for a device, v2 with the terminal key for a browser.
+	// Proof proves the requester to the target: links only for a device, links and the terminal key for a browser.
 	Proof policy.RequesterProof
 	// Static is the requester's X25519 Noise key. A browser passes a StaticKey that does DH in WebCrypto.
 	Static noise.StaticKey
@@ -50,7 +50,7 @@ func Open(ctx context.Context, rw io.ReadWriteCloser, req Request) (*noise.Conn,
 
 // OpenBrowser runs the browser sequence on rw (a WebSocket to the relay's browser endpoint, as a byte
 // stream): it reads BrowserChallenge, signs it with signer (the terminal key) and sends BrowserHello, then
-// the v2 requester proof and the Noise IK initiator handshake. req.Header.Requester must name the terminal
+// the requester proof with the terminal key and the Noise IK initiator handshake. req.Header.Requester must name the terminal
 // key as device key ID. On error rw is closed.
 func OpenBrowser(ctx context.Context, rw io.ReadWriteCloser, req Request, signer Signer) (*noise.Conn, error) {
 	if err := req.check(); err != nil {

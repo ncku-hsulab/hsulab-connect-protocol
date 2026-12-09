@@ -92,31 +92,40 @@ func TestRequesterProofForms(t *testing.T) {
 	link := Envelope{Payload: "eyJhIjoxfQ", Signatures: []Signature{{Type: KeyTypeEd25519, KeyID: "sha256:ab", Signature: "c2ln"}}}
 	terminal := Envelope{Payload: "eyJiIjoyfQ", Signatures: []Signature{{Type: KeyTypeWebAuthn, KeyID: "sha256:cd", Signature: "c2ln"}}}
 	delegation := Envelope{Payload: "eyJjIjozfQ", Signatures: []Signature{{Type: KeyTypeWebAuthn, KeyID: "sha256:ef", Signature: "c2ln"}}}
+	links, _ := json.Marshal([]Envelope{link})
+	env := `{"payload":"x","signatures":[]}`
 
-	v1, err := MarshalRequesterProof(RequesterProof{Links: []Envelope{link}})
+	device, err := MarshalRequesterProof(RequesterProof{Links: []Envelope{link}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	legacy, _ := json.Marshal([]Envelope{link})
-	if !bytes.Equal(v1, legacy) {
-		t.Fatalf("v1 is not the legacy array: %s", v1)
+	if want := `{"links":` + string(links) + `}`; string(device) != want {
+		t.Fatalf("device proof: %s, want %s", device, want)
 	}
-	v2, err := MarshalRequesterProof(RequesterProof{Links: []Envelope{link}, Delegation: &delegation, Terminal: &terminal})
+	browser, err := MarshalRequesterProof(RequesterProof{Links: []Envelope{link}, Delegation: &delegation, Terminal: &terminal})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.HasPrefix(v2, []byte(`{"links":[`)) || !bytes.Contains(v2, []byte(`"delegation":{`)) || !bytes.Contains(v2, []byte(`"terminal":{`)) {
-		t.Fatalf("v2 form: %s", v2)
+	if !bytes.HasPrefix(browser, []byte(`{"links":[`)) || !bytes.Contains(browser, []byte(`"delegation":{`)) || !bytes.Contains(browser, []byte(`"terminal":{`)) {
+		t.Fatalf("browser proof: %s", browser)
 	}
 	noDelegation, _ := MarshalRequesterProof(RequesterProof{Links: []Envelope{link}, Terminal: &terminal})
 	if bytes.Contains(noDelegation, []byte("delegation")) {
 		t.Fatalf("absent delegation is written: %s", noDelegation)
 	}
-	if _, err := MarshalRequesterProof(RequesterProof{Links: []Envelope{link}, Delegation: &delegation}); err == nil {
-		t.Fatal("a delegation without a terminal key was written")
+	chained := terminal
+	chained.Chains = []ChainProof{{Links: []Envelope{link}}}
+	for name, p := range map[string]RequesterProof{
+		"delegation without terminal": {Links: []Envelope{link}, Delegation: &delegation},
+		"no links":                    {Terminal: &terminal},
+		"terminal with chains":        {Links: []Envelope{link}, Terminal: &chained},
+	} {
+		if _, err := MarshalRequesterProof(p); CodeOf(err) != CodeRequesterProofInvalid {
+			t.Errorf("marshal %s: %v", name, err)
+		}
 	}
 
-	for name, data := range map[string][]byte{"v1": v1, "v2": v2, "v2 without delegation": noDelegation} {
+	for name, data := range map[string][]byte{"device": device, "browser": browser, "browser without delegation": noDelegation} {
 		p, err := ParseRequesterProof(data)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
@@ -127,18 +136,28 @@ func TestRequesterProofForms(t *testing.T) {
 		}
 	}
 
-	oversize := append(append([]byte(`[`), bytes.Repeat([]byte(" "), MaxRequesterProof)...), ']')
+	oversize := append(append([]byte(`{"links":`+string(links)), bytes.Repeat([]byte(" "), MaxRequesterProof)...), '}')
 	for name, data := range map[string][]byte{
 		"null":                    []byte(`null`),
 		"string":                  []byte(`"x"`),
-		"empty links":             []byte(`[]`),
-		"trailing data":           append(append([]byte{}, v1...), []byte(` []`)...),
-		"unknown member":          []byte(`{"links":[],"terminal":{"payload":"x","signatures":[]},"extra":1}`),
-		"v2 without terminal":     []byte(`{"links":` + string(legacy) + `}`),
-		"v2 null terminal":        []byte(`{"links":` + string(legacy) + `,"terminal":null}`),
-		"v2 without links":        []byte(`{"terminal":{"payload":"x","signatures":[]}}`),
-		"terminal with chains":    []byte(`{"links":` + string(legacy) + `,"terminal":{"payload":"x","signatures":[],"chains":[{"links":[]}]}}`),
-		"unknown envelope member": []byte(`[{"payload":"x","signatures":[],"other":1}]`),
+		"old array form":          links,
+		"empty array":             []byte(`[]`),
+		"empty object":            []byte(`{}`),
+		"empty links":             []byte(`{"links":[]}`),
+		"null links":              []byte(`{"links":null}`),
+		"version field":           []byte(`{"version":2,"links":` + string(links) + `}`),
+		"trailing data":           append(append([]byte{}, device...), []byte(` {}`)...),
+		"unknown member":          []byte(`{"links":` + string(links) + `,"extra":1}`),
+		"key case":                []byte(`{"Links":` + string(links) + `}`),
+		"null terminal":           []byte(`{"links":` + string(links) + `,"terminal":null}`),
+		"null delegation":         []byte(`{"links":` + string(links) + `,"delegation":null,"terminal":` + env + `}`),
+		"terminal not an object":  []byte(`{"links":` + string(links) + `,"terminal":[]}`),
+		"delegation alone":        []byte(`{"links":` + string(links) + `,"delegation":` + env + `}`),
+		"without links":           []byte(`{"terminal":` + env + `}`),
+		"terminal with chains":    []byte(`{"links":` + string(links) + `,"terminal":{"payload":"x","signatures":[],"chains":[{"links":[]}]}}`),
+		"delegation with chains":  []byte(`{"links":` + string(links) + `,"delegation":{"payload":"x","signatures":[],"chains":[{"links":[]}]},"terminal":` + env + `}`),
+		"unknown envelope member": []byte(`{"links":[{"payload":"x","signatures":[],"other":1}]}`),
+		"unknown terminal member": []byte(`{"links":` + string(links) + `,"terminal":{"payload":"x","signatures":[],"other":1}}`),
 		"oversize":                oversize,
 	} {
 		if _, err := ParseRequesterProof(data); CodeOf(err) != CodeRequesterProofInvalid {
@@ -149,8 +168,42 @@ func TestRequesterProofForms(t *testing.T) {
 	for i := range many {
 		many[i] = link
 	}
-	tooMany, _ := json.Marshal(many)
+	tooMany, _ := json.Marshal(requesterProofWire{Links: many})
 	if _, err := ParseRequesterProof(tooMany); CodeOf(err) != CodeRequesterProofInvalid {
 		t.Errorf("too many links: %v", err)
 	}
+}
+
+// FuzzParseRequesterProof checks that whatever ParseRequesterProof accepts marshals back and parses to the
+// same proof, and that it refuses only with CodeRequesterProofInvalid.
+func FuzzParseRequesterProof(f *testing.F) {
+	for _, seed := range []string{
+		`{"links":[{"payload":"eyJhIjoxfQ","signatures":[{"type":"ed25519","keyId":"sha256:ab","signature":"c2ln"}]}]}`,
+		`{"links":[{"payload":"a","signatures":[]}],"delegation":{"payload":"b","signatures":[]},"terminal":{"payload":"c","signatures":[]}}`,
+		`{"links":[{"payload":"a","signatures":[]}],"terminal":null}`,
+		`[{"payload":"a","signatures":[]}]`,
+		`{}`,
+	} {
+		f.Add([]byte(seed))
+	}
+	f.Fuzz(func(t *testing.T, data []byte) {
+		p, err := ParseRequesterProof(data)
+		if err != nil {
+			if CodeOf(err) != CodeRequesterProofInvalid {
+				t.Fatalf("refused with %v", err)
+			}
+			return
+		}
+		out, err := MarshalRequesterProof(p)
+		if err != nil {
+			t.Fatalf("accepted proof does not marshal: %v", err)
+		}
+		again, err := ParseRequesterProof(out)
+		if err != nil {
+			t.Fatalf("marshaled proof does not parse: %v", err)
+		}
+		if back, _ := MarshalRequesterProof(again); !bytes.Equal(back, out) {
+			t.Fatalf("not stable: %s vs %s", back, out)
+		}
+	})
 }

@@ -6,9 +6,7 @@
 package clientstream
 
 import (
-	"bytes"
 	"encoding/binary"
-	"encoding/json"
 	"fmt"
 	"io"
 
@@ -72,36 +70,10 @@ func NewSSHHeader(userID, deviceKeyID, machineID, grantID string) *controlv1.Str
 	}
 }
 
-// WriteProof writes a v1 requester proof (device-link envelopes from the chain root to the device) right
-// after the header, before the Noise handshake: uint32 big-endian length, then JSON. The proof is public
-// signed material. The target does not trust it by itself: it requires the proof's device noiseKey to equal
+// WriteRequesterProof writes p (policy.MarshalRequesterProof) right after the header, before the Noise
+// handshake: uint32 big-endian length, then the JSON object. The proof is public signed material. The target
+// does not trust it by itself: it requires the proof's noiseKey (the device's, or the terminal key's) to equal
 // the static key that the handshake authenticates.
-func WriteProof(w io.Writer, links []policy.Envelope) error {
-	data, err := json.Marshal(links)
-	if err != nil {
-		return err
-	}
-	return writeFrame(w, data, MaxProof, "chain proof")
-}
-
-// ReadProof reads one v1 proof written by WriteProof. Unknown JSON fields are refused. It is the v1 reader
-// as hsulab-cli has it; ReadRequesterProof reads both versions and is stricter.
-func ReadProof(r io.Reader) ([]policy.Envelope, error) {
-	buf, err := readFrame(r, MaxProof, "chain proof")
-	if err != nil {
-		return nil, err
-	}
-	dec := json.NewDecoder(bytes.NewReader(buf))
-	dec.DisallowUnknownFields()
-	var links []policy.Envelope
-	if err := dec.Decode(&links); err != nil {
-		return nil, fmt.Errorf("decode chain proof: %w", err)
-	}
-	return links, nil
-}
-
-// WriteRequesterProof writes p in the frame WriteProof uses: the v1 array when only Links is set (the same
-// bytes as WriteProof), the v2 object otherwise.
 func WriteRequesterProof(w io.Writer, p policy.RequesterProof) error {
 	data, err := policy.MarshalRequesterProof(p)
 	if err != nil {
@@ -110,7 +82,7 @@ func WriteRequesterProof(w io.Writer, p policy.RequesterProof) error {
 	return writeFrame(w, data, MaxProof, "requester proof")
 }
 
-// ReadRequesterProof reads a v1 or v2 requester proof (policy.ParseRequesterProof).
+// ReadRequesterProof reads one requester proof written by WriteRequesterProof (policy.ParseRequesterProof).
 func ReadRequesterProof(r io.Reader) (policy.RequesterProof, error) {
 	buf, err := readFrame(r, MaxProof, "requester proof")
 	if err != nil {

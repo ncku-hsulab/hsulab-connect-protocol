@@ -153,10 +153,10 @@ func TestConfigParse(t *testing.T) {
 		"user ID not a UUID":     func(c *Config) { c.UserID = "alice" },
 		"empty grant":            func(c *Config) { c.GrantID = "" },
 		"terminal key ID":        func(c *Config) { c.TerminalKeyID = policy.KeyIDFor(other.terminalPub) },
-		"proof is v1": func(c *Config) {
+		"device proof without a terminal key": func(c *Config) {
 			p, _ := policy.ParseRequesterProof([]byte(c.Proof))
-			v1, _ := policy.MarshalRequesterProof(policy.RequesterProof{Links: p.Links})
-			c.Proof = string(v1)
+			device, _ := policy.MarshalRequesterProof(policy.RequesterProof{Links: p.Links})
+			c.Proof = string(device)
 		},
 		"proof of another terminal": func(c *Config) { c.Proof = string(other.proof) },
 		"noise key not the proof's": func(c *Config) { c.NoisePublicKey = policy.EncodeBase64URL(other.browserNoise.Public) },

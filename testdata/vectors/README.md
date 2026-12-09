@@ -129,6 +129,24 @@ root), then calls `verifier.VerifyTerminalKey(envelope, chain, delegation, now)`
   10 minutes after `issuedAt`.
 - Revocations are the caller's and are not in the vectors.
 
+### `requester-proof.json` (suite `requester-proof`)
+
+The requester proof that follows the StreamHeader of a data stream (hsulab-connect PROTOCOL.md 12.8). Each case is
+`{name, proof, expect}`, where `proof` is the exact JSON of the frame body (after the uint32 big-endian length).
+The runner calls `policy.ParseRequesterProof(proof)`; it checks shape only, and the target verifies the
+signatures as in `device-chain.json` and `terminal-key.json`.
+
+- The proof has one form, a JSON object with no version member: `{"links": [...], "delegation"?: envelope,
+  "terminal"?: envelope}`. `links` (1 to 1024 device-link envelopes, root first) is required. A device (CLI key or
+  machine) sends `links` only. A browser terminal adds `terminal` (the `hsulab.terminal-key/1` envelope) and,
+  when a session key signed it, `delegation` (the `hsulab.session-key/1` envelope).
+- Refused with `requester_proof_invalid`: the removed array form, unknown members (a `version` member
+  included), missing, null or empty `links`, an explicit `null` for `terminal` or `delegation` (omit it), a
+  `delegation` without `terminal`, `chains` on `terminal` or `delegation`, trailing data, and more than 2 MiB.
+- `expect` is `{"reject": "<code>"}`, or `{"accept": true, links, terminal?, delegation?}`: the number of links and
+  whether each optional member is present. An accepted proof marshals back (`policy.MarshalRequesterProof`) to the
+  same bytes; members are written in the order `links`, `delegation`, `terminal`.
+
 ### `single-signer.json` (suite `single-signer`)
 
 Each case is one document: `{name, type, now, verifier, signer, envelope, expect}`. A join token
