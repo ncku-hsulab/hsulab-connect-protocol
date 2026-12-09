@@ -69,31 +69,16 @@ func (v Verifier) VerifySigners(env Envelope, pins []SignerChain, revoked map[st
 	return payload, err
 }
 
-// verifySigners is VerifySigners with extra trusted keys, at the verifier's clock now. The machine policy chain
-// passes its own machine key here when it is pinned, so that a local reset can re-pin the signers (I4
-// follow-ups). It also returns the keys that signed, so callers can apply the session-key rules.
+// verifySigners is VerifySigners with extra trusted keys, at time now. The machine policy chain passes its own
+// machine key here when it is pinned, so that a local reset can re-pin the signers (I4 follow-ups). It also returns
+// the keys that signed, so callers can apply the session-key rules. A signature by any key in revoked is refused.
 func (v Verifier) verifySigners(env Envelope, pins []SignerChain, revoked map[string]RevokedKey, extra []PinnedKey, now time.Time) ([]byte, []PinnedKey, error) {
-	return v.verifySignersWith(env, pins, revoked, extra, now, signerOptions{})
-}
-
-// signerOptions changes what verifySignersWith checks, for one caller only.
-type signerOptions struct {
-	// positionalRevocation skips the blanket refusal of any signature by a key in revoked. The caller then applies its
-	// own revocation positions to the signatures (the admin roster does, see rosterRevokedAt). The chain proofs in the
-	// envelope still replay against revoked, so forks of a revoked key's links are still refused.
-	positionalRevocation bool
-}
-
-// verifySignersWith is verifySigners with the caller's options.
-func (v Verifier) verifySignersWith(env Envelope, pins []SignerChain, revoked map[string]RevokedKey, extra []PinnedKey, now time.Time, opts signerOptions) ([]byte, []PinnedKey, error) {
 	if len(env.Signatures) == 0 {
 		return nil, nil, fail(CodeNoSignature, "envelope has no signatures")
 	}
-	if !opts.positionalRevocation {
-		for _, sig := range env.Signatures {
-			if _, bad := revoked[sig.KeyID]; bad {
-				return nil, nil, fail(CodeSignerRevoked, "signing key %s is revoked", sig.KeyID)
-			}
+	for _, sig := range env.Signatures {
+		if _, bad := revoked[sig.KeyID]; bad {
+			return nil, nil, fail(CodeSignerRevoked, "signing key %s is revoked", sig.KeyID)
 		}
 	}
 	trusted, err := v.trustedChainKeys(env, pins, revoked, now)

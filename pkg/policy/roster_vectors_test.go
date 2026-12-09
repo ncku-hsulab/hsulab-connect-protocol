@@ -8,7 +8,7 @@ import (
 	"github.com/ncku-hsulab/hsulab-connect-protocol/pkg/policy"
 )
 
-// rosterVectorFile is testdata/vectors/admin-roster.json (hsulab.admin-roster/1 and hsulab.key-revocation/1).
+// rosterVectorFile is testdata/vectors/admin-roster.json (hsulab.admin-roster/1, hsulab.key-revocation/1).
 type rosterVectorFile struct {
 	Format  string `json:"format"`
 	Suite   string `json:"suite"`
@@ -16,33 +16,51 @@ type rosterVectorFile struct {
 		Hash     string          `json:"hash"`
 		Envelope policy.Envelope `json:"envelope"`
 	} `json:"genesis"`
-	Cases []struct {
-		Name          string                    `json:"name"`
-		Verifier      vectorVerifier            `json:"verifier"`
-		GenesisHash   string                    `json:"genesisHash"`
-		Envelopes     []policy.Envelope         `json:"envelopes"`
-		Revocations   []policy.Envelope         `json:"revocations"`
-		LegacyRevoked []policy.LegacyRevocation `json:"legacyRevoked"`
-		Expect        rosterVectorExpect        `json:"expect"`
+	UserPins []policy.SignerChain `json:"userPins"`
+	Cases    []struct {
+		Name        string             `json:"name"`
+		Verifier    vectorVerifier     `json:"verifier"`
+		GenesisHash string             `json:"genesisHash"`
+		Envelopes   []policy.Envelope  `json:"envelopes"`
+		Expect      rosterVectorExpect `json:"expect"`
 	} `json:"cases"`
 	Revocations []struct {
-		Name     string             `json:"name"`
-		Envelope policy.Envelope    `json:"envelope"`
-		Expect   rosterVectorExpect `json:"expect"`
+		Name     string                 `json:"name"`
+		Envelope policy.Envelope        `json:"envelope"`
+		Expect   revocationVectorExpect `json:"expect"`
 	} `json:"revocations"`
+	RevocationSets []struct {
+		Name        string            `json:"name"`
+		Revocations []policy.Envelope `json:"revocations"`
+		Expect      struct {
+			ChainRevoked map[string]revokedAtVector `json:"chainRevoked"`
+			Rejected     []rejectedVector           `json:"rejected"`
+		} `json:"expect"`
+	} `json:"revocationSets"`
 }
 
 type rosterVectorExpect struct {
-	Accept    bool                 `json:"accept"`
-	Reject    string               `json:"reject"`
-	Version   uint64               `json:"version"`
-	HeadHash  string               `json:"headHash"`
-	Admins    []policy.SignerChain `json:"admins"`
-	RevokedAt map[string]uint64    `json:"revokedAt"`
-	Rejected  []struct {
-		Index int    `json:"index"`
-		Code  string `json:"code"`
-	} `json:"rejected"`
+	Accept         bool                   `json:"accept"`
+	Reject         string                 `json:"reject"`
+	Version        uint64                 `json:"version"`
+	HeadHash       string                 `json:"headHash"`
+	Admins         []policy.SignerChain   `json:"admins"`
+	RevokedSigners []policy.RevokedSigner `json:"revokedSigners"`
+}
+
+type revocationVectorExpect struct {
+	Accept bool   `json:"accept"`
+	Reject string `json:"reject"`
+}
+
+type revokedAtVector struct {
+	ChainSeq uint64 `json:"revokedAtChainSeq"`
+	HeadHash string `json:"revokedAtHeadHash"`
+}
+
+type rejectedVector struct {
+	Index int    `json:"index"`
+	Code  string `json:"code"`
 }
 
 func loadRosterVectors(t *testing.T) rosterVectorFile {
@@ -55,15 +73,14 @@ func loadRosterVectors(t *testing.T) rosterVectorFile {
 	return file
 }
 
-// TestAdminRosterVectors runs every case through ResolveRoster, the single entry point: the roster and its revocations
-// are replayed in one pass. A reject code is the first failing roster version. Accepted cases also check the resolved
-// roster positions and the revocation documents that were not counted.
+// TestAdminRosterVectors replays every roster case with ResolveRoster, whose only inputs are the pinned genesis hash
+// and the envelopes. A reject code is the first failing version.
 func TestAdminRosterVectors(t *testing.T) {
 	file := loadRosterVectors(t)
 	for _, c := range file.Cases {
 		t.Run(c.Name, func(t *testing.T) {
 			v := policy.Verifier{RPID: c.Verifier.RPID, Origins: c.Verifier.Origins}
-			state, set, err := v.ResolveRoster(c.GenesisHash, c.Envelopes, c.Revocations, c.LegacyRevoked)
+			state, err := v.ResolveRoster(c.GenesisHash, c.Envelopes)
 			if !c.Expect.Accept {
 				if got := policy.CodeOf(err); got != c.Expect.Reject {
 					t.Fatalf("code %q (%v), want %q", got, err, c.Expect.Reject)
@@ -79,38 +96,24 @@ func TestAdminRosterVectors(t *testing.T) {
 			if !slices.Equal(state.Admins, c.Expect.Admins) {
 				t.Fatalf("admins %+v, want %+v", state.Admins, c.Expect.Admins)
 			}
-			if got := set.RosterRevokedAt(); !maps.Equal(got, c.Expect.RevokedAt) {
-				t.Fatalf("revokedAt %v, want %v", got, c.Expect.RevokedAt)
-			}
-			var rejected []policy.RejectedRevocation
-			for _, r := range c.Expect.Rejected {
-				rejected = append(rejected, policy.RejectedRevocation{Index: r.Index, Code: r.Code})
-			}
-			got := set.Rejected()
-			if len(got) != len(rejected) {
-				t.Fatalf("rejected %+v, want %+v", got, rejected)
-			}
-			for i := range got {
-				if got[i].Index != rejected[i].Index || got[i].Code != rejected[i].Code {
-					t.Fatalf("rejected %+v, want %+v", got, rejected)
-				}
+			if !slices.Equal(state.RevokedSigners, c.Expect.RevokedSigners) {
+				t.Fatalf("revokedSigners %+v, want %+v", state.RevokedSigners, c.Expect.RevokedSigners)
 			}
 		})
 	}
 }
 
-// TestKeyRevocationVectors checks each revocation document on its own with VerifyKeyRevocation, against the genesis
-// state (roster version 1).
-func TestKeyRevocationVectors(t *testing.T) {
+// TestRevocationVectors checks each revocation document on its own, against the genesis state and the pinned chains.
+func TestRevocationVectors(t *testing.T) {
 	file := loadRosterVectors(t)
 	v := policy.Verifier{RPID: "portal.hsulab.net", Origins: []string{"https://portal.hsulab.net"}}
-	state, err := v.AcceptGenesisRoster(file.Genesis.Envelope, file.Genesis.Hash, nil, nil)
+	state, err := v.ResolveRoster(file.Genesis.Hash, []policy.Envelope{file.Genesis.Envelope})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range file.Revocations {
 		t.Run(c.Name, func(t *testing.T) {
-			_, err := v.VerifyKeyRevocation(c.Envelope, state)
+			_, err := v.VerifyKeyRevocation(c.Envelope, state, file.UserPins)
 			if !c.Expect.Accept {
 				if got := policy.CodeOf(err); got != c.Expect.Reject {
 					t.Fatalf("code %q (%v), want %q", got, err, c.Expect.Reject)
@@ -124,8 +127,56 @@ func TestKeyRevocationVectors(t *testing.T) {
 	}
 }
 
-// TestRosterHashIsLinkHeadHash checks that a roster hash uses the chain head scheme, and that the genesis vector
-// hashes to its pin.
+// TestRevocationSetVectors checks ResolveRevocations: the minimum position per key, and the documents refused.
+func TestRevocationSetVectors(t *testing.T) {
+	file := loadRosterVectors(t)
+	v := policy.Verifier{RPID: "portal.hsulab.net", Origins: []string{"https://portal.hsulab.net"}}
+	state, err := v.ResolveRoster(file.Genesis.Hash, []policy.Envelope{file.Genesis.Envelope})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range file.RevocationSets {
+		t.Run(c.Name, func(t *testing.T) {
+			set := v.ResolveRevocations(state, file.UserPins, c.Revocations)
+			want := map[string]policy.RevokedKey{}
+			for id, at := range c.Expect.ChainRevoked {
+				want[id] = policy.RevokedKey{ChainSeq: at.ChainSeq, HeadHash: at.HeadHash}
+			}
+			if got := set.ChainRevoked(); !maps.Equal(got, want) {
+				t.Fatalf("chainRevoked %+v, want %+v", got, want)
+			}
+			got := set.Rejected()
+			if len(got) != len(c.Expect.Rejected) {
+				t.Fatalf("rejected %+v, want %+v", got, c.Expect.Rejected)
+			}
+			for i := range got {
+				if got[i].Index != c.Expect.Rejected[i].Index || got[i].Code != c.Expect.Rejected[i].Code {
+					t.Fatalf("rejected %+v, want %+v", got, c.Expect.Rejected)
+				}
+			}
+		})
+	}
+}
+
+// TestSelfRevocationNeedsNoRoster checks that the self path reads no roster: an accepted self-path vector verifies with
+// an empty roster state, while the admin path does not.
+func TestSelfRevocationNeedsNoRoster(t *testing.T) {
+	file := loadRosterVectors(t)
+	v := policy.Verifier{RPID: "portal.hsulab.net", Origins: []string{"https://portal.hsulab.net"}}
+	for _, c := range file.Revocations {
+		if !c.Expect.Accept || c.Name != "accepted: a device key of the chain revokes a passkey (self path)" {
+			continue
+		}
+		if _, err := v.VerifyKeyRevocation(c.Envelope, policy.RosterState{}, file.UserPins); err != nil {
+			t.Fatalf("self path with no roster: %v", err)
+		}
+		return
+	}
+	t.Fatal("no self-path vector in the file")
+}
+
+// TestRosterHashIsLinkHeadHash checks that a roster hash uses the chain head scheme, and that the genesis vector hashes
+// to its pin.
 func TestRosterHashIsLinkHeadHash(t *testing.T) {
 	file := loadRosterVectors(t)
 	fromRoster, err := policy.RosterHash(file.Genesis.Envelope)
@@ -141,31 +192,25 @@ func TestRosterHashIsLinkHeadHash(t *testing.T) {
 	}
 }
 
-// TestRosterGuards checks the calls that have no roster to check against: an empty roster, a later version with no
-// genesis accepted before it, and a malformed legacy entry.
+// TestRosterGuards checks the calls that have no roster to check against: an empty roster, and a later version with no
+// genesis accepted before it.
 func TestRosterGuards(t *testing.T) {
 	v := policy.Verifier{}
-	_, _, err := v.ResolveRoster("sha256:", nil, nil, nil)
+	_, err := v.ResolveRoster("sha256:", nil)
 	if got := policy.CodeOf(err); got != policy.CodeDocumentInvalid {
 		t.Fatalf("empty chain: code %q, want %q", got, policy.CodeDocumentInvalid)
 	}
-	_, err = v.AcceptRoster(policy.RosterState{}, policy.Envelope{}, nil, nil)
+	_, err = v.AcceptRoster(policy.RosterState{}, policy.Envelope{})
 	if got := policy.CodeOf(err); got != policy.CodeDocumentInvalid {
 		t.Fatalf("no genesis: code %q, want %q", got, policy.CodeDocumentInvalid)
-	}
-	file := loadRosterVectors(t)
-	_, _, err = policy.Verifier{RPID: "portal.hsulab.net", Origins: []string{"https://portal.hsulab.net"}}.ResolveRoster(
-		file.Genesis.Hash, []policy.Envelope{file.Genesis.Envelope}, nil, []policy.LegacyRevocation{policy.Legacy("not a key", 0, "x")})
-	if got := policy.CodeOf(err); got != policy.CodeDocumentInvalid {
-		t.Fatalf("malformed legacy: code %q, want %q", got, policy.CodeDocumentInvalid)
 	}
 }
 
 // TestRosterStateIsAdmin checks that membership needs both the user and the pinned root key.
 func TestRosterStateIsAdmin(t *testing.T) {
 	file := loadRosterVectors(t)
-	state, _, err := policy.Verifier{RPID: "portal.hsulab.net", Origins: []string{"https://portal.hsulab.net"}}.ResolveRoster(
-		file.Genesis.Hash, []policy.Envelope{file.Genesis.Envelope}, nil, nil)
+	state, err := policy.Verifier{RPID: "portal.hsulab.net", Origins: []string{"https://portal.hsulab.net"}}.ResolveRoster(
+		file.Genesis.Hash, []policy.Envelope{file.Genesis.Envelope})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,19 +223,5 @@ func TestRosterStateIsAdmin(t *testing.T) {
 	}
 	if state.IsAdmin("00000000-0000-4000-8000-000000000000", admin.RootKeyID) {
 		t.Fatal("an unlisted user is an admin")
-	}
-}
-
-// TestRosterChainRevokedWithoutPositionFailsClosed: a signer key that is chain-revoked but has no roster position
-// counts as revoked before any roster, so a server that forgets the roster position cannot keep a revoked key signing.
-// ResolveRoster always sets both positions from one document, so this is checked on AcceptGenesisRoster directly.
-func TestRosterChainRevokedWithoutPositionFailsClosed(t *testing.T) {
-	file := loadRosterVectors(t)
-	signer := file.Genesis.Envelope.Signatures[0].KeyID
-	chainRevoked := map[string]policy.RevokedKey{signer: {ChainSeq: 1, HeadHash: "x"}}
-	_, err := policy.Verifier{RPID: "portal.hsulab.net", Origins: []string{"https://portal.hsulab.net"}}.AcceptGenesisRoster(
-		file.Genesis.Envelope, file.Genesis.Hash, chainRevoked, nil)
-	if got := policy.CodeOf(err); got != policy.CodeSignerRevoked {
-		t.Fatalf("chain-revoked signer without a roster position: code %q, want %q", got, policy.CodeSignerRevoked)
 	}
 }

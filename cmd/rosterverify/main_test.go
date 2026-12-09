@@ -4,13 +4,15 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
-	"reflect"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/ncku-hsulab/hsulab-connect-protocol/pkg/policy"
 )
 
-// TestVectors runs every admin-roster case through the command's request and response shape. Accepted cases also
-// check the resolved positions in revokedAt.
+// TestVectors runs every admin-roster case through the command's request and response shape. Accepted cases also check
+// the revokedSigners the response carries.
 func TestVectors(t *testing.T) {
 	raw, err := os.ReadFile("../../testdata/vectors/admin-roster.json")
 	if err != nil {
@@ -18,17 +20,15 @@ func TestVectors(t *testing.T) {
 	}
 	var file struct {
 		Cases []struct {
-			Name          string          `json:"name"`
-			Verifier      json.RawMessage `json:"verifier"`
-			Genesis       string          `json:"genesisHash"`
-			Envs          json.RawMessage `json:"envelopes"`
-			Revocations   json.RawMessage `json:"revocations"`
-			LegacyRevoked json.RawMessage `json:"legacyRevoked"`
-			Expect        struct {
-				Accept    bool              `json:"accept"`
-				Reject    string            `json:"reject"`
-				Hash      string            `json:"headHash"`
-				RevokedAt map[string]uint64 `json:"revokedAt"`
+			Name     string          `json:"name"`
+			Verifier json.RawMessage `json:"verifier"`
+			Genesis  string          `json:"genesisHash"`
+			Envs     json.RawMessage `json:"envelopes"`
+			Expect   struct {
+				Accept         bool                   `json:"accept"`
+				Reject         string                 `json:"reject"`
+				Hash           string                 `json:"headHash"`
+				RevokedSigners []policy.RevokedSigner `json:"revokedSigners"`
 			} `json:"expect"`
 		} `json:"cases"`
 	}
@@ -43,18 +43,8 @@ func TestVectors(t *testing.T) {
 		if err := json.Unmarshal(c.Verifier, &v); err != nil {
 			t.Fatal(err)
 		}
-		revocations := c.Revocations
-		if len(revocations) == 0 {
-			revocations = json.RawMessage("[]")
-		}
-		legacy := c.LegacyRevoked
-		if len(legacy) == 0 {
-			legacy = json.RawMessage("[]")
-		}
 		req, _ := json.Marshal(map[string]any{
-			"genesisHash": c.Genesis, "versions": c.Envs,
-			"revocations": revocations, "legacyRevoked": legacy,
-			"rpId": v.RPID, "origins": v.Origins,
+			"genesisHash": c.Genesis, "versions": c.Envs, "rpId": v.RPID, "origins": v.Origins,
 		})
 		got := run(bytes.NewReader(req))
 		if got.OK != c.Expect.Accept || got.Code != c.Expect.Reject {
@@ -67,23 +57,22 @@ func TestVectors(t *testing.T) {
 		if got.Hash != c.Expect.Hash {
 			t.Errorf("%s: hash %s, want %s", c.Name, got.Hash, c.Expect.Hash)
 		}
-		if len(got.RevokedAt) != 0 || len(c.Expect.RevokedAt) != 0 {
-			if !reflect.DeepEqual(got.RevokedAt, c.Expect.RevokedAt) {
-				t.Errorf("%s: revokedAt %v, want %v", c.Name, got.RevokedAt, c.Expect.RevokedAt)
-			}
+		if !slices.Equal(got.RevokedSigners, c.Expect.RevokedSigners) {
+			t.Errorf("%s: revokedSigners %+v, want %+v", c.Name, got.RevokedSigners, c.Expect.RevokedSigners)
 		}
 	}
 }
 
-// TestRequestInvalid checks that malformed and unknown-field requests are refused. The clock is not an input any more,
-// so a "now" field is an unknown field, and so is the retired "revoked" field.
+// TestRequestInvalid checks that malformed and unknown-field requests are refused. The request has no clock and no
+// revocation input, so "now", "revocations" and "legacyRevoked" are unknown fields.
 func TestRequestInvalid(t *testing.T) {
 	for _, in := range []string{
 		`{}`,
 		`not json`,
 		`{"genesisHash":"x","extra":1}`,
-		`{"genesisHash":"x","rpId":"a","origins":["b"],"revoked":[]}`,
 		`{"genesisHash":"x","rpId":"a","origins":["b"],"now":"2026-12-09T12:00:00Z"}`,
+		`{"genesisHash":"x","rpId":"a","origins":["b"],"revocations":[]}`,
+		`{"genesisHash":"x","rpId":"a","origins":["b"],"legacyRevoked":[]}`,
 	} {
 		if got := run(strings.NewReader(in)); got.OK || got.Code != "request_invalid" {
 			t.Errorf("%s: %+v", in, got)

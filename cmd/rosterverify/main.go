@@ -1,21 +1,16 @@
-// Command rosterverify verifies a hsulab.admin-roster/1 chain and its hsulab.key-revocation/1 documents with the same
-// verifier hsulabd and Connect use, so that a server written in another language (Portal, TypeScript) never
-// reimplements it. It is built for WASI (GOOS=wasip1 GOARCH=wasm) and run once per check: it reads one JSON request on
-// stdin and writes one JSON response on stdout. It has no network or file access, and it reads no clock.
+// Command rosterverify verifies a hsulab.admin-roster/1 chain with the same verifier hsulabd and Connect use, so that a
+// server written in another language (Portal, TypeScript) never reimplements it. It is built for WASI
+// (GOOS=wasip1 GOARCH=wasm) and run once per check: it reads one JSON request on stdin and writes one JSON response on
+// stdout. It has no network or file access, and it reads no clock. The roster is self-contained, so the request names
+// only the pinned genesis, the envelopes and the verifier's relying party.
 //
 // Request (unknown fields are refused):
 //
-//	{"genesisHash": "...",
-//	 "versions": [Envelope, ...],
-//	 "revocations": [Envelope, ...],
-//	 "legacyRevoked": [{"keyId", "revokedAtChainSeq", "revokedAtHeadHash"}],
-//	 "rpId": "portal.hsulab.net", "origins": ["https://portal.hsulab.net"]}
+//	{"genesisHash": "...", "versions": [Envelope, ...], "rpId": "portal.hsulab.net", "origins": ["https://portal.hsulab.net"]}
 //
 // Response: {"ok": true, "version": n, "hash": "...", "admins": [{"userId", "chainRootKeyId"}],
-// "revokedAt": {"<keyId>": rosterVersion}} or {"ok": false, "code": "<error code>", "message": "..."}.
-//
-// revokedAt is the resolved roster position of each revoked key, for display and debugging. Revocation documents that
-// do not verify are not counted and are not reported here; the policy package returns them as RevocationSet.Rejected.
+// "revokedSigners": [{"userId", "keyId", "revokedAtChainSeq", "revokedAtHeadHash"}]}
+// or {"ok": false, "code": "<error code>", "message": "..."}.
 package main
 
 import (
@@ -28,22 +23,20 @@ import (
 )
 
 type request struct {
-	GenesisHash   string                    `json:"genesisHash"`
-	Versions      []policy.Envelope         `json:"versions"`
-	Revocations   []policy.Envelope         `json:"revocations"`
-	LegacyRevoked []policy.LegacyRevocation `json:"legacyRevoked"`
-	RPID          string                    `json:"rpId"`
-	Origins       []string                  `json:"origins"`
+	GenesisHash string            `json:"genesisHash"`
+	Versions    []policy.Envelope `json:"versions"`
+	RPID        string            `json:"rpId"`
+	Origins     []string          `json:"origins"`
 }
 
 type response struct {
-	OK        bool                 `json:"ok"`
-	Version   uint64               `json:"version,omitempty"`
-	Hash      string               `json:"hash,omitempty"`
-	Admins    []policy.SignerChain `json:"admins,omitempty"`
-	RevokedAt map[string]uint64    `json:"revokedAt,omitempty"`
-	Code      string               `json:"code,omitempty"`
-	Message   string               `json:"message,omitempty"`
+	OK             bool                   `json:"ok"`
+	Version        uint64                 `json:"version,omitempty"`
+	Hash           string                 `json:"hash,omitempty"`
+	Admins         []policy.SignerChain   `json:"admins,omitempty"`
+	RevokedSigners []policy.RevokedSigner `json:"revokedSigners,omitempty"`
+	Code           string                 `json:"code,omitempty"`
+	Message        string                 `json:"message,omitempty"`
 }
 
 func main() {
@@ -61,7 +54,7 @@ func run(in io.Reader) response {
 		return response{Code: "request_invalid", Message: "genesisHash, rpId and origins are required"}
 	}
 	v := policy.Verifier{RPID: req.RPID, Origins: req.Origins}
-	state, set, err := v.ResolveRoster(req.GenesisHash, req.Versions, req.Revocations, req.LegacyRevoked)
+	state, err := v.ResolveRoster(req.GenesisHash, req.Versions)
 	if err != nil {
 		code := "roster_invalid"
 		var perr *policy.Error
@@ -70,5 +63,5 @@ func run(in io.Reader) response {
 		}
 		return response{Code: code, Message: err.Error()}
 	}
-	return response{OK: true, Version: state.Version, Hash: state.Hash, Admins: state.Admins, RevokedAt: set.RosterRevokedAt()}
+	return response{OK: true, Version: state.Version, Hash: state.Hash, Admins: state.Admins, RevokedSigners: state.RevokedSigners}
 }
