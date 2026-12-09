@@ -3,6 +3,7 @@ package transport
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"slices"
@@ -10,8 +11,9 @@ import (
 	"time"
 )
 
-// defaultOrder is the race order. Each later attempt starts one stagger later.
-var defaultOrder = []Kind{KindQUIC, KindTCP, KindWS}
+// defaultOrder is the race order. Each later attempt starts one stagger later. The tunnel runs only when the
+// target names a tunnel URL.
+var defaultOrder = []Kind{KindQUIC, KindTCP, KindWS, KindWSTunnel}
 
 // Client dials relay sessions. The zero value is usable once TLS holds the client certificate.
 type Client struct {
@@ -23,6 +25,10 @@ type Client struct {
 	Memory PathMemory
 	// NetworkKey names the local network for Memory. Nil uses LocalNetworkKey on the TCP address.
 	NetworkKey func(Target) string
+
+	// TunnelRoots verifies the relay's certificate inside the WebSocket tunnel. Nil means the embedded tunnel CA
+	// (TunnelCA). It exists for tests; never set it to the system roots, which a TLS-inspecting proxy controls.
+	TunnelRoots *x509.CertPool
 
 	// Stagger, Budget and Reprobe override RaceStagger, RaceBudget and ReprobeInterval when set.
 	Stagger time.Duration
@@ -87,6 +93,9 @@ func (c *Client) plan(ctx context.Context, target Target, force Kind) ([]Kind, s
 		return []Kind{force}, key, nil
 	}
 	order := slices.Clone(defaultOrder)
+	if target.TunnelURL == "" {
+		order = slices.DeleteFunc(order, func(k Kind) bool { return k == KindWSTunnel })
+	}
 	if c.Memory != nil && key != "" {
 		if k, ok := c.Memory.Preferred(key); ok {
 			if i := slices.Index(order, k); i > 0 {
@@ -176,6 +185,8 @@ func (c *Client) dialCarrier(ctx context.Context, kind Kind, target Target, tlsC
 		return dialTCP(ctx, target.TCPAddr, tlsConf)
 	case KindWS:
 		return dialWS(ctx, target.WSURL, tlsConf)
+	case KindWSTunnel:
+		return dialTunnel(ctx, target.TunnelURL, tlsConf, c.tunnelRoots())
 	default:
 		return nil, fmt.Errorf("%w: %q", ErrUnknownKind, kind)
 	}

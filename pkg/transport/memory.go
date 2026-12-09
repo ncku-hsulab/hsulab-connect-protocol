@@ -112,7 +112,7 @@ func (m *FilePathMemory) saveLocked() error {
 }
 
 func validKind(k Kind) bool {
-	return k == KindQUIC || k == KindTCP || k == KindWS
+	return k == KindQUIC || k == KindTCP || k == KindWS || k == KindWSTunnel
 }
 
 // LocalNetworkKey names the network this host uses to reach addr: the interface that owns the

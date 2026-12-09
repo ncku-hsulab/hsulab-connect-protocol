@@ -24,6 +24,10 @@ const (
 	KindQUIC Kind = "quic"
 	KindTCP  Kind = "tcp"
 	KindWS   Kind = "ws"
+	// KindWSTunnel is the WebSocket tunnel (PROTOCOL.md 8.1a): plain HTTPS to the tunnel endpoint, which a
+	// TLS-inspecting proxy may end, with the relay's TLS 1.3 and the client certificate inside the WebSocket.
+	// Hello reports it as TRANSPORT_WS.
+	KindWSTunnel Kind = "ws-tunnel"
 )
 
 // ALPN is the application protocol on QUIC and on TLS over TCP.
@@ -31,6 +35,9 @@ const ALPN = "hsulab-connect/1"
 
 // WebSocketPath is the WebSocket endpoint on relay.hsulab.net (wss, then yamux).
 const WebSocketPath = "/v1/ws"
+
+// TunnelPath is the WebSocket tunnel endpoint (wss on a publicly trusted host, then the inner TLS, then yamux).
+const TunnelPath = "/v1/tunnel"
 
 // Timing and limit constants. Values are design decisions (sections 1, 4.4, 7); changing one
 // is a design change.
@@ -52,6 +59,12 @@ const (
 	YamuxKeepAlive = 15 * time.Second
 	// YamuxMaxStreamWindow raises the 256 KiB default for WAN bulk transfers.
 	YamuxMaxStreamWindow = 8 << 20
+
+	// TunnelPingInterval is the WebSocket ping of the tunnel transport, well under the 60 s idle timeout of
+	// common egress proxies.
+	TunnelPingInterval = 20 * time.Second
+	// TunnelHandshakeTimeout bounds the inner TLS handshake of the tunnel; the relay enforces the same bound.
+	TunnelHandshakeTimeout = 10 * time.Second
 
 	// AppPingInterval is the application-level ping on the control stream.
 	AppPingInterval = 30 * time.Second
@@ -111,13 +124,16 @@ type Target struct {
 	TCPAddr string
 	// WSURL is wss://relay.hsulab.net/v1/ws.
 	WSURL string
+	// TunnelURL is the WebSocket tunnel, wss://connect.hsulab.net/v1/tunnel. Empty leaves the tunnel out of the
+	// race.
+	TunnelURL string
 	// LANCandidates come from Welcome in a previous session; they are tried first on LAN.
 	LANCandidates []string
 }
 
 // DialOptions controls which transports a dial may use.
 type DialOptions struct {
-	// Force restricts the dial to one transport (--transport quic|tcp|ws). Empty means race.
+	// Force restricts the dial to one transport (--transport quic|tcp|ws|ws-tunnel). Empty means race.
 	Force Kind
 	// TLSConfig carries the client certificate (self-signed by the machine or device key, pinned
 	// on the relay) and the ALPN list. Implementations must set NextProtos to ALPN.
