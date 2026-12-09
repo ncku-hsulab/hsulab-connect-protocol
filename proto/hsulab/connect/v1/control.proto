@@ -113,10 +113,28 @@ message Envelope {
   }
 }
 
-// Daemon to relay: the trust state of the Portal directory signing kid.
+// Daemon to relay: the trust state of the Portal directory signing kid, and the administrator roster the daemon has
+// accepted (so admins can see whether each machine applied a roster change).
 message DirectoryStatus {
   bool trusted = 1;
   string kid = 2;
+  // Version of the roster head the daemon has accepted; 0 when it has none yet.
+  uint64 roster_version = 3;
+  // RosterHash of that head (base64url SHA-256 of its payload); empty when there is none.
+  string roster_head_hash = 4;
+  // The daemon's roster state (see RosterStatus).
+  RosterStatus roster_status = 5;
+}
+
+// The daemon's administrator roster state, as reported in DirectoryStatus.
+enum RosterStatus {
+  ROSTER_STATUS_UNSPECIFIED = 0;
+  // No roster accepted yet (roster_version is 0).
+  ROSTER_STATUS_NONE = 1;
+  // The daemon has accepted the chain it trusts up to roster_version.
+  ROSTER_STATUS_OK = 2;
+  // The daemon refused a chain that forks from or replaces the one it trusts.
+  ROSTER_STATUS_CONFLICT = 3;
 }
 
 enum Transport {

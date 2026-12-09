@@ -32,6 +32,62 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// The daemon's administrator roster state, as reported in DirectoryStatus.
+type RosterStatus int32
+
+const (
+	RosterStatus_ROSTER_STATUS_UNSPECIFIED RosterStatus = 0
+	// No roster accepted yet (roster_version is 0).
+	RosterStatus_ROSTER_STATUS_NONE RosterStatus = 1
+	// The daemon has accepted the chain it trusts up to roster_version.
+	RosterStatus_ROSTER_STATUS_OK RosterStatus = 2
+	// The daemon refused a chain that forks from or replaces the one it trusts.
+	RosterStatus_ROSTER_STATUS_CONFLICT RosterStatus = 3
+)
+
+// Enum value maps for RosterStatus.
+var (
+	RosterStatus_name = map[int32]string{
+		0: "ROSTER_STATUS_UNSPECIFIED",
+		1: "ROSTER_STATUS_NONE",
+		2: "ROSTER_STATUS_OK",
+		3: "ROSTER_STATUS_CONFLICT",
+	}
+	RosterStatus_value = map[string]int32{
+		"ROSTER_STATUS_UNSPECIFIED": 0,
+		"ROSTER_STATUS_NONE":        1,
+		"ROSTER_STATUS_OK":          2,
+		"ROSTER_STATUS_CONFLICT":    3,
+	}
+)
+
+func (x RosterStatus) Enum() *RosterStatus {
+	p := new(RosterStatus)
+	*p = x
+	return p
+}
+
+func (x RosterStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (RosterStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_hsulab_connect_v1_control_proto_enumTypes[0].Descriptor()
+}
+
+func (RosterStatus) Type() protoreflect.EnumType {
+	return &file_hsulab_connect_v1_control_proto_enumTypes[0]
+}
+
+func (x RosterStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use RosterStatus.Descriptor instead.
+func (RosterStatus) EnumDescriptor() ([]byte, []int) {
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{0}
+}
+
 type Transport int32
 
 const (
@@ -68,11 +124,11 @@ func (x Transport) String() string {
 }
 
 func (Transport) Descriptor() protoreflect.EnumDescriptor {
-	return file_hsulab_connect_v1_control_proto_enumTypes[0].Descriptor()
+	return file_hsulab_connect_v1_control_proto_enumTypes[1].Descriptor()
 }
 
 func (Transport) Type() protoreflect.EnumType {
-	return &file_hsulab_connect_v1_control_proto_enumTypes[0]
+	return &file_hsulab_connect_v1_control_proto_enumTypes[1]
 }
 
 func (x Transport) Number() protoreflect.EnumNumber {
@@ -81,7 +137,7 @@ func (x Transport) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Transport.Descriptor instead.
 func (Transport) EnumDescriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{0}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{1}
 }
 
 type ClientKind int32
@@ -119,11 +175,11 @@ func (x ClientKind) String() string {
 }
 
 func (ClientKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_hsulab_connect_v1_control_proto_enumTypes[1].Descriptor()
+	return file_hsulab_connect_v1_control_proto_enumTypes[2].Descriptor()
 }
 
 func (ClientKind) Type() protoreflect.EnumType {
-	return &file_hsulab_connect_v1_control_proto_enumTypes[1]
+	return &file_hsulab_connect_v1_control_proto_enumTypes[2]
 }
 
 func (x ClientKind) Number() protoreflect.EnumNumber {
@@ -132,7 +188,7 @@ func (x ClientKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ClientKind.Descriptor instead.
 func (ClientKind) EnumDescriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{1}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{2}
 }
 
 type CommandKind int32
@@ -171,11 +227,11 @@ func (x CommandKind) String() string {
 }
 
 func (CommandKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_hsulab_connect_v1_control_proto_enumTypes[2].Descriptor()
+	return file_hsulab_connect_v1_control_proto_enumTypes[3].Descriptor()
 }
 
 func (CommandKind) Type() protoreflect.EnumType {
-	return &file_hsulab_connect_v1_control_proto_enumTypes[2]
+	return &file_hsulab_connect_v1_control_proto_enumTypes[3]
 }
 
 func (x CommandKind) Number() protoreflect.EnumNumber {
@@ -184,7 +240,7 @@ func (x CommandKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CommandKind.Descriptor instead.
 func (CommandKind) EnumDescriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{2}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{3}
 }
 
 type RouteHealth int32
@@ -223,11 +279,11 @@ func (x RouteHealth) String() string {
 }
 
 func (RouteHealth) Descriptor() protoreflect.EnumDescriptor {
-	return file_hsulab_connect_v1_control_proto_enumTypes[3].Descriptor()
+	return file_hsulab_connect_v1_control_proto_enumTypes[4].Descriptor()
 }
 
 func (RouteHealth) Type() protoreflect.EnumType {
-	return &file_hsulab_connect_v1_control_proto_enumTypes[3]
+	return &file_hsulab_connect_v1_control_proto_enumTypes[4]
 }
 
 func (x RouteHealth) Number() protoreflect.EnumNumber {
@@ -236,7 +292,7 @@ func (x RouteHealth) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use RouteHealth.Descriptor instead.
 func (RouteHealth) EnumDescriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{3}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{4}
 }
 
 type StreamHeader_Kind int32
@@ -278,11 +334,11 @@ func (x StreamHeader_Kind) String() string {
 }
 
 func (StreamHeader_Kind) Descriptor() protoreflect.EnumDescriptor {
-	return file_hsulab_connect_v1_control_proto_enumTypes[4].Descriptor()
+	return file_hsulab_connect_v1_control_proto_enumTypes[5].Descriptor()
 }
 
 func (StreamHeader_Kind) Type() protoreflect.EnumType {
-	return &file_hsulab_connect_v1_control_proto_enumTypes[4]
+	return &file_hsulab_connect_v1_control_proto_enumTypes[5]
 }
 
 func (x StreamHeader_Kind) Number() protoreflect.EnumNumber {
@@ -994,11 +1050,18 @@ func (*Envelope_SshdStatus) isEnvelope_Body() {}
 
 func (*Envelope_MachineReport) isEnvelope_Body() {}
 
-// Daemon to relay: the trust state of the Portal directory signing kid.
+// Daemon to relay: the trust state of the Portal directory signing kid, and the administrator roster the daemon has
+// accepted (so admins can see whether each machine applied a roster change).
 type DirectoryStatus struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Trusted       bool                   `protobuf:"varint,1,opt,name=trusted,proto3" json:"trusted,omitempty"`
-	Kid           string                 `protobuf:"bytes,2,opt,name=kid,proto3" json:"kid,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Trusted bool                   `protobuf:"varint,1,opt,name=trusted,proto3" json:"trusted,omitempty"`
+	Kid     string                 `protobuf:"bytes,2,opt,name=kid,proto3" json:"kid,omitempty"`
+	// Version of the roster head the daemon has accepted; 0 when it has none yet.
+	RosterVersion uint64 `protobuf:"varint,3,opt,name=roster_version,json=rosterVersion,proto3" json:"roster_version,omitempty"`
+	// RosterHash of that head (base64url SHA-256 of its payload); empty when there is none.
+	RosterHeadHash string `protobuf:"bytes,4,opt,name=roster_head_hash,json=rosterHeadHash,proto3" json:"roster_head_hash,omitempty"`
+	// The daemon's roster state (see RosterStatus).
+	RosterStatus  RosterStatus `protobuf:"varint,5,opt,name=roster_status,json=rosterStatus,proto3,enum=hsulab.connect.v1.RosterStatus" json:"roster_status,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1045,6 +1108,27 @@ func (x *DirectoryStatus) GetKid() string {
 		return x.Kid
 	}
 	return ""
+}
+
+func (x *DirectoryStatus) GetRosterVersion() uint64 {
+	if x != nil {
+		return x.RosterVersion
+	}
+	return 0
+}
+
+func (x *DirectoryStatus) GetRosterHeadHash() string {
+	if x != nil {
+		return x.RosterHeadHash
+	}
+	return ""
+}
+
+func (x *DirectoryStatus) GetRosterStatus() RosterStatus {
+	if x != nil {
+		return x.RosterStatus
+	}
+	return RosterStatus_ROSTER_STATUS_UNSPECIFIED
 }
 
 // Hello is the first message on stream 0. The relay answers with Welcome.
@@ -4546,10 +4630,13 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"\vsshd_status\x18\x12 \x01(\v2\x1d.hsulab.connect.v1.SshdStatusH\x00R\n" +
 	"sshdStatus\x12'\n" +
 	"\x0emachine_report\x18& \x01(\fH\x00R\rmachineReportB\x06\n" +
-	"\x04body\"=\n" +
+	"\x04body\"\xd4\x01\n" +
 	"\x0fDirectoryStatus\x12\x18\n" +
 	"\atrusted\x18\x01 \x01(\bR\atrusted\x12\x10\n" +
-	"\x03kid\x18\x02 \x01(\tR\x03kid\"\xfe\x03\n" +
+	"\x03kid\x18\x02 \x01(\tR\x03kid\x12%\n" +
+	"\x0eroster_version\x18\x03 \x01(\x04R\rrosterVersion\x12(\n" +
+	"\x10roster_head_hash\x18\x04 \x01(\tR\x0erosterHeadHash\x12D\n" +
+	"\rroster_status\x18\x05 \x01(\x0e2\x1f.hsulab.connect.v1.RosterStatusR\frosterStatus\"\xfe\x03\n" +
 	"\x05Hello\x12#\n" +
 	"\rproto_version\x18\x01 \x01(\rR\fprotoVersion\x121\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x1d.hsulab.connect.v1.ClientKindR\x04kind\x12\x1d\n" +
@@ -4837,7 +4924,12 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"\fBrowserHello\x12&\n" +
 	"\x0fterminal_key_id\x18\x01 \x01(\tR\rterminalKeyId\x12\x1c\n" +
 	"\tsignature\x18\x02 \x01(\fR\tsignature\x127\n" +
-	"\x06header\x18\x03 \x01(\v2\x1f.hsulab.connect.v1.StreamHeaderR\x06header*_\n" +
+	"\x06header\x18\x03 \x01(\v2\x1f.hsulab.connect.v1.StreamHeaderR\x06header*w\n" +
+	"\fRosterStatus\x12\x1d\n" +
+	"\x19ROSTER_STATUS_UNSPECIFIED\x10\x00\x12\x16\n" +
+	"\x12ROSTER_STATUS_NONE\x10\x01\x12\x14\n" +
+	"\x10ROSTER_STATUS_OK\x10\x02\x12\x1a\n" +
+	"\x16ROSTER_STATUS_CONFLICT\x10\x03*_\n" +
 	"\tTransport\x12\x19\n" +
 	"\x15TRANSPORT_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eTRANSPORT_QUIC\x10\x01\x12\x11\n" +
@@ -4871,139 +4963,141 @@ func file_hsulab_connect_v1_control_proto_rawDescGZIP() []byte {
 	return file_hsulab_connect_v1_control_proto_rawDescData
 }
 
-var file_hsulab_connect_v1_control_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_hsulab_connect_v1_control_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
 var file_hsulab_connect_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 55)
 var file_hsulab_connect_v1_control_proto_goTypes = []any{
-	(Transport)(0),                // 0: hsulab.connect.v1.Transport
-	(ClientKind)(0),               // 1: hsulab.connect.v1.ClientKind
-	(CommandKind)(0),              // 2: hsulab.connect.v1.CommandKind
-	(RouteHealth)(0),              // 3: hsulab.connect.v1.RouteHealth
-	(StreamHeader_Kind)(0),        // 4: hsulab.connect.v1.StreamHeader.Kind
-	(*Envelope)(nil),              // 5: hsulab.connect.v1.Envelope
-	(*DirectoryStatus)(nil),       // 6: hsulab.connect.v1.DirectoryStatus
-	(*Hello)(nil),                 // 7: hsulab.connect.v1.Hello
-	(*Welcome)(nil),               // 8: hsulab.connect.v1.Welcome
-	(*PolicyResult)(nil),          // 9: hsulab.connect.v1.PolicyResult
-	(*GrantNoticeOut)(nil),        // 10: hsulab.connect.v1.GrantNoticeOut
-	(*GrantNotice)(nil),           // 11: hsulab.connect.v1.GrantNotice
-	(*AccessViewRequest)(nil),     // 12: hsulab.connect.v1.AccessViewRequest
-	(*DirectoryProofRequest)(nil), // 13: hsulab.connect.v1.DirectoryProofRequest
-	(*DirectoryProof)(nil),        // 14: hsulab.connect.v1.DirectoryProof
-	(*PortalKeys)(nil),            // 15: hsulab.connect.v1.PortalKeys
-	(*Reduction)(nil),             // 16: hsulab.connect.v1.Reduction
-	(*Ack)(nil),                   // 17: hsulab.connect.v1.Ack
-	(*Ping)(nil),                  // 18: hsulab.connect.v1.Ping
-	(*Pong)(nil),                  // 19: hsulab.connect.v1.Pong
-	(*Inventory)(nil),             // 20: hsulab.connect.v1.Inventory
-	(*Gpu)(nil),                   // 21: hsulab.connect.v1.Gpu
-	(*Drive)(nil),                 // 22: hsulab.connect.v1.Drive
-	(*NetworkInterface)(nil),      // 23: hsulab.connect.v1.NetworkInterface
-	(*Disk)(nil),                  // 24: hsulab.connect.v1.Disk
-	(*Metrics)(nil),               // 25: hsulab.connect.v1.Metrics
-	(*GpuUsage)(nil),              // 26: hsulab.connect.v1.GpuUsage
-	(*InterfaceUsage)(nil),        // 27: hsulab.connect.v1.InterfaceUsage
-	(*DiskUsage)(nil),             // 28: hsulab.connect.v1.DiskUsage
-	(*MetricsMode)(nil),           // 29: hsulab.connect.v1.MetricsMode
-	(*Policy)(nil),                // 30: hsulab.connect.v1.Policy
-	(*Revocations)(nil),           // 31: hsulab.connect.v1.Revocations
-	(*Revocation)(nil),            // 32: hsulab.connect.v1.Revocation
-	(*AdminRoster)(nil),           // 33: hsulab.connect.v1.AdminRoster
-	(*Command)(nil),               // 34: hsulab.connect.v1.Command
-	(*CommandResult)(nil),         // 35: hsulab.connect.v1.CommandResult
-	(*RouteAttach)(nil),           // 36: hsulab.connect.v1.RouteAttach
-	(*RouteDetach)(nil),           // 37: hsulab.connect.v1.RouteDetach
-	(*RouteState)(nil),            // 38: hsulab.connect.v1.RouteState
-	(*HostKeys)(nil),              // 39: hsulab.connect.v1.HostKeys
-	(*SshdStatus)(nil),            // 40: hsulab.connect.v1.SshdStatus
-	(*SshAccountPresence)(nil),    // 41: hsulab.connect.v1.SshAccountPresence
-	(*Goodbye)(nil),               // 42: hsulab.connect.v1.Goodbye
-	(*StreamHeader)(nil),          // 43: hsulab.connect.v1.StreamHeader
-	(*Requester)(nil),             // 44: hsulab.connect.v1.Requester
-	(*AccessView)(nil),            // 45: hsulab.connect.v1.AccessView
-	(*AccessEntry)(nil),           // 46: hsulab.connect.v1.AccessEntry
-	(*AccessService)(nil),         // 47: hsulab.connect.v1.AccessService
-	(*LocalAccounts)(nil),         // 48: hsulab.connect.v1.LocalAccounts
-	(*LocalAccount)(nil),          // 49: hsulab.connect.v1.LocalAccount
-	(*AccountRemovalOut)(nil),     // 50: hsulab.connect.v1.AccountRemovalOut
-	(*AccountRemovalResult)(nil),  // 51: hsulab.connect.v1.AccountRemovalResult
-	(*AccountCreateConfirm)(nil),  // 52: hsulab.connect.v1.AccountCreateConfirm
-	(*AccountCreateResult)(nil),   // 53: hsulab.connect.v1.AccountCreateResult
-	(*PortalKeyPin)(nil),          // 54: hsulab.connect.v1.PortalKeyPin
-	(*MachineSettings)(nil),       // 55: hsulab.connect.v1.MachineSettings
-	(*BrowserChallenge)(nil),      // 56: hsulab.connect.v1.BrowserChallenge
-	(*BrowserHello)(nil),          // 57: hsulab.connect.v1.BrowserHello
-	(*RouteState_Entry)(nil),      // 58: hsulab.connect.v1.RouteState.Entry
-	(*HostKeys_HostKey)(nil),      // 59: hsulab.connect.v1.HostKeys.HostKey
-	(*timestamppb.Timestamp)(nil), // 60: google.protobuf.Timestamp
+	(RosterStatus)(0),             // 0: hsulab.connect.v1.RosterStatus
+	(Transport)(0),                // 1: hsulab.connect.v1.Transport
+	(ClientKind)(0),               // 2: hsulab.connect.v1.ClientKind
+	(CommandKind)(0),              // 3: hsulab.connect.v1.CommandKind
+	(RouteHealth)(0),              // 4: hsulab.connect.v1.RouteHealth
+	(StreamHeader_Kind)(0),        // 5: hsulab.connect.v1.StreamHeader.Kind
+	(*Envelope)(nil),              // 6: hsulab.connect.v1.Envelope
+	(*DirectoryStatus)(nil),       // 7: hsulab.connect.v1.DirectoryStatus
+	(*Hello)(nil),                 // 8: hsulab.connect.v1.Hello
+	(*Welcome)(nil),               // 9: hsulab.connect.v1.Welcome
+	(*PolicyResult)(nil),          // 10: hsulab.connect.v1.PolicyResult
+	(*GrantNoticeOut)(nil),        // 11: hsulab.connect.v1.GrantNoticeOut
+	(*GrantNotice)(nil),           // 12: hsulab.connect.v1.GrantNotice
+	(*AccessViewRequest)(nil),     // 13: hsulab.connect.v1.AccessViewRequest
+	(*DirectoryProofRequest)(nil), // 14: hsulab.connect.v1.DirectoryProofRequest
+	(*DirectoryProof)(nil),        // 15: hsulab.connect.v1.DirectoryProof
+	(*PortalKeys)(nil),            // 16: hsulab.connect.v1.PortalKeys
+	(*Reduction)(nil),             // 17: hsulab.connect.v1.Reduction
+	(*Ack)(nil),                   // 18: hsulab.connect.v1.Ack
+	(*Ping)(nil),                  // 19: hsulab.connect.v1.Ping
+	(*Pong)(nil),                  // 20: hsulab.connect.v1.Pong
+	(*Inventory)(nil),             // 21: hsulab.connect.v1.Inventory
+	(*Gpu)(nil),                   // 22: hsulab.connect.v1.Gpu
+	(*Drive)(nil),                 // 23: hsulab.connect.v1.Drive
+	(*NetworkInterface)(nil),      // 24: hsulab.connect.v1.NetworkInterface
+	(*Disk)(nil),                  // 25: hsulab.connect.v1.Disk
+	(*Metrics)(nil),               // 26: hsulab.connect.v1.Metrics
+	(*GpuUsage)(nil),              // 27: hsulab.connect.v1.GpuUsage
+	(*InterfaceUsage)(nil),        // 28: hsulab.connect.v1.InterfaceUsage
+	(*DiskUsage)(nil),             // 29: hsulab.connect.v1.DiskUsage
+	(*MetricsMode)(nil),           // 30: hsulab.connect.v1.MetricsMode
+	(*Policy)(nil),                // 31: hsulab.connect.v1.Policy
+	(*Revocations)(nil),           // 32: hsulab.connect.v1.Revocations
+	(*Revocation)(nil),            // 33: hsulab.connect.v1.Revocation
+	(*AdminRoster)(nil),           // 34: hsulab.connect.v1.AdminRoster
+	(*Command)(nil),               // 35: hsulab.connect.v1.Command
+	(*CommandResult)(nil),         // 36: hsulab.connect.v1.CommandResult
+	(*RouteAttach)(nil),           // 37: hsulab.connect.v1.RouteAttach
+	(*RouteDetach)(nil),           // 38: hsulab.connect.v1.RouteDetach
+	(*RouteState)(nil),            // 39: hsulab.connect.v1.RouteState
+	(*HostKeys)(nil),              // 40: hsulab.connect.v1.HostKeys
+	(*SshdStatus)(nil),            // 41: hsulab.connect.v1.SshdStatus
+	(*SshAccountPresence)(nil),    // 42: hsulab.connect.v1.SshAccountPresence
+	(*Goodbye)(nil),               // 43: hsulab.connect.v1.Goodbye
+	(*StreamHeader)(nil),          // 44: hsulab.connect.v1.StreamHeader
+	(*Requester)(nil),             // 45: hsulab.connect.v1.Requester
+	(*AccessView)(nil),            // 46: hsulab.connect.v1.AccessView
+	(*AccessEntry)(nil),           // 47: hsulab.connect.v1.AccessEntry
+	(*AccessService)(nil),         // 48: hsulab.connect.v1.AccessService
+	(*LocalAccounts)(nil),         // 49: hsulab.connect.v1.LocalAccounts
+	(*LocalAccount)(nil),          // 50: hsulab.connect.v1.LocalAccount
+	(*AccountRemovalOut)(nil),     // 51: hsulab.connect.v1.AccountRemovalOut
+	(*AccountRemovalResult)(nil),  // 52: hsulab.connect.v1.AccountRemovalResult
+	(*AccountCreateConfirm)(nil),  // 53: hsulab.connect.v1.AccountCreateConfirm
+	(*AccountCreateResult)(nil),   // 54: hsulab.connect.v1.AccountCreateResult
+	(*PortalKeyPin)(nil),          // 55: hsulab.connect.v1.PortalKeyPin
+	(*MachineSettings)(nil),       // 56: hsulab.connect.v1.MachineSettings
+	(*BrowserChallenge)(nil),      // 57: hsulab.connect.v1.BrowserChallenge
+	(*BrowserHello)(nil),          // 58: hsulab.connect.v1.BrowserHello
+	(*RouteState_Entry)(nil),      // 59: hsulab.connect.v1.RouteState.Entry
+	(*HostKeys_HostKey)(nil),      // 60: hsulab.connect.v1.HostKeys.HostKey
+	(*timestamppb.Timestamp)(nil), // 61: google.protobuf.Timestamp
 }
 var file_hsulab_connect_v1_control_proto_depIdxs = []int32{
-	7,  // 0: hsulab.connect.v1.Envelope.hello:type_name -> hsulab.connect.v1.Hello
-	20, // 1: hsulab.connect.v1.Envelope.inventory:type_name -> hsulab.connect.v1.Inventory
-	25, // 2: hsulab.connect.v1.Envelope.metrics:type_name -> hsulab.connect.v1.Metrics
-	38, // 3: hsulab.connect.v1.Envelope.route_state:type_name -> hsulab.connect.v1.RouteState
-	39, // 4: hsulab.connect.v1.Envelope.host_keys:type_name -> hsulab.connect.v1.HostKeys
-	35, // 5: hsulab.connect.v1.Envelope.command_result:type_name -> hsulab.connect.v1.CommandResult
-	17, // 6: hsulab.connect.v1.Envelope.ack:type_name -> hsulab.connect.v1.Ack
-	18, // 7: hsulab.connect.v1.Envelope.ping:type_name -> hsulab.connect.v1.Ping
-	19, // 8: hsulab.connect.v1.Envelope.pong:type_name -> hsulab.connect.v1.Pong
-	8,  // 9: hsulab.connect.v1.Envelope.welcome:type_name -> hsulab.connect.v1.Welcome
-	30, // 10: hsulab.connect.v1.Envelope.policy:type_name -> hsulab.connect.v1.Policy
-	31, // 11: hsulab.connect.v1.Envelope.revocations:type_name -> hsulab.connect.v1.Revocations
-	34, // 12: hsulab.connect.v1.Envelope.command:type_name -> hsulab.connect.v1.Command
-	29, // 13: hsulab.connect.v1.Envelope.metrics_mode:type_name -> hsulab.connect.v1.MetricsMode
-	36, // 14: hsulab.connect.v1.Envelope.route_attach:type_name -> hsulab.connect.v1.RouteAttach
-	37, // 15: hsulab.connect.v1.Envelope.route_detach:type_name -> hsulab.connect.v1.RouteDetach
-	42, // 16: hsulab.connect.v1.Envelope.goodbye:type_name -> hsulab.connect.v1.Goodbye
-	11, // 17: hsulab.connect.v1.Envelope.grant_notice:type_name -> hsulab.connect.v1.GrantNotice
-	45, // 18: hsulab.connect.v1.Envelope.access_view:type_name -> hsulab.connect.v1.AccessView
-	9,  // 19: hsulab.connect.v1.Envelope.policy_result:type_name -> hsulab.connect.v1.PolicyResult
-	10, // 20: hsulab.connect.v1.Envelope.grant_notice_out:type_name -> hsulab.connect.v1.GrantNoticeOut
-	12, // 21: hsulab.connect.v1.Envelope.access_view_request:type_name -> hsulab.connect.v1.AccessViewRequest
-	13, // 22: hsulab.connect.v1.Envelope.directory_proof_request:type_name -> hsulab.connect.v1.DirectoryProofRequest
-	14, // 23: hsulab.connect.v1.Envelope.directory_proof:type_name -> hsulab.connect.v1.DirectoryProof
-	15, // 24: hsulab.connect.v1.Envelope.portal_keys:type_name -> hsulab.connect.v1.PortalKeys
-	16, // 25: hsulab.connect.v1.Envelope.reduction:type_name -> hsulab.connect.v1.Reduction
-	48, // 26: hsulab.connect.v1.Envelope.local_accounts:type_name -> hsulab.connect.v1.LocalAccounts
-	50, // 27: hsulab.connect.v1.Envelope.account_removal:type_name -> hsulab.connect.v1.AccountRemovalOut
-	55, // 28: hsulab.connect.v1.Envelope.machine_settings:type_name -> hsulab.connect.v1.MachineSettings
-	52, // 29: hsulab.connect.v1.Envelope.account_create_confirm:type_name -> hsulab.connect.v1.AccountCreateConfirm
-	54, // 30: hsulab.connect.v1.Envelope.portal_key_pin:type_name -> hsulab.connect.v1.PortalKeyPin
-	33, // 31: hsulab.connect.v1.Envelope.admin_roster:type_name -> hsulab.connect.v1.AdminRoster
-	51, // 32: hsulab.connect.v1.Envelope.account_removal_result:type_name -> hsulab.connect.v1.AccountRemovalResult
-	53, // 33: hsulab.connect.v1.Envelope.account_create_result:type_name -> hsulab.connect.v1.AccountCreateResult
-	6,  // 34: hsulab.connect.v1.Envelope.directory_status:type_name -> hsulab.connect.v1.DirectoryStatus
-	40, // 35: hsulab.connect.v1.Envelope.sshd_status:type_name -> hsulab.connect.v1.SshdStatus
-	1,  // 36: hsulab.connect.v1.Hello.kind:type_name -> hsulab.connect.v1.ClientKind
-	0,  // 37: hsulab.connect.v1.Hello.transport:type_name -> hsulab.connect.v1.Transport
-	60, // 38: hsulab.connect.v1.Welcome.relay_time:type_name -> google.protobuf.Timestamp
-	60, // 39: hsulab.connect.v1.Reduction.server_time:type_name -> google.protobuf.Timestamp
-	21, // 40: hsulab.connect.v1.Inventory.gpus:type_name -> hsulab.connect.v1.Gpu
-	24, // 41: hsulab.connect.v1.Inventory.disks:type_name -> hsulab.connect.v1.Disk
-	22, // 42: hsulab.connect.v1.Inventory.drives:type_name -> hsulab.connect.v1.Drive
-	23, // 43: hsulab.connect.v1.Inventory.interfaces:type_name -> hsulab.connect.v1.NetworkInterface
-	60, // 44: hsulab.connect.v1.Metrics.sampled_at:type_name -> google.protobuf.Timestamp
-	26, // 45: hsulab.connect.v1.Metrics.gpus:type_name -> hsulab.connect.v1.GpuUsage
-	28, // 46: hsulab.connect.v1.Metrics.disks:type_name -> hsulab.connect.v1.DiskUsage
-	27, // 47: hsulab.connect.v1.Metrics.interfaces:type_name -> hsulab.connect.v1.InterfaceUsage
-	32, // 48: hsulab.connect.v1.Revocations.items:type_name -> hsulab.connect.v1.Revocation
-	2,  // 49: hsulab.connect.v1.Command.kind:type_name -> hsulab.connect.v1.CommandKind
-	58, // 50: hsulab.connect.v1.RouteState.routes:type_name -> hsulab.connect.v1.RouteState.Entry
-	59, // 51: hsulab.connect.v1.HostKeys.keys:type_name -> hsulab.connect.v1.HostKeys.HostKey
-	41, // 52: hsulab.connect.v1.SshdStatus.accounts:type_name -> hsulab.connect.v1.SshAccountPresence
-	4,  // 53: hsulab.connect.v1.StreamHeader.kind:type_name -> hsulab.connect.v1.StreamHeader.Kind
-	44, // 54: hsulab.connect.v1.StreamHeader.requester:type_name -> hsulab.connect.v1.Requester
-	46, // 55: hsulab.connect.v1.AccessView.entries:type_name -> hsulab.connect.v1.AccessEntry
-	47, // 56: hsulab.connect.v1.AccessEntry.services:type_name -> hsulab.connect.v1.AccessService
-	49, // 57: hsulab.connect.v1.LocalAccounts.accounts:type_name -> hsulab.connect.v1.LocalAccount
-	60, // 58: hsulab.connect.v1.LocalAccount.created_at:type_name -> google.protobuf.Timestamp
-	60, // 59: hsulab.connect.v1.AccountCreateConfirm.expires_at:type_name -> google.protobuf.Timestamp
-	43, // 60: hsulab.connect.v1.BrowserHello.header:type_name -> hsulab.connect.v1.StreamHeader
-	3,  // 61: hsulab.connect.v1.RouteState.Entry.health:type_name -> hsulab.connect.v1.RouteHealth
-	62, // [62:62] is the sub-list for method output_type
-	62, // [62:62] is the sub-list for method input_type
-	62, // [62:62] is the sub-list for extension type_name
-	62, // [62:62] is the sub-list for extension extendee
-	0,  // [0:62] is the sub-list for field type_name
+	8,  // 0: hsulab.connect.v1.Envelope.hello:type_name -> hsulab.connect.v1.Hello
+	21, // 1: hsulab.connect.v1.Envelope.inventory:type_name -> hsulab.connect.v1.Inventory
+	26, // 2: hsulab.connect.v1.Envelope.metrics:type_name -> hsulab.connect.v1.Metrics
+	39, // 3: hsulab.connect.v1.Envelope.route_state:type_name -> hsulab.connect.v1.RouteState
+	40, // 4: hsulab.connect.v1.Envelope.host_keys:type_name -> hsulab.connect.v1.HostKeys
+	36, // 5: hsulab.connect.v1.Envelope.command_result:type_name -> hsulab.connect.v1.CommandResult
+	18, // 6: hsulab.connect.v1.Envelope.ack:type_name -> hsulab.connect.v1.Ack
+	19, // 7: hsulab.connect.v1.Envelope.ping:type_name -> hsulab.connect.v1.Ping
+	20, // 8: hsulab.connect.v1.Envelope.pong:type_name -> hsulab.connect.v1.Pong
+	9,  // 9: hsulab.connect.v1.Envelope.welcome:type_name -> hsulab.connect.v1.Welcome
+	31, // 10: hsulab.connect.v1.Envelope.policy:type_name -> hsulab.connect.v1.Policy
+	32, // 11: hsulab.connect.v1.Envelope.revocations:type_name -> hsulab.connect.v1.Revocations
+	35, // 12: hsulab.connect.v1.Envelope.command:type_name -> hsulab.connect.v1.Command
+	30, // 13: hsulab.connect.v1.Envelope.metrics_mode:type_name -> hsulab.connect.v1.MetricsMode
+	37, // 14: hsulab.connect.v1.Envelope.route_attach:type_name -> hsulab.connect.v1.RouteAttach
+	38, // 15: hsulab.connect.v1.Envelope.route_detach:type_name -> hsulab.connect.v1.RouteDetach
+	43, // 16: hsulab.connect.v1.Envelope.goodbye:type_name -> hsulab.connect.v1.Goodbye
+	12, // 17: hsulab.connect.v1.Envelope.grant_notice:type_name -> hsulab.connect.v1.GrantNotice
+	46, // 18: hsulab.connect.v1.Envelope.access_view:type_name -> hsulab.connect.v1.AccessView
+	10, // 19: hsulab.connect.v1.Envelope.policy_result:type_name -> hsulab.connect.v1.PolicyResult
+	11, // 20: hsulab.connect.v1.Envelope.grant_notice_out:type_name -> hsulab.connect.v1.GrantNoticeOut
+	13, // 21: hsulab.connect.v1.Envelope.access_view_request:type_name -> hsulab.connect.v1.AccessViewRequest
+	14, // 22: hsulab.connect.v1.Envelope.directory_proof_request:type_name -> hsulab.connect.v1.DirectoryProofRequest
+	15, // 23: hsulab.connect.v1.Envelope.directory_proof:type_name -> hsulab.connect.v1.DirectoryProof
+	16, // 24: hsulab.connect.v1.Envelope.portal_keys:type_name -> hsulab.connect.v1.PortalKeys
+	17, // 25: hsulab.connect.v1.Envelope.reduction:type_name -> hsulab.connect.v1.Reduction
+	49, // 26: hsulab.connect.v1.Envelope.local_accounts:type_name -> hsulab.connect.v1.LocalAccounts
+	51, // 27: hsulab.connect.v1.Envelope.account_removal:type_name -> hsulab.connect.v1.AccountRemovalOut
+	56, // 28: hsulab.connect.v1.Envelope.machine_settings:type_name -> hsulab.connect.v1.MachineSettings
+	53, // 29: hsulab.connect.v1.Envelope.account_create_confirm:type_name -> hsulab.connect.v1.AccountCreateConfirm
+	55, // 30: hsulab.connect.v1.Envelope.portal_key_pin:type_name -> hsulab.connect.v1.PortalKeyPin
+	34, // 31: hsulab.connect.v1.Envelope.admin_roster:type_name -> hsulab.connect.v1.AdminRoster
+	52, // 32: hsulab.connect.v1.Envelope.account_removal_result:type_name -> hsulab.connect.v1.AccountRemovalResult
+	54, // 33: hsulab.connect.v1.Envelope.account_create_result:type_name -> hsulab.connect.v1.AccountCreateResult
+	7,  // 34: hsulab.connect.v1.Envelope.directory_status:type_name -> hsulab.connect.v1.DirectoryStatus
+	41, // 35: hsulab.connect.v1.Envelope.sshd_status:type_name -> hsulab.connect.v1.SshdStatus
+	0,  // 36: hsulab.connect.v1.DirectoryStatus.roster_status:type_name -> hsulab.connect.v1.RosterStatus
+	2,  // 37: hsulab.connect.v1.Hello.kind:type_name -> hsulab.connect.v1.ClientKind
+	1,  // 38: hsulab.connect.v1.Hello.transport:type_name -> hsulab.connect.v1.Transport
+	61, // 39: hsulab.connect.v1.Welcome.relay_time:type_name -> google.protobuf.Timestamp
+	61, // 40: hsulab.connect.v1.Reduction.server_time:type_name -> google.protobuf.Timestamp
+	22, // 41: hsulab.connect.v1.Inventory.gpus:type_name -> hsulab.connect.v1.Gpu
+	25, // 42: hsulab.connect.v1.Inventory.disks:type_name -> hsulab.connect.v1.Disk
+	23, // 43: hsulab.connect.v1.Inventory.drives:type_name -> hsulab.connect.v1.Drive
+	24, // 44: hsulab.connect.v1.Inventory.interfaces:type_name -> hsulab.connect.v1.NetworkInterface
+	61, // 45: hsulab.connect.v1.Metrics.sampled_at:type_name -> google.protobuf.Timestamp
+	27, // 46: hsulab.connect.v1.Metrics.gpus:type_name -> hsulab.connect.v1.GpuUsage
+	29, // 47: hsulab.connect.v1.Metrics.disks:type_name -> hsulab.connect.v1.DiskUsage
+	28, // 48: hsulab.connect.v1.Metrics.interfaces:type_name -> hsulab.connect.v1.InterfaceUsage
+	33, // 49: hsulab.connect.v1.Revocations.items:type_name -> hsulab.connect.v1.Revocation
+	3,  // 50: hsulab.connect.v1.Command.kind:type_name -> hsulab.connect.v1.CommandKind
+	59, // 51: hsulab.connect.v1.RouteState.routes:type_name -> hsulab.connect.v1.RouteState.Entry
+	60, // 52: hsulab.connect.v1.HostKeys.keys:type_name -> hsulab.connect.v1.HostKeys.HostKey
+	42, // 53: hsulab.connect.v1.SshdStatus.accounts:type_name -> hsulab.connect.v1.SshAccountPresence
+	5,  // 54: hsulab.connect.v1.StreamHeader.kind:type_name -> hsulab.connect.v1.StreamHeader.Kind
+	45, // 55: hsulab.connect.v1.StreamHeader.requester:type_name -> hsulab.connect.v1.Requester
+	47, // 56: hsulab.connect.v1.AccessView.entries:type_name -> hsulab.connect.v1.AccessEntry
+	48, // 57: hsulab.connect.v1.AccessEntry.services:type_name -> hsulab.connect.v1.AccessService
+	50, // 58: hsulab.connect.v1.LocalAccounts.accounts:type_name -> hsulab.connect.v1.LocalAccount
+	61, // 59: hsulab.connect.v1.LocalAccount.created_at:type_name -> google.protobuf.Timestamp
+	61, // 60: hsulab.connect.v1.AccountCreateConfirm.expires_at:type_name -> google.protobuf.Timestamp
+	44, // 61: hsulab.connect.v1.BrowserHello.header:type_name -> hsulab.connect.v1.StreamHeader
+	4,  // 62: hsulab.connect.v1.RouteState.Entry.health:type_name -> hsulab.connect.v1.RouteHealth
+	63, // [63:63] is the sub-list for method output_type
+	63, // [63:63] is the sub-list for method input_type
+	63, // [63:63] is the sub-list for extension type_name
+	63, // [63:63] is the sub-list for extension extendee
+	0,  // [0:63] is the sub-list for field type_name
 }
 
 func init() { file_hsulab_connect_v1_control_proto_init() }
@@ -5059,7 +5153,7 @@ func file_hsulab_connect_v1_control_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hsulab_connect_v1_control_proto_rawDesc), len(file_hsulab_connect_v1_control_proto_rawDesc)),
-			NumEnums:      5,
+			NumEnums:      6,
 			NumMessages:   55,
 			NumExtensions: 0,
 			NumServices:   0,
