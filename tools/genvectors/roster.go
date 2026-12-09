@@ -11,16 +11,17 @@ import (
 //
 // Users A and B are administrators in the genesis. User C is not one until version 2 adds it. Each user has a CLI
 // root with a Passkey added by that root. The genesis is dated 2026-12-01, the changes 2026-12-05 and 2026-12-08,
-// and the verifier's clock is 2026-12-09.
+// and the verifier's clock is 2026-12-09, except where a case says otherwise.
 
 type rosterCase struct {
-	Name        string            `json:"name"`
-	Now         string            `json:"now"`
-	Verifier    verifierJSON      `json:"verifier"`
-	GenesisHash string            `json:"genesisHash"`
-	Revoked     []revokedKeyJSON  `json:"revokedDeviceKeys,omitempty"`
-	Envelopes   []policy.Envelope `json:"envelopes"`
-	Expect      rosterExpect      `json:"expect"`
+	Name            string            `json:"name"`
+	Now             string            `json:"now"`
+	Verifier        verifierJSON      `json:"verifier"`
+	GenesisHash     string            `json:"genesisHash"`
+	ChainRevoked    []revokedKeyJSON  `json:"chainRevoked,omitempty"`
+	RosterRevokedAt map[string]uint64 `json:"rosterRevokedAt,omitempty"`
+	Envelopes       []policy.Envelope `json:"envelopes"`
+	Expect          rosterExpect      `json:"expect"`
 }
 
 // rosterExpect is the outcome of replaying every envelope of a case. Accepted cases name the final version, its
@@ -56,6 +57,10 @@ func rosterVectors() rosterFile {
 	passB := es256Passkey("roster passkey B")
 	chainB := newUserChain(userB, rootB, "roster root B")
 	chainB.add(rootB, passB, "roster passkey B")
+
+	// The same root as chainB, then a different Passkey link at position 1: a fork of B's chain.
+	forkB := newUserChain(userB, rootB, "roster root B")
+	forkB.add(rootB, passB, "roster passkey B fork")
 
 	rootC := ed25519Key("roster root C")
 	passC := es256Passkey("roster passkey C")
@@ -100,18 +105,15 @@ func rosterVectors() rosterFile {
 	rosterCaseOf := func(name, pinned string, envs []policy.Envelope, expect rosterExpect) rosterCase {
 		return rosterCase{Name: name, Now: nowString, Verifier: verifier(), GenesisHash: pinned, Envelopes: envs, Expect: expect}
 	}
-	revokedCase := func(name string, revoked []revokedKeyJSON, envs []policy.Envelope, expect rosterExpect) rosterCase {
-		c := rosterCaseOf(name, g1Hash, envs, expect)
-		c.Revoked = revoked
-		return c
-	}
 	// selfPinned is a genesis case whose pin is the hash of the genesis itself, so only the structure can refuse it.
 	selfPinned := func(name string, genesisPayload []byte, signer keyPair, links []policy.Envelope, expect rosterExpect) rosterCase {
 		return rosterCaseOf(name, policy.HashBase64URL(genesisPayload), []policy.Envelope{signed(genesisPayload, signer, links)}, expect)
 	}
 
-	// Passkey B is revoked at the end of its chain, so no signature by it is trusted in these cases.
-	revokedB := []revokedKeyJSON{revokedAtLen(passB.pin.ID, chainB.links, len(chainB.links))}
+	// Chain-position revocations (proofs): root B is revoked at chain length 2, the canonical head of chain B.
+	chainRevokedB := []revokedKeyJSON{revokedAtLen(rootB.pin.ID, chainB.links, 2)}
+	// Roster-version revocations (signing keys).
+	passBRevokedAt2 := map[string]uint64{passB.pin.ID: 2}
 
 	// A list of 65 administrators, sorted, each with a distinct userId and key ID.
 	var many []policy.SignerChain
@@ -140,14 +142,43 @@ func rosterVectors() rosterFile {
 	futureChange := doc(2, g1Hash, rnow.Add(time.Hour), adminsABC)
 	gapChange := doc(3, g1Hash, laterAt, []policy.SignerChain{pinA, pinC})
 
+	// Replayed 60 days after the changes: no clock check other than the issuedAt upper bound applies.
+	later := rosterCaseOf("accepted: the same chain replayed 60 days later", g1Hash,
+		[]policy.Envelope{genesis, signed(v2, passB, chainB.links), signed(v3, passC, chainC.links)}, acceptedV3)
+	later.Now = changeAt.Add(60 * day).Format("2006-01-02T15:04:05Z")
+
+	revokedLater := rosterCaseOf("accepted: passkey B revoked at version 2 still stands for version 2", g1Hash,
+		[]policy.Envelope{genesis, signed(v2, passB, chainB.links)}, acceptedV2)
+	revokedLater.RosterRevokedAt = passBRevokedAt2
+
+	revokedThen := rosterCaseOf("rejected: passkey B revoked at version 2 signs version 3", g1Hash,
+		[]policy.Envelope{genesis, signed(v2, passB, chainB.links), signed(v3, passB, chainB.links)}, reject(policy.CodeSignerRevoked))
+	revokedThen.RosterRevokedAt = passBRevokedAt2
+
+	revokedAtZero := rosterCaseOf("rejected: passkey A revoked at version 0 signs the genesis", g1Hash,
+		[]policy.Envelope{signed(g1, passA, chainA.links)}, reject(policy.CodeSignerRevoked))
+	revokedAtZero.RosterRevokedAt = map[string]uint64{passA.pin.ID: 0}
+
+	canonicalB := rosterCaseOf("accepted: a chain proof with root B revoked at its canonical head", g1Hash,
+		[]policy.Envelope{genesis, signed(v2, passB, chainB.links)}, acceptedV2)
+	canonicalB.ChainRevoked = chainRevokedB
+
+	forked := rosterCaseOf("rejected: a chain proof forked by a link of revoked root B", g1Hash,
+		[]policy.Envelope{genesis, signed(v2, passB, forkB.links)}, reject(policy.CodeRevokedSignerFork))
+	forked.ChainRevoked = chainRevokedB
+
 	return rosterFile{Format: formatName, Suite: "admin-roster", Cases: []rosterCase{
 		rosterCaseOf("accepted: the genesis alone", g1Hash, []policy.Envelope{genesis}, acceptedV1),
 		rosterCaseOf("accepted: the genesis, an administrator added, then another removed", g1Hash,
 			[]policy.Envelope{genesis, signed(v2, passB, chainB.links), signed(v3, passC, chainC.links)}, acceptedV3),
-		rosterCaseOf("accepted: a change signed by a session key within 10 minutes of its sign-in", g1Hash,
-			[]policy.Envelope{genesis, sessionSigned(v2, changeAt.Add(-4*time.Minute))}, acceptedV2),
-		rosterCaseOf("rejected: a session key that signs more than 10 minutes after its sign-in", g1Hash,
-			[]policy.Envelope{genesis, sessionSigned(v2, changeAt.Add(-2*time.Hour))}, reject("session_key_stale")),
+		later,
+		revokedLater,
+		revokedThen,
+		revokedAtZero,
+		canonicalB,
+		forked,
+		rosterCaseOf("rejected: a change signed by a session key, even within 10 minutes of its sign-in", g1Hash,
+			[]policy.Envelope{genesis, sessionSigned(v2, changeAt.Add(-4*time.Minute))}, reject(policy.CodeRosterSignerWeak)),
 		rosterCaseOf("rejected: a change signed by a device key", g1Hash,
 			[]policy.Envelope{genesis, signed(v2, rootB, chainB.links[:1])}, reject(policy.CodeRosterSignerWeak)),
 		selfPinned("rejected: the genesis signed by a device key", g1, rootA, chainA.links[:1], reject(policy.CodeRosterSignerWeak)),
@@ -156,8 +187,6 @@ func rosterVectors() rosterFile {
 			[]policy.Envelope{genesis, signed(v2, passC, chainC.links)}, reject(policy.CodeSignerNotInPreviousSet)),
 		rosterCaseOf("rejected: a change signed by the administrator it removes", g1Hash,
 			[]policy.Envelope{genesis, signed(v2RemoveB, passB, chainB.links), signed(v3ByRemoved, passB, chainB.links)}, reject(policy.CodeSignerNotInPreviousSet)),
-		revokedCase("rejected: a change signed by a Passkey that is revoked", revokedB,
-			[]policy.Envelope{genesis, signed(v2, passB, chainB.links)}, reject(policy.CodeSignerRevoked)),
 		rosterCaseOf("rejected: the genesis is not the pinned hash", v2Hash, []policy.Envelope{genesis}, reject(policy.CodeRosterPinMismatch)),
 		rosterCaseOf("rejected: version 3 directly after the genesis", g1Hash,
 			[]policy.Envelope{genesis, signed(gapChange, passB, chainB.links)}, reject(policy.CodePolicyVersionGap)),

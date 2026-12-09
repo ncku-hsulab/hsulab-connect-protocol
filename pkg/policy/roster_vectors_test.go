@@ -16,13 +16,14 @@ func TestAdminRosterVectors(t *testing.T) {
 		Format string `json:"format"`
 		Suite  string `json:"suite"`
 		Cases  []struct {
-			Name        string             `json:"name"`
-			Now         string             `json:"now"`
-			Verifier    vectorVerifier     `json:"verifier"`
-			GenesisHash string             `json:"genesisHash"`
-			Revoked     []revokedKeyVector `json:"revokedDeviceKeys"`
-			Envelopes   []policy.Envelope  `json:"envelopes"`
-			Expect      struct {
+			Name            string             `json:"name"`
+			Now             string             `json:"now"`
+			Verifier        vectorVerifier     `json:"verifier"`
+			GenesisHash     string             `json:"genesisHash"`
+			ChainRevoked    []revokedKeyVector `json:"chainRevoked"`
+			RosterRevokedAt map[string]uint64  `json:"rosterRevokedAt"`
+			Envelopes       []policy.Envelope  `json:"envelopes"`
+			Expect          struct {
 				Accept   bool                 `json:"accept"`
 				Reject   string               `json:"reject"`
 				Version  uint64               `json:"version"`
@@ -38,11 +39,11 @@ func TestAdminRosterVectors(t *testing.T) {
 	for _, c := range file.Cases {
 		t.Run(c.Name, func(t *testing.T) {
 			v := policy.Verifier{RPID: c.Verifier.RPID, Origins: c.Verifier.Origins}
-			revoked := map[string]policy.RevokedKey{}
-			for _, r := range c.Revoked {
-				revoked[r.KeyID] = policy.RevokedKey{ChainSeq: r.RevokedAtChainSeq, HeadHash: r.RevokedAtHeadHash}
+			chainRevoked := map[string]policy.RevokedKey{}
+			for _, r := range c.ChainRevoked {
+				chainRevoked[r.KeyID] = policy.RevokedKey{ChainSeq: r.RevokedAtChainSeq, HeadHash: r.RevokedAtHeadHash}
 			}
-			state, err := v.VerifyRosterChain(c.GenesisHash, c.Envelopes, revoked, parseNow(t, c.Now))
+			state, err := v.VerifyRosterChain(c.GenesisHash, c.Envelopes, chainRevoked, c.RosterRevokedAt, parseNow(t, c.Now))
 			if !c.Expect.Accept {
 				if got := policy.CodeOf(err); got != c.Expect.Reject {
 					t.Fatalf("code %q (%v), want %q", got, err, c.Expect.Reject)
@@ -91,11 +92,11 @@ func TestRosterHashIsLinkHeadHash(t *testing.T) {
 func TestRosterGuards(t *testing.T) {
 	v := policy.Verifier{}
 	now := time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
-	_, err := v.VerifyRosterChain("sha256:", nil, nil, now)
+	_, err := v.VerifyRosterChain("sha256:", nil, nil, nil, now)
 	if got := policy.CodeOf(err); got != policy.CodeDocumentInvalid {
 		t.Fatalf("empty chain: code %q, want %q", got, policy.CodeDocumentInvalid)
 	}
-	_, err = v.AcceptRoster(policy.RosterState{}, policy.Envelope{}, nil, now)
+	_, err = v.AcceptRoster(policy.RosterState{}, policy.Envelope{}, nil, nil, now)
 	if got := policy.CodeOf(err); got != policy.CodeDocumentInvalid {
 		t.Fatalf("no genesis: code %q, want %q", got, policy.CodeDocumentInvalid)
 	}
@@ -111,7 +112,7 @@ func TestRosterStateIsAdmin(t *testing.T) {
 	}
 	loadVectors(t, "admin-roster.json", &file)
 	state, err := policy.Verifier{RPID: "portal.hsulab.net", Origins: []string{"https://portal.hsulab.net"}}.VerifyRosterChain(
-		file.Cases[0].GenesisHash, file.Cases[0].Envelopes, nil, parseNow(t, "2026-12-09T12:00:00Z"))
+		file.Cases[0].GenesisHash, file.Cases[0].Envelopes, nil, nil, parseNow(t, "2026-12-09T12:00:00Z"))
 	if err != nil {
 		t.Fatal(err)
 	}
