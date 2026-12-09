@@ -50,7 +50,7 @@ func AcceptPortalKeyPin(env Envelope, state MachineState, v Verifier, now time.T
 		return PortalKeyPin{}, err
 	}
 	// Pinning Portal's SSH certificate keys grants SSH through Portal: high-risk (PROTOCOL.md 12.3).
-	if err := CheckHighRisk(signers, doc.IssuedAt.Time); err != nil {
+	if err := CheckHighRisk(signers, doc.IssuedAt.Time, now); err != nil {
 		return PortalKeyPin{}, err
 	}
 	return doc, nil

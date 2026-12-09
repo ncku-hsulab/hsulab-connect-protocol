@@ -76,9 +76,10 @@ const (
 	CodeAuthorityNotAccepted = "authority_not_accepted"
 	// Administrator roster (hsulab.admin-roster/1). The pin mismatch is a genesis that is not the hash the verifier
 	// carries; a weak signer is a device key on a roster change, which needs a Passkey or a session key.
-	CodeRosterPinMismatch = "roster_pin_mismatch"
-	CodeRosterSignerWeak  = "roster_signer_not_passkey"
-	CodeRosterThreshold   = "roster_threshold_unmet"
+	CodeRosterPinMismatch     = "roster_pin_mismatch"
+	CodeRosterSignerWeak      = "roster_signer_not_passkey"
+	CodeRosterThreshold       = "roster_threshold_unmet"
+	CodeRosterAdminUnsignable = "roster_admin_unsignable"
 	// Signed key revocations (hsulab.key-revocation/1). An invalid revocation is refused by its signer rules or its
 	// shape; a position error is a signed position the user's chain does not have.
 	CodeRevocationInvalid  = "revocation_invalid"

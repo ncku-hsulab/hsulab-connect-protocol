@@ -4,13 +4,16 @@ import (
 	"maps"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/ncku-hsulab/hsulab-connect-protocol/pkg/policy"
 )
 
 // rosterVectorFile is testdata/vectors/admin-roster.json (hsulab.admin-roster/1, hsulab.key-revocation/1).
 type rosterVectorFile struct {
-	Format  string `json:"format"`
+	Format string `json:"format"`
+	// Now is the verifier clock for the revocation checks: delegation expiry is judged by it.
+	Now     string `json:"now"`
 	Suite   string `json:"suite"`
 	Genesis struct {
 		Hash     string          `json:"hash"`
@@ -28,6 +31,7 @@ type rosterVectorFile struct {
 	Revocations []struct {
 		Name         string                 `json:"name"`
 		RosterLength int                    `json:"rosterLength"`
+		Now          string                 `json:"now"`
 		Envelope     policy.Envelope        `json:"envelope"`
 		Expect       revocationVectorExpect `json:"expect"`
 	} `json:"revocations"`
@@ -107,19 +111,29 @@ func TestAdminRosterVectors(t *testing.T) {
 	}
 }
 
+// rosterVerifier returns the verifier of the roster vectors, with the file's clock. A case may set its own now.
+func rosterVerifier(t *testing.T, now string) policy.Verifier {
+	t.Helper()
+	at := parseNow(t, now)
+	return policy.Verifier{RPID: "portal.hsulab.net", Origins: []string{"https://portal.hsulab.net"}, Now: func() time.Time { return at }}
+}
+
 // TestRevocationVectors checks each revocation document on its own. The roster state is the first rosterLength versions
-// of rosterChain (the genesis when unset), and the pinned chains are userPins.
+// of rosterChain (the genesis when unset), with the history of those versions, and the pinned chains are userPins.
 func TestRevocationVectors(t *testing.T) {
 	file := loadRosterVectors(t)
-	v := policy.Verifier{RPID: "portal.hsulab.net", Origins: []string{"https://portal.hsulab.net"}}
 	for _, c := range file.Revocations {
 		t.Run(c.Name, func(t *testing.T) {
+			v := rosterVerifier(t, file.Now)
+			if c.Now != "" {
+				v = rosterVerifier(t, c.Now)
+			}
 			n := max(c.RosterLength, 1)
-			state, err := v.ResolveRoster(file.Genesis.Hash, file.RosterChain[:n])
+			history, err := v.ResolveRosterHistory(file.Genesis.Hash, file.RosterChain[:n])
 			if err != nil {
 				t.Fatalf("roster state of length %d: %v", n, err)
 			}
-			_, err = v.VerifyKeyRevocation(c.Envelope, state, file.UserPins)
+			_, err = v.VerifyKeyRevocation(c.Envelope, history[n-1], history, file.UserPins)
 			if !c.Expect.Accept {
 				if got := policy.CodeOf(err); got != c.Expect.Reject {
 					t.Fatalf("code %q (%v), want %q", got, err, c.Expect.Reject)
@@ -136,14 +150,14 @@ func TestRevocationVectors(t *testing.T) {
 // TestRevocationSetVectors checks ResolveRevocations: the minimum position per key, and the documents refused.
 func TestRevocationSetVectors(t *testing.T) {
 	file := loadRosterVectors(t)
-	v := policy.Verifier{RPID: "portal.hsulab.net", Origins: []string{"https://portal.hsulab.net"}}
-	state, err := v.ResolveRoster(file.Genesis.Hash, []policy.Envelope{file.Genesis.Envelope})
+	v := rosterVerifier(t, file.Now)
+	history, err := v.ResolveRosterHistory(file.Genesis.Hash, []policy.Envelope{file.Genesis.Envelope})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range file.RevocationSets {
 		t.Run(c.Name, func(t *testing.T) {
-			set := v.ResolveRevocations(state, file.UserPins, c.Revocations, c.Unsigned)
+			set := v.ResolveRevocations(history[0], history, file.UserPins, c.Revocations, c.Unsigned)
 			want := map[string]policy.RevokedKey{}
 			for id, at := range c.Expect.ChainRevoked {
 				want[id] = policy.RevokedKey{ChainSeq: at.ChainSeq, HeadHash: at.HeadHash}
@@ -172,12 +186,12 @@ func TestRevocationSetVectors(t *testing.T) {
 // an empty roster state, while the admin path does not.
 func TestSelfRevocationNeedsNoRoster(t *testing.T) {
 	file := loadRosterVectors(t)
-	v := policy.Verifier{RPID: "portal.hsulab.net", Origins: []string{"https://portal.hsulab.net"}}
+	v := rosterVerifier(t, file.Now)
 	for _, c := range file.Revocations {
 		if !c.Expect.Accept || c.Name != "accepted: a passkey of the chain revokes a device key (self path)" {
 			continue
 		}
-		if _, err := v.VerifyKeyRevocation(c.Envelope, policy.RosterState{}, file.UserPins); err != nil {
+		if _, err := v.VerifyKeyRevocation(c.Envelope, policy.RosterState{}, nil, file.UserPins); err != nil {
 			t.Fatalf("self path with no roster: %v", err)
 		}
 		return
@@ -240,8 +254,8 @@ func TestRosterStateIsAdmin(t *testing.T) {
 // set vector, with the signed documents and the unsigned entries reversed.
 func TestRevocationSetOrderIndependent(t *testing.T) {
 	file := loadRosterVectors(t)
-	v := policy.Verifier{RPID: "portal.hsulab.net", Origins: []string{"https://portal.hsulab.net"}}
-	state, err := v.ResolveRoster(file.Genesis.Hash, []policy.Envelope{file.Genesis.Envelope})
+	v := rosterVerifier(t, file.Now)
+	history, err := v.ResolveRosterHistory(file.Genesis.Hash, []policy.Envelope{file.Genesis.Envelope})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -251,8 +265,8 @@ func TestRevocationSetOrderIndependent(t *testing.T) {
 			slices.Reverse(revs)
 			unsigned := slices.Clone(c.Unsigned)
 			slices.Reverse(unsigned)
-			forward := v.ResolveRevocations(state, file.UserPins, c.Revocations, c.Unsigned).ChainRevoked()
-			reversed := v.ResolveRevocations(state, file.UserPins, revs, unsigned).ChainRevoked()
+			forward := v.ResolveRevocations(history[0], history, file.UserPins, c.Revocations, c.Unsigned).ChainRevoked()
+			reversed := v.ResolveRevocations(history[0], history, file.UserPins, revs, unsigned).ChainRevoked()
 			if !maps.Equal(forward, reversed) {
 				t.Fatalf("forward %+v, reversed %+v", forward, reversed)
 			}

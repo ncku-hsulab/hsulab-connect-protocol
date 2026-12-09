@@ -165,8 +165,12 @@ func parseAdminRoster(env Envelope) (AdminRoster, []byte, error) {
 //   - Chain proofs in a roster envelope replay with the previous version's revokedSigners as their chain-position
 //     revocations. A link signed by a revoked key at or after its position is refused. A position in the envelope that
 //     a proof reaches (the proof has at least that many links for that user) must have the signed head hash.
-//     Entries that no proof in the envelope reaches are attested by the administrators who sign the version. Later
-//     versions check them when a proof reaches them.
+//   - A NEW entry (one the previous version does not list) must be reached by such a proof, or it is refused
+//     (checkRevokedSignerPositions). An entry the previous version already lists is checked again whenever a proof
+//     reaches it. Nothing is accepted on an administrator's word alone.
+//   - Every administrator the version lists must be signable: the envelope carries a chain proof of that user, rooted at
+//     the administrator's chainRootKeyId, whose root is a Passkey (checkAdminsSignable). A roster cannot freeze on an
+//     administrator that no one can sign for.
 //
 // Revocations of the device-access kind (hsulab.key-revocation/1) are not roster input; see revocation.go.
 
@@ -248,10 +252,87 @@ func memberAt(c DeviceChain, keyID string) bool {
 	return inKeys || inMachines
 }
 
-// signingUsers returns the user of each signer: the chain whose proof in env holds the signing key (or the Passkey of a
-// session key). A signer that no proof places in a chain is refused.
-func (v Verifier) signingUsers(env Envelope, signers []PinnedKey) ([]string, error) {
+// chainRoot returns the root of a replayed chain: its first member, which is the Passkey of a passkey-rooted chain or the
+// self-signed device key of a device-rooted one. A chain whose implicit passkey root has no following link has no
+// member yet, and reports false.
+func chainRoot(c DeviceChain) (PinnedKey, bool) {
+	if len(c.Keys) == 0 {
+		return PinnedKey{}, false
+	}
+	return c.Keys[0], true
+}
+
+// checkAdminsSignable requires every administrator in admins to be signable. env must carry a chain proof of that user
+// whose root is the administrator's chainRootKeyId and is a Passkey, since roster changes need Passkeys. The proofs replay
+// with the previous version's revocations, as the signers do.
+func (v Verifier) checkAdminsSignable(env Envelope, admins []SignerChain, revoked map[string]RevokedKey) error {
+	signable := make([]bool, len(admins))
+	for _, proof := range env.Chains {
+		if len(proof.Links) == 0 {
+			continue
+		}
+		chain, err := v.replayState("", proof.Links, revoked, true)
+		if err != nil {
+			return err
+		}
+		root, ok := chainRoot(chain)
+		if !ok {
+			continue
+		}
+		for i, a := range admins {
+			if a.UserID == chain.UserID && a.RootKeyID == root.ID && root.Type == KeyTypeWebAuthn {
+				signable[i] = true
+			}
+		}
+	}
+	for i, ok := range signable {
+		if !ok {
+			return fail(CodeRosterAdminUnsignable, "administrator %s has no chain proof rooted at a Passkey %s", admins[i].UserID, admins[i].RootKeyID)
+		}
+	}
+	return nil
+}
+
+// attributeSigners returns the administrator user of each signer. A key counts for exactly one administrator: the one
+// whose pinned chain (a chain rooted at that administrator's chainRootKeyId) holds it. Chains rooted anywhere else are
+// ignored, so the order of the proofs in an envelope never changes the result. A key that two administrators' chains
+// hold is refused.
+func attributeSigners(chains []DeviceChain, admins []SignerChain, signers []PinnedKey) ([]string, error) {
+	holders := make([]map[string]bool, len(signers))
+	for _, chain := range chains {
+		root, ok := chainRoot(chain)
+		if !ok || !rootPinned(admins, chain.UserID, root.ID) {
+			continue
+		}
+		for i, k := range signers {
+			if !chain.ownsSigner(k) {
+				continue
+			}
+			if holders[i] == nil {
+				holders[i] = map[string]bool{}
+			}
+			holders[i][chain.UserID] = true
+		}
+	}
 	users := make([]string, len(signers))
+	for i, set := range holders {
+		switch len(set) {
+		case 0:
+			return nil, fail(CodeSignerNotInPreviousSet, "signer %s belongs to no administrator's chain", signers[i].ID)
+		case 1:
+			for u := range set {
+				users[i] = u
+			}
+		default:
+			return nil, fail(CodeSignerNotInPreviousSet, "signer %s is held by %d administrators' chains", signers[i].ID, len(set))
+		}
+	}
+	return users, nil
+}
+
+// signingUsers returns the administrator user of each signer, replaying each proof of env. See attributeSigners.
+func (v Verifier) signingUsers(env Envelope, admins []SignerChain, signers []PinnedKey) ([]string, error) {
+	chains := make([]DeviceChain, 0, len(env.Chains))
 	for _, proof := range env.Chains {
 		if len(proof.Links) == 0 {
 			continue
@@ -260,18 +341,9 @@ func (v Verifier) signingUsers(env Envelope, signers []PinnedKey) ([]string, err
 		if err != nil {
 			return nil, err
 		}
-		for i, k := range signers {
-			if users[i] == "" && chain.ownsSigner(k) {
-				users[i] = chain.UserID
-			}
-		}
+		chains = append(chains, chain)
 	}
-	for i, u := range users {
-		if u == "" {
-			return nil, fail(CodeSignerNotInPreviousSet, "signer %s belongs to no proven chain", signers[i].ID)
-		}
-	}
-	return users, nil
+	return attributeSigners(chains, admins, signers)
 }
 
 // checkRosterSigners verifies env's signatures against pins (the previous version's administrators, or the genesis's
@@ -294,7 +366,7 @@ func (v Verifier) checkRosterSigners(env Envelope, pins []SignerChain, prev []Re
 			return fail(CodeRosterSignerWeak, "admin roster changes need a Passkey; key %s is refused", k.ID)
 		}
 	}
-	users, err := v.signingUsers(env, signers)
+	users, err := v.signingUsers(env, pins, signers)
 	if err != nil {
 		return err
 	}
@@ -325,6 +397,9 @@ func (v Verifier) AcceptGenesisRoster(env Envelope, pinnedHash string) (RosterSt
 	}
 	if len(doc.RevokedSigners) != 0 {
 		return RosterState{}, fail(CodeDocumentInvalid, "the genesis roster revokes no signer; revokedSigners must be empty")
+	}
+	if err := v.checkAdminsSignable(env, doc.Admins, nil); err != nil {
+		return RosterState{}, err
 	}
 	if err := v.checkRosterSigners(env, doc.Admins, nil, doc, RequiredRosterSigners(RosterState{})); err != nil {
 		return RosterState{}, err
@@ -359,6 +434,9 @@ func (v Verifier) AcceptRoster(state RosterState, env Envelope) (RosterState, er
 	if err := checkRevokedSignersCumulative(state.RevokedSigners, doc.RevokedSigners); err != nil {
 		return RosterState{}, err
 	}
+	if err := v.checkAdminsSignable(env, doc.Admins, revokedKeys(state.RevokedSigners)); err != nil {
+		return RosterState{}, err
+	}
 	if err := v.checkRosterSigners(env, state.Admins, state.RevokedSigners, doc, RequiredRosterSigners(state)); err != nil {
 		return RosterState{}, err
 	}
@@ -374,22 +452,36 @@ func (v Verifier) AcceptRoster(state RosterState, env Envelope) (RosterState, er
 	}, nil
 }
 
+// ResolveRosterHistory replays the whole roster from its pinned genesis and returns the state of every version, in
+// order: element n is version n+1. Its inputs are the pinned hash and the envelopes, nothing else. A key revocation that
+// names an earlier roster version is checked against that version's administrators (VerifyKeyRevocation). An error
+// names the first version that fails, and then no states are returned.
+func (v Verifier) ResolveRosterHistory(pinnedGenesisHash string, versions []Envelope) ([]RosterState, error) {
+	if len(versions) == 0 {
+		return nil, fail(CodeDocumentInvalid, "roster chain is empty")
+	}
+	state, err := v.AcceptGenesisRoster(versions[0], pinnedGenesisHash)
+	if err != nil {
+		return nil, err
+	}
+	history := []RosterState{state}
+	for _, env := range versions[1:] {
+		if state, err = v.AcceptRoster(state, env); err != nil {
+			return nil, err
+		}
+		history = append(history, state)
+	}
+	return history, nil
+}
+
 // ResolveRoster replays the whole roster from its pinned genesis and returns the state of the last version. It is the
 // single entry point a verifier needs for the roster: its inputs are the pinned hash and the envelopes, nothing else.
 // versions[0] is the genesis, and versions[n] is version n+1. An error names the first version that fails, and then
 // the state is empty.
 func (v Verifier) ResolveRoster(pinnedGenesisHash string, versions []Envelope) (RosterState, error) {
-	if len(versions) == 0 {
-		return RosterState{}, fail(CodeDocumentInvalid, "roster chain is empty")
-	}
-	state, err := v.AcceptGenesisRoster(versions[0], pinnedGenesisHash)
+	history, err := v.ResolveRosterHistory(pinnedGenesisHash, versions)
 	if err != nil {
 		return RosterState{}, err
 	}
-	for _, env := range versions[1:] {
-		if state, err = v.AcceptRoster(state, env); err != nil {
-			return RosterState{}, err
-		}
-	}
-	return state, nil
+	return history[len(history)-1], nil
 }

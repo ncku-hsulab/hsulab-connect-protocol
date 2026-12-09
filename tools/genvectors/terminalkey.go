@@ -77,6 +77,9 @@ func terminalKeyVectors() terminalFile {
 	}
 	day := 24 * time.Hour
 	recent := browser.delegation(passkey, now.Add(-5*time.Minute), 30*day)
+	// Signed 20 minutes ago: the terminal key issued 18 minutes ago is inside the window of that sign-in, but the window
+	// closed at 15 minutes before now, so the document is too old to accept (CheckHighRisk's lower bound).
+	signIn20 := browser.delegation(passkey, now.Add(-20*time.Minute), 30*day)
 	old := browser.delegation(passkey, now.Add(-3*time.Hour), 30*day)
 	cliPayload := terminalDoc(userA, now, 8*time.Hour)
 	accepted := func(signer, delegator, open string) terminalExpect {
@@ -101,6 +104,8 @@ func terminalKeyVectors() terminalFile {
 			accepted(browser.pin.ID, passkey.pin.ID, "")),
 		base("accepted, but no new stream: issued more than 10 minutes ago", byPasskey(userA, now.Add(-20*time.Minute), 8*time.Hour), nil,
 			accepted(passkey.pin.ID, "", policy.CodeTerminalKeyClosed)),
+		base("rejected: signed by a session key after its high-risk window has closed", bySession(now.Add(-18*time.Minute)), &signIn20,
+			terminalExpect{Reject: policy.CodeSessionKeyStale}),
 		base("rejected: signed by a session key hours after its sign-in", bySession(now), &old,
 			terminalExpect{Reject: policy.CodeSessionKeyStale}),
 		base("rejected: a session-key signature without its delegation", bySession(now), nil,

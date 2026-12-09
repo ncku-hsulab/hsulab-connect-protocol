@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"reflect"
 	"slices"
 	"time"
 
@@ -216,6 +217,9 @@ func decodePayloadBytes(env Envelope) ([]byte, error) {
 
 // decodeStrict decodes one JSON value into out, rejecting unknown fields and trailing data.
 func decodeStrict(data []byte, out any) error {
+	if err := checkExactKeys(data, reflect.TypeOf(out)); err != nil {
+		return err
+	}
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(out); err != nil {

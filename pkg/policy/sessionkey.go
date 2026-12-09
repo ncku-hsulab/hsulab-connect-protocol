@@ -160,14 +160,20 @@ func (v Verifier) VerifyDelegation(env Envelope, passkeys []PinnedKey, now time.
 }
 
 // CheckHighRisk applies the high-risk window to the session keys among signers: each must have signed within
-// HighRiskWindow after its delegation (and not more than MaxClockSkew before it), by the document's issuedAt.
-func CheckHighRisk(signers []PinnedKey, issuedAt time.Time) error {
+// HighRiskWindow after its delegation (and not more than MaxClockSkew before it), by the document's issuedAt. The
+// document must also be recent by the verifier's clock now: its issuedAt may not be earlier than
+// now - MaxClockSkew - HighRiskWindow. So a session-signed high-risk document cannot be presented after its window has
+// closed, even while the session key's delegation is still valid.
+func CheckHighRisk(signers []PinnedKey, issuedAt, now time.Time) error {
 	for _, k := range signers {
 		if k.Session == nil {
 			continue
 		}
 		if issuedAt.Before(k.Session.IssuedAt.Add(-MaxClockSkew)) || issuedAt.After(k.Session.IssuedAt.Add(HighRiskWindow)) {
 			return fail(CodeSessionKeyStale, "session key %s signed a high-risk document more than %s after its sign-in", k.ID, HighRiskWindow)
+		}
+		if issuedAt.Before(now.Add(-MaxClockSkew - HighRiskWindow)) {
+			return fail(CodeSessionKeyStale, "session key %s signed a high-risk document dated %s, before the high-risk window at %s", k.ID, issuedAt.UTC().Format(time.RFC3339), now.UTC().Format(time.RFC3339))
 		}
 	}
 	return nil

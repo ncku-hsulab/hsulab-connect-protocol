@@ -205,7 +205,7 @@ func (v Verifier) VerifyTerminalKey(env Envelope, chain DeviceChain, delegation 
 		if _, err := v.VerifyEnvelope(env, []PinnedKey{session}); err != nil {
 			return TerminalKey{}, err
 		}
-		if err := CheckHighRisk([]PinnedKey{session}, doc.IssuedAt.Time); err != nil {
+		if err := CheckHighRisk([]PinnedKey{session}, doc.IssuedAt.Time, now); err != nil {
 			return TerminalKey{}, err
 		}
 		out.DelegationKeyID = grant.PasskeyKeyID

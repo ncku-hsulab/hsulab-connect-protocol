@@ -8,9 +8,14 @@ import (
 
 // Limits on chain proofs carried by one envelope. They bound the work a verifier does before
 // it checks any signature.
+//
+// MaxChainLinks is the most links in one chain proof, and every check that counts a chain reads this one constant. An
+// administrator's chain gains a link for each approved machine, so 32 was too small for a long-lived account. 1024 links
+// of a passkey-rooted chain are about 1.5 MB of JSON, so MaxRequesterProof is sized for it. An envelope carries at most
+// MaxChainProofs proofs, so its chain links total at most MaxChainProofs * MaxChainLinks.
 const (
 	MaxChainProofs = 8
-	MaxChainLinks  = 32
+	MaxChainLinks  = 1024
 )
 
 // SignerChain pins one user's device-link chain as a signer of machine-policy/1 (PROTOCOL.md

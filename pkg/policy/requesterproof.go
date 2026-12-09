@@ -6,8 +6,8 @@ import (
 )
 
 // MaxRequesterProof bounds the JSON bytes of a requester proof: at most MaxChainLinks link envelopes, plus a
-// delegation and a terminal key in v2.
-const MaxRequesterProof = 256 << 10
+// delegation and a terminal key in v2. It is sized for MaxChainLinks passkey-rooted links of about 1.5 KB each.
+const MaxRequesterProof = 2 << 20
 
 // RequesterProof is what a requester sends after the StreamHeader of a data stream so the target can prove
 // who is asking (PROTOCOL.md 12.8, "Requester proof v2").

@@ -267,7 +267,7 @@ func (s MachineState) AcceptPolicy(env Envelope, v Verifier, now time.Time) (Mac
 	// A session key signs a high-risk version only within HighRiskWindow of its sign-in, and never dates one
 	// before the version it replaces (PROTOCOL.md 12.3). A machine-key (local reset) version is not a session one.
 	if signedBySession(signers) && HighRisk(s.Previous, doc) {
-		if err := CheckHighRisk(signers, doc.IssuedAt.Time); err != nil {
+		if err := CheckHighRisk(signers, doc.IssuedAt.Time, now); err != nil {
 			return MachinePolicy{}, MachineState{}, err
 		}
 		if s.Previous != nil && doc.IssuedAt.Before(s.Previous.IssuedAt.Time) {
