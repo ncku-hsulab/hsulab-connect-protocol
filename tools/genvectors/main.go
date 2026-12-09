@@ -24,7 +24,6 @@ import (
 	"math/big"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/fxamacker/cbor/v2"
@@ -1175,92 +1174,6 @@ func accountRemovalVectors() accountRemovalFile {
 	return accountRemovalFile{Format: formatName, Suite: "account-removal", Cases: cases}
 }
 
-// ---- portal key pin (hsulab.portal-key-pin/1) ----
-
-type portalKeyPinFile struct {
-	Format string          `json:"format"`
-	Suite  string          `json:"suite"`
-	Cases  []portalPinCase `json:"cases"`
-}
-
-// portalPinCase is one pin document checked against a machine state.
-type portalPinCase struct {
-	Name     string          `json:"name"`
-	Now      string          `json:"now"`
-	Verifier verifierJSON    `json:"verifier"`
-	Initial  stateJSON       `json:"initial"`
-	Envelope policy.Envelope `json:"envelope"`
-	Expect   expectJSON      `json:"expect"`
-}
-
-func portalKeyPinVectors() portalKeyPinFile {
-	userA := newUserChain(userA, ed25519Key("device A root"), "A root")
-	a2 := ed25519Key("device A2")
-	userA.add(userA.root, a2, "A2")
-	chainA := proof(userA.links...)
-	machine := machineKey().pin.ID
-	state := stateJSON{
-		Kind:      "LAB",
-		MachineID: machineID, OwnerUserID: ownerUser, MachineKeyID: machine, Version: 1,
-		HeadHash: policy.EncodeBase64URL(label("head v1")), Signers: []policy.SignerChain{userA.pin()},
-		RevokedGrantIDs: []string{}, RevokedDeviceKeys: []revokedKeyJSON{},
-	}
-	at := policy.NewTimestamp
-	doc := func(d policy.PortalKeyPin) []byte {
-		out, err := jcs.Marshal(d)
-		must(err)
-		return out
-	}
-	kidA := "sha256:" + strings.Repeat("a", 64)
-	kidB := "sha256:" + strings.Repeat("b", 64)
-	base := func(kids ...string) policy.PortalKeyPin {
-		return policy.PortalKeyPin{Type: policy.TypePortalKeyPin, Kids: kids, IssuedAt: at(now.Add(-2 * time.Minute))}
-	}
-	signedBy := func(payload []byte, k keyPair, chains []policy.ChainProof) policy.Envelope {
-		return policy.Envelope{Payload: policy.EncodeBase64URL(payload), Signatures: []policy.Signature{k.sign(payload)}, Chains: chains}
-	}
-	stranger := ed25519Key("portal pin outsider")
-	future := base(kidA)
-	future.IssuedAt = at(now.Add(10 * time.Minute))
-	wrongType := base(kidA)
-	wrongType.Type = policy.TypeAccountRemoval
-	empty := base()
-	badKid := base("sha256:XYZ")
-	dupes := base(kidA, kidA)
-
-	cases := []portalPinCase{
-		{
-			Name: "accepted: pin signed by a device of a pinned chain", Now: nowString(), Verifier: verifier(), Initial: state,
-			Envelope: signedBy(doc(base(kidA, kidB)), a2, chainA), Expect: expectJSON{Accept: true},
-		},
-		{
-			Name: "rejected: signer chain is not pinned", Now: nowString(), Verifier: verifier(), Initial: state,
-			Envelope: policy.Envelope{Payload: policy.EncodeBase64URL(doc(base(kidA))), Signatures: []policy.Signature{stranger.sign(doc(base(kidA)))}}, Expect: expectJSON{Reject: "signer_not_in_previous_set"},
-		},
-		{
-			Name: "rejected: issuedAt ahead of the clock", Now: nowString(), Verifier: verifier(), Initial: state,
-			Envelope: signedBy(doc(future), a2, chainA), Expect: expectJSON{Reject: "issued_in_future"},
-		},
-		{
-			Name: "rejected: wrong type", Now: nowString(), Verifier: verifier(), Initial: state,
-			Envelope: signedBy(doc(wrongType), a2, chainA), Expect: expectJSON{Reject: "document_type_mismatch"},
-		},
-		{
-			Name: "rejected: no kids", Now: nowString(), Verifier: verifier(), Initial: state,
-			Envelope: signedBy(doc(empty), a2, chainA), Expect: expectJSON{Reject: "portal_key_pin_invalid"},
-		},
-		{
-			Name: "rejected: malformed kid", Now: nowString(), Verifier: verifier(), Initial: state,
-			Envelope: signedBy(doc(badKid), a2, chainA), Expect: expectJSON{Reject: "portal_key_pin_invalid"},
-		},
-		{
-			Name: "rejected: duplicate kid", Now: nowString(), Verifier: verifier(), Initial: state,
-			Envelope: signedBy(doc(dupes), a2, chainA), Expect: expectJSON{Reject: "portal_key_pin_invalid"},
-		},
-	}
-	return portalKeyPinFile{Format: formatName, Suite: "portal-key-pin", Cases: cases}
-}
-
 func mustJSON(v any) []byte {
 	out, err := jcs.Marshal(v)
 	must(err)
@@ -1295,8 +1208,6 @@ func main() {
 	write(dir, "single-signer.json", singleFile{Format: formatName, Suite: "single-signer", Cases: singleCases()})
 
 	write(dir, "account-removal.json", accountRemovalVectors())
-
-	write(dir, "portal-key-pin.json", portalKeyPinVectors())
 
 	write(dir, "passkey-root.json", passkeyRootVectors())
 

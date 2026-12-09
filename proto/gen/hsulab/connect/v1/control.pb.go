@@ -1492,8 +1492,8 @@ func (x *PortalKeys) GetJwks() []byte {
 // Reduction is one owner-initiated access reduction on this machine (12.1 U1-U4). kind is one of
 // disable_ssh, disable_portal_cert, remove_service, unpublish_route, disable_admins,
 // disable_shared_server, remove_grantee_account. target is the service, route or account the
-// reduction names; empty when the kind needs none. A daemon keeps a reduction overlay until a policy
-// version issued after server_time is accepted.
+// reduction names; empty when the kind needs none. seq is the reduction's feed position. A daemon keeps a reduction
+// until it accepts a policy version with a greater Policy.feed_seq, or until a Welcome replay ends without it.
 type Reduction struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Seq           uint64                 `protobuf:"varint,1,opt,name=seq,proto3" json:"seq,omitempty"`
@@ -2522,7 +2522,11 @@ func (x *MetricsMode) GetIntervalMs() uint32 {
 type Policy struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Canonical envelope bytes (see docs/PROTOCOL.md section 3).
-	Envelope      []byte `protobuf:"bytes,1,opt,name=envelope,proto3" json:"envelope,omitempty"`
+	Envelope []byte `protobuf:"bytes,1,opt,name=envelope,proto3" json:"envelope,omitempty"`
+	// The feed position of the policy item that accepted this version (v0.19.0). Connect clears the reductions of the
+	// machine accepted before it (Reduction.seq < feed_seq), so a daemon that accepts this version clears the same
+	// ones, live or during the Welcome replay. 0 only from a relay that does not know it; such a version clears nothing.
+	FeedSeq       uint64 `protobuf:"varint,2,opt,name=feed_seq,json=feedSeq,proto3" json:"feed_seq,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2562,6 +2566,13 @@ func (x *Policy) GetEnvelope() []byte {
 		return x.Envelope
 	}
 	return nil
+}
+
+func (x *Policy) GetFeedSeq() uint64 {
+	if x != nil {
+		return x.FeedSeq
+	}
+	return 0
 }
 
 type Revocations struct {
@@ -4510,9 +4521,10 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"used_bytes\x18\x02 \x01(\x04R\tusedBytes\".\n" +
 	"\vMetricsMode\x12\x1f\n" +
 	"\vinterval_ms\x18\x01 \x01(\rR\n" +
-	"intervalMs\"$\n" +
+	"intervalMs\"?\n" +
 	"\x06Policy\x12\x1a\n" +
-	"\benvelope\x18\x01 \x01(\fR\benvelope\"T\n" +
+	"\benvelope\x18\x01 \x01(\fR\benvelope\x12\x19\n" +
+	"\bfeed_seq\x18\x02 \x01(\x04R\afeedSeq\"T\n" +
 	"\vRevocations\x12\x10\n" +
 	"\x03seq\x18\x01 \x01(\x04R\x03seq\x123\n" +
 	"\x05items\x18\x02 \x03(\v2\x1d.hsulab.connect.v1.RevocationR\x05items\"\x8b\x02\n" +

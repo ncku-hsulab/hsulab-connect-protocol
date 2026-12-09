@@ -210,8 +210,6 @@ device does not disable devices it enrolled before the revocation.
   `noiseKey`; a MACHINE key signing a later device link (`signer_not_in_previous_set`); unknown link kind.
 - **Account removal:** accepted; unpinned signer; stale (`account_removal_stale`, 25 h old); future; another
   machine; wrong type; duplicate or uppercase account; empty accounts; malformed `removalId`.
-- **Portal key pin (`portal-key-pin.json`):** accepted; unpinned signer; future; wrong type; no kids; malformed
-  kid; duplicate kid.
 - **Local reset (`policy-chain.json`, "local reset" cases):** a version signed by the pinned machine key is accepted and
   re-pins the signers; the same version is refused when the state does not pin the machine key.
 - **JCS:** key order including the RFC 8785 UTF-16 example, escapes, negative zero, and rejection of

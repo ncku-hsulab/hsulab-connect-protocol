@@ -284,47 +284,6 @@ func TestAccountRemovalVectors(t *testing.T) {
 	}
 }
 
-// TestPortalKeyPinVectors checks hsulab.portal-key-pin/1 documents against the machine's signer set.
-func TestPortalKeyPinVectors(t *testing.T) {
-	var file struct {
-		Cases []struct {
-			Name     string         `json:"name"`
-			Now      string         `json:"now"`
-			Verifier vectorVerifier `json:"verifier"`
-			Initial  struct {
-				MachineID    string               `json:"machineId"`
-				MachineKeyID string               `json:"machineKeyId"`
-				OwnerUserID  string               `json:"ownerUserId"`
-				Version      uint64               `json:"version"`
-				HeadHash     string               `json:"headHash"`
-				Signers      []policy.SignerChain `json:"signers"`
-			} `json:"initial"`
-			Envelope policy.Envelope `json:"envelope"`
-			Expect   vectorExpect    `json:"expect"`
-		} `json:"cases"`
-	}
-	loadVectors(t, "portal-key-pin.json", &file)
-	for _, c := range file.Cases {
-		t.Run(c.Name, func(t *testing.T) {
-			state := policy.NewMachineState(c.Initial.MachineID, c.Initial.MachineKeyID, c.Initial.Signers)
-			state.Version = c.Initial.Version
-			state.HeadHash = c.Initial.HeadHash
-			state.OwnerUserID = c.Initial.OwnerUserID
-			v := policy.Verifier{RPID: c.Verifier.RPID, Origins: c.Verifier.Origins}
-			_, err := policy.AcceptPortalKeyPin(c.Envelope, state, v, parseNow(t, c.Now))
-			if c.Expect.Reject != "" {
-				if got := policy.CodeOf(err); got != c.Expect.Reject {
-					t.Fatalf("code %q (%v), want %q", got, err, c.Expect.Reject)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-		})
-	}
-}
-
 // TestPasskeyRootVectors replays passkey-rooted chains (testdata/vectors/passkey-root.json). A case
 // is accepted with the verified length, head and member keys, or rejected with an exact code.
 func TestPasskeyRootVectors(t *testing.T) {

@@ -57,7 +57,6 @@ const (
 	CodeMachineLinkInvalid          = "machine_link_invalid"
 	CodeAccountRemovalInvalid       = "account_removal_invalid"
 	CodeAccountRemovalStale         = "account_removal_stale"
-	CodePortalKeyPinInvalid         = "portal_key_pin_invalid"
 	CodePasskeyRootUnlinked         = "passkey_root_unlinked" //nolint:gosec // a stable error code, not a credential
 	CodeApprovalInvalid             = "enrollment_approval_invalid"
 	// Login-bound browser signing (PROTOCOL.md 12.3).

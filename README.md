@@ -61,6 +61,10 @@ a field, or changes a canonical form or a signature rule, needs a new protocol v
 
 ### Change notes
 
+- v0.19.0: `Policy.feed_seq` (field 2), the feed position of the policy item that accepted the version. A daemon that
+  accepts the version clears its reductions with `Reduction.seq < feed_seq`, the reductions Connect cleared, live or
+  during the Welcome replay. The `hsulab.portal-key-pin/1` document type, `AcceptPortalKeyPin`, its error code and its
+  vectors are deleted (no user since v0.18.0).
 - v0.18.0 (breaking, v0.x): `Envelope.directory_status` (field 17) and `Envelope.portal_key_pin` (field 36) are
   reserved, and the `DirectoryStatus` and `PortalKeyPin` messages are gone. The daemon trusts the Portal key set the
   Portal origin serves over TLS, so it reports no kid trust state and accepts no pins.

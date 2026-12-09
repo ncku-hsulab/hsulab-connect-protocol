@@ -190,8 +190,8 @@ message PortalKeys {
 // Reduction is one owner-initiated access reduction on this machine (12.1 U1-U4). kind is one of
 // disable_ssh, disable_portal_cert, remove_service, unpublish_route, disable_admins,
 // disable_shared_server, remove_grantee_account. target is the service, route or account the
-// reduction names; empty when the kind needs none. A daemon keeps a reduction overlay until a policy
-// version issued after server_time is accepted.
+// reduction names; empty when the kind needs none. seq is the reduction's feed position. A daemon keeps a reduction
+// until it accepts a policy version with a greater Policy.feed_seq, or until a Welcome replay ends without it.
 message Reduction {
   uint64 seq = 1;
   string kind = 2;
@@ -331,6 +331,10 @@ message MetricsMode {
 message Policy {
   // Canonical envelope bytes (see docs/PROTOCOL.md section 3).
   bytes envelope = 1;
+  // The feed position of the policy item that accepted this version (v0.19.0). Connect clears the reductions of the
+  // machine accepted before it (Reduction.seq < feed_seq), so a daemon that accepts this version clears the same
+  // ones, live or during the Welcome replay. 0 only from a relay that does not know it; such a version clears nothing.
+  uint64 feed_seq = 2;
 }
 
 message Revocations {
