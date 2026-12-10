@@ -30,7 +30,8 @@ type Client struct {
 	// (TunnelCA). It exists for tests; never set it to the system roots, which a TLS-inspecting proxy controls.
 	TunnelRoots *x509.CertPool
 
-	// Stagger, Budget and Reprobe override RaceStagger, RaceBudget and ReprobeInterval when set.
+	// Stagger and Reprobe override RaceStagger and ReprobeInterval when set.
+	// Budget overrides the per-attempt budget for every kind when set.
 	Stagger time.Duration
 	Budget  time.Duration
 	Reprobe time.Duration
@@ -61,7 +62,9 @@ func (c *Client) DialPath(ctx context.Context, target Target, opts DialOptions) 
 	if err != nil {
 		return nil, err
 	}
-	res, err := c.race(ctx, target, tlsConf, order)
+	res, err := c.race(ctx, order, func(ctx context.Context, kind Kind) (carrier, error) {
+		return c.dialCarrier(ctx, kind, target, tlsConf)
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -72,7 +75,7 @@ func (c *Client) DialPath(ctx context.Context, target Target, opts DialOptions) 
 	var onUpgrade func(Kind)
 	if opts.Force == "" {
 		redial = func(ctx context.Context) (carrier, error) {
-			qctx, cancel := context.WithTimeout(ctx, c.budget())
+			qctx, cancel := context.WithTimeout(ctx, c.budget(KindQUIC))
 			defer cancel()
 			return c.dialCarrier(qctx, KindQUIC, target, tlsConf)
 		}
@@ -129,8 +132,8 @@ type attemptResult struct {
 
 // race starts the attempts with their stagger and returns the first to connect. The others are
 // canceled and any session they had already opened is closed before race returns.
-func (c *Client) race(ctx context.Context, target Target, tlsConf *tls.Config, order []Kind) (attemptResult, error) {
-	bctx, cancel := context.WithTimeout(ctx, c.budget())
+func (c *Client) race(ctx context.Context, order []Kind, dial func(context.Context, Kind) (carrier, error)) (attemptResult, error) {
+	rctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
 	results := make(chan attemptResult, len(order))
@@ -140,11 +143,13 @@ func (c *Client) race(ctx context.Context, target Target, tlsConf *tls.Config, o
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if !sleepCtx(bctx, time.Duration(i)*stagger) {
-				results <- attemptResult{kind: kind, err: bctx.Err()}
+			if !sleepCtx(rctx, time.Duration(i)*stagger) {
+				results <- attemptResult{kind: kind, err: rctx.Err()}
 				return
 			}
-			car, err := c.dialCarrier(bctx, kind, target, tlsConf)
+			attemptCtx, cancel := context.WithTimeout(rctx, c.budget(kind))
+			defer cancel()
+			car, err := dial(attemptCtx, kind)
 			results <- attemptResult{kind: kind, car: car, err: err}
 		}()
 	}
@@ -199,9 +204,12 @@ func (c *Client) stagger() time.Duration {
 	return RaceStagger
 }
 
-func (c *Client) budget() time.Duration {
+func (c *Client) budget(kind Kind) time.Duration {
 	if c.Budget > 0 {
 		return c.Budget
+	}
+	if kind == KindWS || kind == KindWSTunnel {
+		return WebSocketRaceBudget
 	}
 	return RaceBudget
 }

@@ -7,8 +7,6 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
-	"net"
-	"net/http"
 	"net/url"
 	"time"
 
@@ -67,10 +65,6 @@ func dialTunnel(ctx context.Context, tunnelURL string, tlsConf *tls.Config, root
 	if err != nil {
 		return nil, err
 	}
-	proxy, err := proxyFor(u)
-	if err != nil {
-		return nil, fmt.Errorf("transport: proxy setting: %w", err)
-	}
 	// Outer leg: no client certificate, the tunnel host's own name, the roots of the base configuration (nil: the
 	// system roots, which include a TLS-inspecting proxy's CA where one is installed).
 	outer := &tls.Config{
@@ -79,22 +73,8 @@ func dialTunnel(ctx context.Context, tunnelURL string, tlsConf *tls.Config, root
 		NextProtos: []string{WebSocketALPN},
 		MinVersion: tls.VersionTLS12,
 	}
-	ht := &http.Transport{
-		TLSClientConfig:     outer,
-		TLSHandshakeTimeout: wsHandshakeTimeout,
-		DialTLSContext: func(ctx context.Context, _, addr string) (net.Conn, error) {
-			return dialTLSHTTP1(ctx, addr, outer, proxy)
-		},
-	}
-	ws, resp, err := websocket.Dial(ctx, tunnelURL, &websocket.DialOptions{
-		HTTPClient:      &http.Client{Transport: ht},
-		CompressionMode: websocket.CompressionDisabled,
-	})
-	if resp != nil && resp.Body != nil {
-		_ = resp.Body.Close()
-	}
+	ws, err := openWebSocket(ctx, tunnelURL, outer)
 	if err != nil {
-		ht.CloseIdleConnections()
 		return nil, err
 	}
 	nc := websocket.NetConn(context.Background(), ws, websocket.MessageBinary)
@@ -107,17 +87,22 @@ func dialTunnel(ctx context.Context, tunnelURL string, tlsConf *tls.Config, root
 	tc := tls.Client(nc, inner)
 	hctx, cancel := context.WithTimeout(ctx, TunnelHandshakeTimeout)
 	defer cancel()
-	if err := tc.HandshakeContext(hctx); err != nil {
-		_ = nc.Close()
+	finish := wsStage(ctx, "inner_tls")
+	err = tc.HandshakeContext(hctx)
+	if err != nil {
+		finish("", 0, err)
+		_ = ws.CloseNow()
 		return nil, fmt.Errorf("tunnel: inner tls: %w", err)
 	}
-	if err := CheckALPN(tc.ConnectionState()); err != nil {
-		_ = tc.Close()
+	err = CheckALPN(tc.ConnectionState())
+	finish("", 0, err)
+	if err != nil {
+		_ = ws.CloseNow()
 		return nil, err
 	}
 	sess, err := yamux.Client(tc, YamuxConfig())
 	if err != nil {
-		_ = tc.Close()
+		_ = ws.CloseNow()
 		return nil, err
 	}
 	// The pings outlive the dial; the session's end stops them.

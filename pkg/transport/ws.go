@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/http/httptrace"
 	"net/url"
 	"time"
 
@@ -49,6 +50,21 @@ func dialWS(ctx context.Context, wsURL string, tlsConf *tls.Config) (carrier, er
 	// The WebSocket path is HTTP/1.1. Override ALPN here, so no caller can offer hsulab-connect/1.
 	wsConf := tlsConf.Clone()
 	wsConf.NextProtos = []string{WebSocketALPN}
+	ws, err := openWebSocket(ctx, wsURL, wsConf)
+	if err != nil {
+		return nil, err
+	}
+	nc := websocket.NetConn(context.Background(), ws, websocket.MessageBinary)
+	sess, err := yamux.Client(nc, YamuxConfig())
+	if err != nil {
+		_ = nc.Close()
+		return nil, err
+	}
+	return yamuxCarrier{sess}, nil
+}
+
+// openWebSocket shares the proxy, outer TLS and upgrade path between both WebSocket carriers.
+func openWebSocket(ctx context.Context, wsURL string, conf *tls.Config) (*websocket.Conn, error) {
 	u, err := url.Parse(wsURL)
 	if err != nil {
 		return nil, err
@@ -57,36 +73,47 @@ func dialWS(ctx context.Context, wsURL string, tlsConf *tls.Config) (carrier, er
 	if err != nil {
 		return nil, fmt.Errorf("transport: proxy setting: %w", err)
 	}
-	// net/http clears NextProtos for WebSocket upgrades, so the configured http/1.1 would never reach the wire, and
-	// through an https:// proxy it would run the proxy's handshake with the relay's name and client certificate.
-	// This dialer therefore opens the connection itself: directly, or through the proxy with CONNECT (an https://
-	// proxy gets its own TLS connection, verified for its own name), and then the end-to-end TLS to the relay.
-	transport := &http.Transport{
-		TLSClientConfig:     wsConf,
-		TLSHandshakeTimeout: wsHandshakeTimeout,
-		DialTLSContext: func(ctx context.Context, _, addr string) (net.Conn, error) {
-			return dialTLSHTTP1(ctx, addr, wsConf, proxy)
+	proxyHost := ""
+	if proxy != nil {
+		proxyHost = proxy.Host
+	}
+	wsObserve(ctx, "proxy", 0, proxyHost, 0, nil)
+
+	// Use our own TLS dialer so the relay's ALPN reaches the wire and an HTTPS proxy never sees its client cert.
+	dialCtx := ctx
+	ht := &http.Transport{
+		TLSClientConfig: conf,
+		DialTLSContext: func(_ context.Context, _, addr string) (net.Conn, error) {
+			// net/http can detach its dial context from the request. This fresh transport belongs to one dial.
+			return dialTLSHTTP1(dialCtx, addr, conf, proxy)
 		},
 	}
-	client := &http.Client{Transport: transport}
-	conn, resp, err := websocket.Dial(ctx, wsURL, &websocket.DialOptions{
-		HTTPClient:      client,
+	var upgradeStart chan time.Time
+	if ctx.Value(wsTraceKey{}) != nil {
+		upgradeStart = make(chan time.Time, 1)
+		ctx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{GotConn: func(httptrace.GotConnInfo) {
+			select {
+			case upgradeStart <- time.Now():
+			default:
+			}
+		}})
+	}
+	ws, resp, err := websocket.Dial(ctx, wsURL, &websocket.DialOptions{
+		HTTPClient:      &http.Client{Transport: ht},
 		CompressionMode: websocket.CompressionDisabled,
 	})
+	select {
+	case start := <-upgradeStart:
+		wsObserve(ctx, "ws_upgrade", time.Since(start), "", wsHTTPStatus(resp), err)
+	default:
+	}
 	if resp != nil && resp.Body != nil {
 		_ = resp.Body.Close()
 	}
 	if err != nil {
-		transport.CloseIdleConnections()
-		return nil, err
+		ht.CloseIdleConnections()
 	}
-	nc := websocket.NetConn(context.Background(), conn, websocket.MessageBinary)
-	sess, err := yamux.Client(nc, YamuxConfig())
-	if err != nil {
-		_ = nc.Close()
-		return nil, err
-	}
-	return yamuxCarrier{sess}, nil
+	return ws, err
 }
 
 // dialTLSHTTP1 reaches addr, directly or through proxy, and completes a TLS handshake with conf, offering the ALPN
@@ -97,8 +124,10 @@ func dialTLSHTTP1(ctx context.Context, addr string, conf *tls.Config, proxy *url
 	if proxy != nil {
 		raw, err = dialViaProxy(ctx, proxy, addr, conf.RootCAs)
 	} else {
+		finish := wsStage(ctx, "socket")
 		var d net.Dialer
-		raw, err = d.DialContext(ctx, "tcp", addr)
+		raw, err = d.DialContext(wsDNSTrace(ctx), "tcp", addr)
+		finish("", 0, err)
 	}
 	if err != nil {
 		return nil, err
@@ -115,7 +144,10 @@ func dialTLSHTTP1(ctx context.Context, addr string, conf *tls.Config, proxy *url
 	hctx, cancel := context.WithTimeout(ctx, wsHandshakeTimeout)
 	defer cancel()
 	conn := tls.Client(raw, c)
-	if err := conn.HandshakeContext(hctx); err != nil {
+	finish := wsStage(ctx, "tls")
+	err = conn.HandshakeContext(hctx)
+	finish(wsIssuer(conn.ConnectionState()), 0, err)
+	if err != nil {
 		_ = raw.Close()
 		return nil, err
 	}
@@ -125,7 +157,9 @@ func dialTLSHTTP1(ctx context.Context, addr string, conf *tls.Config, proxy *url
 // dialViaProxy opens a CONNECT tunnel to addr through an http:// or https:// proxy. An https:// proxy is reached over
 // TLS verified for the proxy's own name against roots (nil: the system roots); it never sees the client certificate.
 // Errors start with "proxyconnect" and name the proxy without its credentials.
-func dialViaProxy(ctx context.Context, proxy *url.URL, addr string, roots *x509.CertPool) (net.Conn, error) {
+func dialViaProxy(ctx context.Context, proxy *url.URL, addr string, roots *x509.CertPool) (_ net.Conn, err error) {
+	finish := wsStage(ctx, "proxy_connect")
+	defer func() { finish("", 0, err) }()
 	port := proxy.Port()
 	switch proxy.Scheme {
 	case "http":
@@ -141,7 +175,7 @@ func dialViaProxy(ctx context.Context, proxy *url.URL, addr string, roots *x509.
 	}
 	proxyAddr := net.JoinHostPort(proxy.Hostname(), port)
 	var d net.Dialer
-	conn, err := d.DialContext(ctx, "tcp", proxyAddr)
+	conn, err := d.DialContext(wsDNSTrace(ctx), "tcp", proxyAddr)
 	if err != nil {
 		return nil, fmt.Errorf("proxyconnect %s: %w", proxyAddr, err)
 	}
@@ -158,9 +192,10 @@ func dialViaProxy(ctx context.Context, proxy *url.URL, addr string, roots *x509.
 		}
 		conn = tc
 	}
-	if deadline, ok := hctx.Deadline(); ok {
-		_ = conn.SetDeadline(deadline)
-	}
+	deadline, _ := hctx.Deadline()
+	_ = conn.SetDeadline(deadline)
+	stop := context.AfterFunc(hctx, func() { _ = conn.SetDeadline(time.Now()) })
+	defer stop()
 	req := &http.Request{
 		Method: http.MethodConnect,
 		URL:    &url.URL{Opaque: addr},
@@ -182,10 +217,14 @@ func dialViaProxy(ctx context.Context, proxy *url.URL, addr string, roots *x509.
 	}
 	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return fail(fmt.Errorf("proxy answered %s", resp.Status))
+		return fail(fmt.Errorf("proxy answered HTTP %d", resp.StatusCode))
 	}
 	if br.Buffered() > 0 {
 		return fail(errors.New("proxy sent data before the tunnel opened"))
+	}
+	stop()
+	if err := hctx.Err(); err != nil {
+		return fail(err)
 	}
 	_ = conn.SetDeadline(time.Time{})
 	return conn, nil
