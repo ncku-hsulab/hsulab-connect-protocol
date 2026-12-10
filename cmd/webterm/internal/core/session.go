@@ -134,6 +134,9 @@ func (s *Session) connect() string {
 	}
 	s.sizeMu.Unlock()
 	pinned, err := VerifyHostKeys(p.hostKeysDoc, p.machineID, p.machineKey, p.genesisKeyID)
+	if errors.Is(err, ErrHostKeysUnsupported) {
+		return ReasonHostKeysUnsupported
+	}
 	if err != nil {
 		return ReasonHostKey
 	}

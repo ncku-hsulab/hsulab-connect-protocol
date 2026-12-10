@@ -22,6 +22,9 @@ const (
 	// ReasonHostKey is a host key that the signed host-keys document does not pin, or a document that does
 	// not verify.
 	ReasonHostKey = "host_key"
+	// ReasonHostKeysUnsupported is a signed host-keys document whose keys are all of a type this client
+	// cannot parse (for example a post-quantum type). Nothing is pinned, so nothing is connected.
+	ReasonHostKeysUnsupported = "host_keys_unsupported"
 	// ReasonHandshake is a failed Noise handshake or SSH authentication, or a signing callback that failed.
 	ReasonHandshake = "handshake"
 	// ReasonInvalidConfig is a config that does not parse.
