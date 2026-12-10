@@ -39,13 +39,16 @@ const WebSocketPath = "/v1/ws"
 // TunnelPath is the WebSocket tunnel endpoint (wss on a publicly trusted host, then the inner TLS, then yamux).
 const TunnelPath = "/v1/tunnel"
 
-// Timing and limit constants. Values are design decisions (sections 1, 4.4, 7); changing one
-// is a design change.
+// Timing and limit constants are protocol design choices. Race budgets are ceilings measured
+// from the start of each attempt, independent of the stagger.
 const (
 	// RaceStagger is how long QUIC gets alone before TCP+TLS starts in parallel.
 	RaceStagger = 300 * time.Millisecond
-	// RaceBudget is the overall time allowed for the first transport to connect.
+	// RaceBudget bounds each QUIC and TCP attempt.
 	RaceBudget = 3 * time.Second
+	// WebSocketRaceBudget covers proxy CONNECT, outer TLS and HTTP upgrade, and the tunnel's inner TLS.
+	// TLS-inspecting egress can add upstream handshakes and several WAN round trips.
+	WebSocketRaceBudget = wsHandshakeTimeout + TunnelHandshakeTimeout
 	// ReprobeInterval is how often QUIC is retried after a fallback. Only new streams move back.
 	ReprobeInterval = 5 * time.Minute
 

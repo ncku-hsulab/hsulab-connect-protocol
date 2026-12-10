@@ -55,7 +55,8 @@ type connectProxy struct {
 	tunnels []string
 	auth    []string
 	gotCert bool
-	deny    bool
+	deny    int
+	delay   time.Duration
 }
 
 func newConnectProxy(t *testing.T, overTLS bool) *connectProxy {
@@ -72,10 +73,13 @@ func newConnectProxy(t *testing.T, overTLS bool) *connectProxy {
 		if r.TLS != nil && len(r.TLS.PeerCertificates) > 0 {
 			p.gotCert = true
 		}
-		deny := p.deny
+		deny, delay := p.deny, p.delay
 		p.mu.Unlock()
-		if deny {
-			http.Error(w, "no", http.StatusForbidden)
+		if deny != 0 {
+			http.Error(w, "no", deny)
+			return
+		}
+		if !sleepCtx(r.Context(), delay) {
 			return
 		}
 		upstream, err := (&net.Dialer{}).DialContext(r.Context(), "tcp", r.Host)
@@ -208,7 +212,7 @@ func TestWebSocketDirectWithoutProxy(t *testing.T) {
 func TestWebSocketProxyRefusalKeepsCredentialsOut(t *testing.T) {
 	relay, _ := wsRelay(t)
 	proxy := newConnectProxy(t, true)
-	proxy.deny = true
+	proxy.deny = http.StatusForbidden
 	pu, _ := url.Parse(proxy.srv.URL)
 	pu.User = url.UserPassword("ops", "s3cret")
 	useProxy(t, pu)
@@ -236,5 +240,116 @@ func TestWebSocketHTTPSProxyIsVerified(t *testing.T) {
 	}
 	if len(proxy.tunnels) != 0 {
 		t.Fatalf("CONNECT reached an unverified proxy: %v", proxy.tunnels)
+	}
+}
+
+func TestRaceTunnelThroughSlowHTTPSProxy(t *testing.T) {
+	inner := newTestCA(t, "tunnel CA")
+	relay := newTunnelRelay(t, inner.issue(t, "example.com"))
+	proxy := newConnectProxy(t, true)
+	proxy.mu.Lock()
+	proxy.delay = 4 * time.Second
+	proxy.mu.Unlock()
+	u, err := url.Parse(proxy.srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	useProxy(t, u)
+	c := &Client{TunnelRoots: inner.pool}
+	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+	defer cancel()
+	p, err := c.DialPath(ctx, Target{Host: "example.com", TunnelURL: relay.srv.URL + TunnelPath}, DialOptions{
+		TLSConfig: wsClientTLS(t, relay.srv, proxy.srv),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = p.Close() }()
+	if p.Kind() != KindWSTunnel {
+		t.Fatalf("winner = %s", p.Kind())
+	}
+	st, err := p.OpenStream(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = st.Close() }()
+	if _, err := st.Write([]byte("ping")); err != nil {
+		t.Fatal(err)
+	}
+	buf := make([]byte, 4)
+	if _, err := io.ReadFull(st, buf); err != nil || string(buf) != "ping" {
+		t.Fatalf("echo = %q, %v", buf, err)
+	}
+}
+
+func TestTunnelProbeTraceDistinguishesHandshakeFailures(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		stage  string
+		status int
+	}{
+		{"proxy 503", "proxy_connect", 0},
+		{"upgrade timeout", "ws_upgrade", 0},
+		{"inner TLS failure", "inner_tls", http.StatusSwitchingProtocols},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			outer := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if tc.stage == "ws_upgrade" {
+					<-r.Context().Done()
+					return
+				}
+				ws, err := websocket.Accept(w, r, nil)
+				if err == nil {
+					_ = ws.CloseNow()
+				}
+			}))
+			t.Cleanup(outer.Close)
+			proxy := newConnectProxy(t, true)
+			if tc.stage == "proxy_connect" {
+				proxy.mu.Lock()
+				proxy.deny = http.StatusServiceUnavailable
+				proxy.mu.Unlock()
+			}
+			u, err := url.Parse(proxy.srv.URL)
+			if err != nil {
+				t.Fatal(err)
+			}
+			u.User = url.UserPassword("proxy-user", "test-secret")
+			useProxy(t, u)
+			c := &Client{Budget: 500 * time.Millisecond}
+			var mu sync.Mutex
+			var failed, issuer, host string
+			var status int
+			ctx, cancel := c.WebSocketProbeContext(context.Background(), func(stage string, elapsed time.Duration, detail string, code int, err error) {
+				mu.Lock()
+				defer mu.Unlock()
+				if elapsed < 0 {
+					return
+				}
+				switch stage {
+				case "proxy":
+					host = detail
+				case "tls":
+					issuer = detail
+				case "ws_upgrade":
+					status = code
+				}
+				if err != nil {
+					failed = stage
+				}
+			})
+			defer cancel()
+			_, err = c.DialPath(ctx, Target{Host: "example.com", TunnelURL: outer.URL + TunnelPath}, DialOptions{
+				TLSConfig: wsClientTLS(t, outer, proxy.srv), Force: KindWSTunnel,
+			})
+			mu.Lock()
+			defer mu.Unlock()
+			if err == nil || strings.Contains(err.Error(), "test-secret") || host != u.Host || failed != tc.stage || status != tc.status {
+				t.Fatalf("stage %q, status %d, proxy %q, error %v", failed, status, host, err)
+			}
+			if tc.stage != "proxy_connect" && issuer != outer.Certificate().Issuer.CommonName {
+				t.Errorf("issuer = %q, want %q", issuer, outer.Certificate().Issuer.CommonName)
+			}
+		})
 	}
 }
