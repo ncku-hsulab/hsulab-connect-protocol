@@ -613,6 +613,7 @@ message BrowserHello {
 message MeshView {
   repeated MeshMachine machines = 1;
   repeated MeshGroup groups = 2;
+  repeated MeshNeighbor neighbors = 3;
 }
 
 message MeshMachine {
@@ -625,4 +626,18 @@ message MeshMachine {
 message MeshGroup {
   string group_id = 1;
   repeated bytes documents = 2;
+}
+
+// Per-recipient discovery hint. Never carry policy chains or account lists.
+// The grantee initiates. The grantor checks its local policy and returns a
+// signed invite before either side may exchange LAN candidates.
+message MeshNeighbor {
+  bytes card_proof = 1; // JCS docs.CardProof
+  bytes public_key = 2; // enrolled Ed25519 machine key
+  bytes signer_proof = 3; // Portal's short-lived signing-key attestation
+  bytes signer_public_key = 4; // COSE Passkey or Ed25519 user device
+  string root_key_id = 5;
+  string grant_id = 6;
+  bool dial = 7; // this recipient can request an invite
+  bool reciprocal = 8; // both directions have a grant, still one transport
 }
