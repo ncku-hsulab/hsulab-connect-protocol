@@ -100,6 +100,15 @@ policies with a Passkey or CLI device key. A browser session delegation is tempo
 and cannot sign a stored chain. Machine cards and destination invites omit the
 private policy and never grant access on their own.
 
+`MeshView.edges` (field 4) carries dedicated service identities. Each `MeshEdge`
+has a `kind` and Portal's mesh-edge JSON in `signer_proof`. Verify the proof
+against Portal's trusted signing keys and the expected service kind before
+passing its Ed25519 pin to `mesh.VerifyEdgeKey`. The signed node name must
+match that kind. The gateway uses `10.77.0.2` and the web terminal uses
+`10.77.0.3` (`web-terminal`). Neither address is valid for an ordinary
+machine. The service binding still requires a local grant, and web terminal
+logins still require the browser's terminal proof and SSH account checks.
+
 - `pkg/docs` verifies policy and group history, leases, cards and invitation scope.
 - `pkg/identity` opens canonical envelopes under independently pinned keys or chains.
 - `pkg/mesh` verifies transport keys and one-time probes and frames datagrams.

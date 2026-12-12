@@ -614,6 +614,14 @@ message MeshView {
   repeated MeshMachine machines = 1;
   repeated MeshGroup groups = 2;
   repeated MeshNeighbor neighbors = 3;
+  repeated MeshEdge edges = 4;
+}
+
+// A dedicated service is not a user's enrolled machine. Verify Portal's
+// proof against the expected kind before accepting its WireGuard binding.
+message MeshEdge {
+  string kind = 1; // gateway or web-terminal
+  bytes signer_proof = 2; // Portal mesh-edge JSON
 }
 
 message MeshMachine {
