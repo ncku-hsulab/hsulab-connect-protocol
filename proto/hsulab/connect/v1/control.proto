@@ -113,6 +113,9 @@ enum ClientKind {
   CLIENT_KIND_DAEMON = 1;
   // hsulab CLI without a daemon (ssh proxy, temporary expose); identified by the device key.
   CLIENT_KIND_CLI = 2;
+  // Dedicated services on the same control connection, each with its own Portal-attested key.
+  CLIENT_KIND_GATEWAY = 3;
+  CLIENT_KIND_WEB_TERMINAL = 4;
 }
 
 // Hello is the first message on stream 0. The relay answers with Welcome.
@@ -648,4 +651,13 @@ message MeshNeighbor {
   string grant_id = 6;
   bool dial = 7; // this recipient can request an invite
   bool reciprocal = 8; // both directions have a grant, still one transport
+  string machine_id = 9; // destination identified by the verified card
+  repeated MeshRoute routes = 10; // only this gateway's routes, absent for the web terminal
+}
+
+// A scoped routing hint. The target still enforces its own signed policy.
+message MeshRoute {
+  string route_id = 1;
+  string service = 2;
+  uint32 port = 3;
 }

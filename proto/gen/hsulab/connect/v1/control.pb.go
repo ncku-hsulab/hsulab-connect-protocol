@@ -96,6 +96,9 @@ const (
 	ClientKind_CLIENT_KIND_DAEMON ClientKind = 1
 	// hsulab CLI without a daemon (ssh proxy, temporary expose); identified by the device key.
 	ClientKind_CLIENT_KIND_CLI ClientKind = 2
+	// Dedicated services on the same control connection, each with its own Portal-attested key.
+	ClientKind_CLIENT_KIND_GATEWAY      ClientKind = 3
+	ClientKind_CLIENT_KIND_WEB_TERMINAL ClientKind = 4
 )
 
 // Enum value maps for ClientKind.
@@ -104,11 +107,15 @@ var (
 		0: "CLIENT_KIND_UNSPECIFIED",
 		1: "CLIENT_KIND_DAEMON",
 		2: "CLIENT_KIND_CLI",
+		3: "CLIENT_KIND_GATEWAY",
+		4: "CLIENT_KIND_WEB_TERMINAL",
 	}
 	ClientKind_value = map[string]int32{
-		"CLIENT_KIND_UNSPECIFIED": 0,
-		"CLIENT_KIND_DAEMON":      1,
-		"CLIENT_KIND_CLI":         2,
+		"CLIENT_KIND_UNSPECIFIED":  0,
+		"CLIENT_KIND_DAEMON":       1,
+		"CLIENT_KIND_CLI":          2,
+		"CLIENT_KIND_GATEWAY":      3,
+		"CLIENT_KIND_WEB_TERMINAL": 4,
 	}
 )
 
@@ -4574,8 +4581,10 @@ type MeshNeighbor struct {
 	SignerPublicKey []byte                 `protobuf:"bytes,4,opt,name=signer_public_key,json=signerPublicKey,proto3" json:"signer_public_key,omitempty"` // COSE Passkey or Ed25519 user device
 	RootKeyId       string                 `protobuf:"bytes,5,opt,name=root_key_id,json=rootKeyId,proto3" json:"root_key_id,omitempty"`
 	GrantId         string                 `protobuf:"bytes,6,opt,name=grant_id,json=grantId,proto3" json:"grant_id,omitempty"`
-	Dial            bool                   `protobuf:"varint,7,opt,name=dial,proto3" json:"dial,omitempty"`             // this recipient can request an invite
-	Reciprocal      bool                   `protobuf:"varint,8,opt,name=reciprocal,proto3" json:"reciprocal,omitempty"` // both directions have a grant, still one transport
+	Dial            bool                   `protobuf:"varint,7,opt,name=dial,proto3" json:"dial,omitempty"`                           // this recipient can request an invite
+	Reciprocal      bool                   `protobuf:"varint,8,opt,name=reciprocal,proto3" json:"reciprocal,omitempty"`               // both directions have a grant, still one transport
+	MachineId       string                 `protobuf:"bytes,9,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"` // destination identified by the verified card
+	Routes          []*MeshRoute           `protobuf:"bytes,10,rep,name=routes,proto3" json:"routes,omitempty"`                       // only this gateway's routes, absent for the web terminal
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -4666,6 +4675,81 @@ func (x *MeshNeighbor) GetReciprocal() bool {
 	return false
 }
 
+func (x *MeshNeighbor) GetMachineId() string {
+	if x != nil {
+		return x.MachineId
+	}
+	return ""
+}
+
+func (x *MeshNeighbor) GetRoutes() []*MeshRoute {
+	if x != nil {
+		return x.Routes
+	}
+	return nil
+}
+
+// A scoped routing hint. The target still enforces its own signed policy.
+type MeshRoute struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RouteId       string                 `protobuf:"bytes,1,opt,name=route_id,json=routeId,proto3" json:"route_id,omitempty"`
+	Service       string                 `protobuf:"bytes,2,opt,name=service,proto3" json:"service,omitempty"`
+	Port          uint32                 `protobuf:"varint,3,opt,name=port,proto3" json:"port,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MeshRoute) Reset() {
+	*x = MeshRoute{}
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[56]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MeshRoute) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MeshRoute) ProtoMessage() {}
+
+func (x *MeshRoute) ProtoReflect() protoreflect.Message {
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[56]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MeshRoute.ProtoReflect.Descriptor instead.
+func (*MeshRoute) Descriptor() ([]byte, []int) {
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{56}
+}
+
+func (x *MeshRoute) GetRouteId() string {
+	if x != nil {
+		return x.RouteId
+	}
+	return ""
+}
+
+func (x *MeshRoute) GetService() string {
+	if x != nil {
+		return x.Service
+	}
+	return ""
+}
+
+func (x *MeshRoute) GetPort() uint32 {
+	if x != nil {
+		return x.Port
+	}
+	return 0
+}
+
 type RouteState_Entry struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	RouteId       string                 `protobuf:"bytes,1,opt,name=route_id,json=routeId,proto3" json:"route_id,omitempty"`
@@ -4676,7 +4760,7 @@ type RouteState_Entry struct {
 
 func (x *RouteState_Entry) Reset() {
 	*x = RouteState_Entry{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[56]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4688,7 +4772,7 @@ func (x *RouteState_Entry) String() string {
 func (*RouteState_Entry) ProtoMessage() {}
 
 func (x *RouteState_Entry) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[56]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4729,7 +4813,7 @@ type HostKeys_HostKey struct {
 
 func (x *HostKeys_HostKey) Reset() {
 	*x = HostKeys_HostKey{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[57]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4741,7 +4825,7 @@ func (x *HostKeys_HostKey) String() string {
 func (*HostKeys_HostKey) ProtoMessage() {}
 
 func (x *HostKeys_HostKey) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[57]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5130,7 +5214,7 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"\bpolicies\x18\x04 \x03(\fR\bpolicies\"D\n" +
 	"\tMeshGroup\x12\x19\n" +
 	"\bgroup_id\x18\x01 \x01(\tR\agroupId\x12\x1c\n" +
-	"\tdocuments\x18\x02 \x03(\fR\tdocuments\"\x8a\x02\n" +
+	"\tdocuments\x18\x02 \x03(\fR\tdocuments\"\xdf\x02\n" +
 	"\fMeshNeighbor\x12\x1d\n" +
 	"\n" +
 	"card_proof\x18\x01 \x01(\fR\tcardProof\x12\x1d\n" +
@@ -5143,18 +5227,28 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"\x04dial\x18\a \x01(\bR\x04dial\x12\x1e\n" +
 	"\n" +
 	"reciprocal\x18\b \x01(\bR\n" +
-	"reciprocal*x\n" +
+	"reciprocal\x12\x1d\n" +
+	"\n" +
+	"machine_id\x18\t \x01(\tR\tmachineId\x124\n" +
+	"\x06routes\x18\n" +
+	" \x03(\v2\x1c.hsulab.connect.v1.MeshRouteR\x06routes\"T\n" +
+	"\tMeshRoute\x12\x19\n" +
+	"\broute_id\x18\x01 \x01(\tR\arouteId\x12\x18\n" +
+	"\aservice\x18\x02 \x01(\tR\aservice\x12\x12\n" +
+	"\x04port\x18\x03 \x01(\rR\x04port*x\n" +
 	"\tTransport\x12\x19\n" +
 	"\x15TRANSPORT_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eTRANSPORT_QUIC\x10\x01\x12\x11\n" +
 	"\rTRANSPORT_TCP\x10\x02\x12\x10\n" +
 	"\fTRANSPORT_WS\x10\x03\x12\x17\n" +
-	"\x13TRANSPORT_WS_TUNNEL\x10\x04*V\n" +
+	"\x13TRANSPORT_WS_TUNNEL\x10\x04*\x8d\x01\n" +
 	"\n" +
 	"ClientKind\x12\x1b\n" +
 	"\x17CLIENT_KIND_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12CLIENT_KIND_DAEMON\x10\x01\x12\x13\n" +
-	"\x0fCLIENT_KIND_CLI\x10\x02*w\n" +
+	"\x0fCLIENT_KIND_CLI\x10\x02\x12\x17\n" +
+	"\x13CLIENT_KIND_GATEWAY\x10\x03\x12\x1c\n" +
+	"\x18CLIENT_KIND_WEB_TERMINAL\x10\x04*w\n" +
 	"\vCommandKind\x12\x1c\n" +
 	"\x18COMMAND_KIND_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14COMMAND_KIND_RESTART\x10\x01\x12\x17\n" +
@@ -5179,7 +5273,7 @@ func file_hsulab_connect_v1_control_proto_rawDescGZIP() []byte {
 }
 
 var file_hsulab_connect_v1_control_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_hsulab_connect_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 58)
+var file_hsulab_connect_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 59)
 var file_hsulab_connect_v1_control_proto_goTypes = []any{
 	(Transport)(0),                // 0: hsulab.connect.v1.Transport
 	(ClientKind)(0),               // 1: hsulab.connect.v1.ClientKind
@@ -5243,9 +5337,10 @@ var file_hsulab_connect_v1_control_proto_goTypes = []any{
 	(*MeshMachine)(nil),           // 59: hsulab.connect.v1.MeshMachine
 	(*MeshGroup)(nil),             // 60: hsulab.connect.v1.MeshGroup
 	(*MeshNeighbor)(nil),          // 61: hsulab.connect.v1.MeshNeighbor
-	(*RouteState_Entry)(nil),      // 62: hsulab.connect.v1.RouteState.Entry
-	(*HostKeys_HostKey)(nil),      // 63: hsulab.connect.v1.HostKeys.HostKey
-	(*timestamppb.Timestamp)(nil), // 64: google.protobuf.Timestamp
+	(*MeshRoute)(nil),             // 62: hsulab.connect.v1.MeshRoute
+	(*RouteState_Entry)(nil),      // 63: hsulab.connect.v1.RouteState.Entry
+	(*HostKeys_HostKey)(nil),      // 64: hsulab.connect.v1.HostKeys.HostKey
+	(*timestamppb.Timestamp)(nil), // 65: google.protobuf.Timestamp
 }
 var file_hsulab_connect_v1_control_proto_depIdxs = []int32{
 	7,  // 0: hsulab.connect.v1.Envelope.hello:type_name -> hsulab.connect.v1.Hello
@@ -5285,20 +5380,20 @@ var file_hsulab_connect_v1_control_proto_depIdxs = []int32{
 	39, // 34: hsulab.connect.v1.Envelope.sshd_status:type_name -> hsulab.connect.v1.SshdStatus
 	1,  // 35: hsulab.connect.v1.Hello.kind:type_name -> hsulab.connect.v1.ClientKind
 	0,  // 36: hsulab.connect.v1.Hello.transport:type_name -> hsulab.connect.v1.Transport
-	64, // 37: hsulab.connect.v1.Welcome.relay_time:type_name -> google.protobuf.Timestamp
-	64, // 38: hsulab.connect.v1.Reduction.server_time:type_name -> google.protobuf.Timestamp
+	65, // 37: hsulab.connect.v1.Welcome.relay_time:type_name -> google.protobuf.Timestamp
+	65, // 38: hsulab.connect.v1.Reduction.server_time:type_name -> google.protobuf.Timestamp
 	21, // 39: hsulab.connect.v1.Inventory.gpus:type_name -> hsulab.connect.v1.Gpu
 	24, // 40: hsulab.connect.v1.Inventory.disks:type_name -> hsulab.connect.v1.Disk
 	22, // 41: hsulab.connect.v1.Inventory.drives:type_name -> hsulab.connect.v1.Drive
 	23, // 42: hsulab.connect.v1.Inventory.interfaces:type_name -> hsulab.connect.v1.NetworkInterface
-	64, // 43: hsulab.connect.v1.Metrics.sampled_at:type_name -> google.protobuf.Timestamp
+	65, // 43: hsulab.connect.v1.Metrics.sampled_at:type_name -> google.protobuf.Timestamp
 	26, // 44: hsulab.connect.v1.Metrics.gpus:type_name -> hsulab.connect.v1.GpuUsage
 	28, // 45: hsulab.connect.v1.Metrics.disks:type_name -> hsulab.connect.v1.DiskUsage
 	27, // 46: hsulab.connect.v1.Metrics.interfaces:type_name -> hsulab.connect.v1.InterfaceUsage
 	32, // 47: hsulab.connect.v1.Revocations.items:type_name -> hsulab.connect.v1.Revocation
 	2,  // 48: hsulab.connect.v1.Command.kind:type_name -> hsulab.connect.v1.CommandKind
-	62, // 49: hsulab.connect.v1.RouteState.routes:type_name -> hsulab.connect.v1.RouteState.Entry
-	63, // 50: hsulab.connect.v1.HostKeys.keys:type_name -> hsulab.connect.v1.HostKeys.HostKey
+	63, // 49: hsulab.connect.v1.RouteState.routes:type_name -> hsulab.connect.v1.RouteState.Entry
+	64, // 50: hsulab.connect.v1.HostKeys.keys:type_name -> hsulab.connect.v1.HostKeys.HostKey
 	40, // 51: hsulab.connect.v1.SshdStatus.accounts:type_name -> hsulab.connect.v1.SshAccountPresence
 	4,  // 52: hsulab.connect.v1.SshdStatus.root_login:type_name -> hsulab.connect.v1.SshdStatus.RootLogin
 	5,  // 53: hsulab.connect.v1.StreamHeader.kind:type_name -> hsulab.connect.v1.StreamHeader.Kind
@@ -5306,19 +5401,20 @@ var file_hsulab_connect_v1_control_proto_depIdxs = []int32{
 	45, // 55: hsulab.connect.v1.AccessView.entries:type_name -> hsulab.connect.v1.AccessEntry
 	46, // 56: hsulab.connect.v1.AccessEntry.services:type_name -> hsulab.connect.v1.AccessService
 	48, // 57: hsulab.connect.v1.LocalAccounts.accounts:type_name -> hsulab.connect.v1.LocalAccount
-	64, // 58: hsulab.connect.v1.LocalAccount.created_at:type_name -> google.protobuf.Timestamp
-	64, // 59: hsulab.connect.v1.AccountCreateConfirm.expires_at:type_name -> google.protobuf.Timestamp
+	65, // 58: hsulab.connect.v1.LocalAccount.created_at:type_name -> google.protobuf.Timestamp
+	65, // 59: hsulab.connect.v1.AccountCreateConfirm.expires_at:type_name -> google.protobuf.Timestamp
 	42, // 60: hsulab.connect.v1.BrowserHello.header:type_name -> hsulab.connect.v1.StreamHeader
 	59, // 61: hsulab.connect.v1.MeshView.machines:type_name -> hsulab.connect.v1.MeshMachine
 	60, // 62: hsulab.connect.v1.MeshView.groups:type_name -> hsulab.connect.v1.MeshGroup
 	61, // 63: hsulab.connect.v1.MeshView.neighbors:type_name -> hsulab.connect.v1.MeshNeighbor
 	58, // 64: hsulab.connect.v1.MeshView.edges:type_name -> hsulab.connect.v1.MeshEdge
-	3,  // 65: hsulab.connect.v1.RouteState.Entry.health:type_name -> hsulab.connect.v1.RouteHealth
-	66, // [66:66] is the sub-list for method output_type
-	66, // [66:66] is the sub-list for method input_type
-	66, // [66:66] is the sub-list for extension type_name
-	66, // [66:66] is the sub-list for extension extendee
-	0,  // [0:66] is the sub-list for field type_name
+	62, // 65: hsulab.connect.v1.MeshNeighbor.routes:type_name -> hsulab.connect.v1.MeshRoute
+	3,  // 66: hsulab.connect.v1.RouteState.Entry.health:type_name -> hsulab.connect.v1.RouteHealth
+	67, // [67:67] is the sub-list for method output_type
+	67, // [67:67] is the sub-list for method input_type
+	67, // [67:67] is the sub-list for extension type_name
+	67, // [67:67] is the sub-list for extension extendee
+	0,  // [0:67] is the sub-list for field type_name
 }
 
 func init() { file_hsulab_connect_v1_control_proto_init() }
@@ -5373,7 +5469,7 @@ func file_hsulab_connect_v1_control_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hsulab_connect_v1_control_proto_rawDesc), len(file_hsulab_connect_v1_control_proto_rawDesc)),
 			NumEnums:      6,
-			NumMessages:   58,
+			NumMessages:   59,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
