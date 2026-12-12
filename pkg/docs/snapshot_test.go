@@ -1,0 +1,221 @@
+package docs
+
+import (
+	"bytes"
+	"crypto/ed25519"
+	"errors"
+	"maps"
+	"net/netip"
+	"testing"
+
+	"google.golang.org/protobuf/proto"
+
+	"github.com/ncku-hsulab/hsulab-connect-protocol/pkg/identity"
+	"github.com/ncku-hsulab/hsulab-connect-protocol/pkg/jcs"
+	"github.com/ncku-hsulab/hsulab-connect-protocol/pkg/policy"
+	controlv1 "github.com/ncku-hsulab/hsulab-connect-protocol/proto/gen/hsulab/connect/v1"
+)
+
+type viewSigner struct {
+	key     policy.PinnedKey
+	private ed25519.PrivateKey
+}
+
+func testViewSigner(t *testing.T, seed byte) viewSigner {
+	t.Helper()
+	private := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{seed}, ed25519.SeedSize))
+	key, err := policy.NewEd25519Key(private.Public().(ed25519.PublicKey))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return viewSigner{key, private}
+}
+
+func (s viewSigner) sign(t *testing.T, doc any) []byte {
+	t.Helper()
+	raw, err := jcs.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sig, err := policy.SignEd25519(s.key, s.private, raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := policy.NewEnvelope(raw, sig).Canonical()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func TestVerifyView(t *testing.T) {
+	owner, admin := testViewSigner(t, 1), testViewSigner(t, 2)
+	a, b := testViewSigner(t, 3).key, testViewSigner(t, 4).key
+	trust := Trust{
+		Machine: func(id string, genesis []byte, pin policy.PinnedKey) (identity.Authority, error) {
+			if string(genesis) != "trusted-"+id || (id == "a" && pin.ID != a.ID) || (id == "b" && pin.ID != b.ID) {
+				return identity.Authority{}, errors.New("untrusted enrollment")
+			}
+			return identity.Authority{Keys: []policy.PinnedKey{owner.key}}, nil
+		},
+		Admins: identity.Authority{Keys: []policy.PinnedKey{admin.key}},
+	}
+	local := Policy{Type: PolicyType, Machine: "a", Version: 1, Grants: []Grant{}, Enrollment: &Enrollment{
+		KeyID: a.ID, Name: "desktop", Owner: "user", Kind: "PERSONAL", Address: netip.MustParseAddr("10.77.1.1"),
+	}}
+	peer := Policy{Type: PolicyType, Machine: "b", Version: 1, Grants: []Grant{}, Enrollment: &Enrollment{
+		KeyID: b.ID, Name: "gpu", Kind: "LAB", Address: netip.MustParseAddr("10.77.1.2"),
+	}}
+	group := Group{Type: GroupType, GroupID: "g", Name: "lab", Version: 1, Members: []string{"a", "b"}, Signers: []string{admin.key.ID}}
+	base := &controlv1.MeshView{
+		Machines: []*controlv1.MeshMachine{
+			{MachineId: "a", PublicKey: a.Public, GenesisPolicy: []byte("trusted-a"), Policies: [][]byte{owner.sign(t, local)}},
+			{MachineId: "b", PublicKey: b.Public, GenesisPolicy: []byte("trusted-b"), Policies: [][]byte{owner.sign(t, peer)}},
+		},
+		Groups: []*controlv1.MeshGroup{{GroupId: "g", Documents: [][]byte{admin.sign(t, group)}}},
+	}
+	first, err := VerifyView(base, "a", trust, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(first.Machines) != 2 || first.Machines["b"].Pin.ID != b.ID || len(first.Groups) != 1 || !first.Groups[0].Includes("g", "a", "b") {
+		t.Fatal("missing signed enrollment or group membership")
+	}
+	next := proto.CloneOf(base)
+	peer.Version = 2
+	peer.PrevHash = first.Heads["machine/b"].Hash
+	peer.Enrollment.Name = "gpu-2"
+	group.Version = 2
+	group.PrevHash = first.Heads["group/g"].Hash
+	group.Members = []string{"a"}
+	next.Machines[1].Policies = append(next.Machines[1].Policies, owner.sign(t, peer))
+	next.Groups[0].Documents = append(next.Groups[0].Documents, admin.sign(t, group))
+	second, err := VerifyView(next, "a", trust, first.Heads)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if second.Machines["b"].Policy.Enrollment().Name != "gpu-2" || second.Groups[0].Includes("g", "a", "b") {
+		t.Fatal("successor did not replace previous state")
+	}
+	for _, id := range []string{"machine/b", "group/g"} {
+		if first.Heads[id].Version != 1 || second.Heads[id].Version != 2 || second.Heads[id].Hash == first.Heads[id].Hash {
+			t.Fatalf("wrong chain advancement for %s", id)
+		}
+	}
+	reduced, err := VerifyView(&controlv1.MeshView{Machines: base.Machines[:1]}, "a", trust, second.Heads)
+	if err != nil || len(reduced.Machines) != 1 || len(reduced.Groups) != 0 || !maps.Equal(reduced.Heads, second.Heads) {
+		t.Fatal("omission must remove access but preserve heads", err)
+	}
+	if _, err := VerifyView(next, "a", trust, reduced.Heads); err != nil {
+		t.Fatal("unchanged valid history must be accepted after omission", err)
+	}
+
+	reject := func(t *testing.T, v *controlv1.MeshView, previous map[string]Head) {
+		t.Helper()
+		before := maps.Clone(previous)
+		got, err := VerifyView(v, "a", trust, previous)
+		if err == nil || len(got.Heads)+len(got.Machines)+len(got.Groups) != 0 || !maps.Equal(before, previous) {
+			t.Fatal("invalid directory accepted or partially applied")
+		}
+	}
+	for name, mutate := range map[string]func(*controlv1.MeshView){
+		"missing local":         func(v *controlv1.MeshView) { v.Machines = v.Machines[1:] },
+		"untrusted genesis":     func(v *controlv1.MeshView) { v.Machines[1].GenesisPolicy = nil },
+		"untrusted machine key": func(v *controlv1.MeshView) { v.Machines[1].PublicKey = admin.key.Public },
+		"reused key":            func(v *controlv1.MeshView) { v.Machines[1].PublicKey = a.Public },
+		"empty policy chain":    func(v *controlv1.MeshView) { v.Machines[1].Policies = nil },
+		"nil machine":           func(v *controlv1.MeshView) { v.Machines = append(v.Machines, nil) },
+		"empty group chain":     func(v *controlv1.MeshView) { v.Groups[0].Documents = nil },
+		"noncanonical envelope": func(v *controlv1.MeshView) { v.Machines[1].Policies[0] = append(v.Machines[1].Policies[0], ' ') },
+		"wrong human signer":    func(v *controlv1.MeshView) { v.Machines[1].Policies[1] = admin.sign(t, peer) },
+		"duplicate group":       func(v *controlv1.MeshView) { v.Groups = append(v.Groups, v.Groups[0]) },
+		"wrong group":           func(v *controlv1.MeshView) { v.Groups[0].GroupId = "other" },
+		"untrusted admin": func(v *controlv1.MeshView) {
+			g := group
+			g.Signers = []string{owner.key.ID}
+			v.Groups[0].Documents[1] = owner.sign(t, g)
+		},
+		"unlisted admin": func(v *controlv1.MeshView) {
+			g := group
+			g.Signers = []string{owner.key.ID}
+			v.Groups[0].Documents[1] = admin.sign(t, g)
+		},
+		"invalid group members": func(v *controlv1.MeshView) {
+			g := group
+			g.Members = []string{"a", "a"}
+			v.Groups[0].Documents[1] = admin.sign(t, g)
+		},
+		"bad predecessor": func(v *controlv1.MeshView) {
+			p := peer
+			p.PrevHash = group.PrevHash
+			v.Machines[1].Policies[1] = owner.sign(t, p)
+		},
+	} {
+		v := proto.CloneOf(next)
+		mutate(v)
+		t.Run(name, func(t *testing.T) {
+			reject(t, v, first.Heads)
+		})
+	}
+	for name, mutate := range map[string]func(*Enrollment){
+		"signed key mismatch":    func(e *Enrollment) { e.KeyID = a.ID },
+		"empty name":             func(e *Enrollment) { e.Name = "" },
+		"duplicate name":         func(e *Enrollment) { e.Name = local.Enrollment.Name },
+		"duplicate address":      func(e *Enrollment) { e.Address = local.Enrollment.Address },
+		"reserved address":       func(e *Enrollment) { e.Address = netip.MustParseAddr("10.77.0.53") },
+		"missing personal owner": func(e *Enrollment) { e.Kind = "PERSONAL" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			p, e := peer, *peer.Enrollment
+			mutate(&e)
+			p.Enrollment = &e
+			v := proto.CloneOf(next)
+			v.Machines[1].Policies[1] = owner.sign(t, p)
+			reject(t, v, first.Heads)
+		})
+	}
+	for _, kind := range []string{"machine", "group"} {
+		t.Run(kind+" rollback", func(t *testing.T) {
+			v := proto.CloneOf(next)
+			if kind == "machine" {
+				v.Machines[1].Policies = v.Machines[1].Policies[:1]
+			} else {
+				v.Groups[0].Documents = v.Groups[0].Documents[:1]
+			}
+			reject(t, v, reduced.Heads)
+		})
+		t.Run(kind+" fork", func(t *testing.T) {
+			v := proto.CloneOf(next)
+			if kind == "machine" {
+				p, e := peer, *peer.Enrollment
+				e.Name = "fork"
+				p.Enrollment = &e
+				v.Machines[1].Policies[1] = owner.sign(t, p)
+			} else {
+				g := group
+				g.Name = "fork"
+				v.Groups[0].Documents[1] = admin.sign(t, g)
+			}
+			reject(t, v, reduced.Heads)
+		})
+	}
+}
+
+func TestDurableSignature(t *testing.T) {
+	s := testViewSigner(t, 9)
+	a := identity.Authority{Keys: []policy.PinnedKey{s.key}}
+	doc := Policy{Machine: "a", Type: PolicyType, Version: 1, Grants: []Grant{}}
+	e, err := policy.DecodeEnvelope(s.sign(t, doc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.Chains = []policy.ChainProof{{Delegation: &policy.Envelope{}}}
+	if _, err := VerifyPolicy(e, a, "a", Head{}); err == nil {
+		t.Fatal("retained expiring delegation")
+	}
+	e.Chains = nil
+	e.Signatures[0].Type = policy.KeyTypeP256
+	if _, err := VerifyPolicy(e, a, "a", Head{}); err == nil {
+		t.Fatal("accepted browser session")
+	}
+}

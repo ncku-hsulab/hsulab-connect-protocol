@@ -215,3 +215,9 @@ device does not disable devices it enrolled before the revocation.
 - **JCS:** key order including the RFC 8785 UTF-16 example, escapes, negative zero, and rejection of
   fractions, exponents, unsafe integers, duplicate keys, and trailing data.
 
+
+### mesh.json
+
+Verify policy and group against the human pin and key against the node pin at now.
+The source node at 10.77.1.0 may use TCP 22 as guest through group lab, never UDP
+or root. Reject wrongSigner even though the node signature is cryptographically valid.

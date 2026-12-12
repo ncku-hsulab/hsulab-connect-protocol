@@ -1197,6 +1197,7 @@ func main() {
 	must(os.MkdirAll(dir, 0o750)) //nolint:gosec // G703: the output directory is a developer-supplied argument
 
 	write(dir, "jcs.json", jcsVectors())
+	write(dir, "mesh.json", meshVectors())
 
 	write(dir, "wordlist.json", wordlistVectors())
 
