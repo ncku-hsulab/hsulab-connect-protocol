@@ -91,6 +91,22 @@ Version `v0.x` is a pre-release. Wire messages only gain fields. A change that r
 changes a canonical form or a signature rule, needs a new protocol version, and the CLI, the daemon and Connect move
 to it in the same release.
 
+### Connect 2 preview
+
+The additive preview uses `MeshView` (control field 40) and `KIND_MESH` (stream kind 5).
+It does not activate networking on a machine. Consumers verify directory chains
+against locally trusted signers before opening a stream. Owners sign durable
+policies with a Passkey or CLI device key. A browser session delegation is temporary
+and cannot sign a stored chain. Machine cards and destination invites omit the
+private policy and never grant access on their own.
+
+- `pkg/docs` verifies policy and group history, leases, cards and invitation scope.
+- `pkg/identity` opens canonical envelopes under independently pinned keys or chains.
+- `pkg/mesh` verifies transport keys and one-time probes and frames datagrams.
+- `pkg/authz` evaluates visibility, status-only access, grants and account restrictions.
+  DialGrant is a discovery hint. Check the authenticated binding on each packet and
+  require a separate certificate and account check for SSH.
+
 ### Change notes
 
 - v0.19.0: `Policy.feed_seq` (field 2), the feed position of the policy item that accepted the version. A daemon that
