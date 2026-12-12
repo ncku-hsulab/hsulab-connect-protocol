@@ -154,6 +154,7 @@ type Policy struct {
 	PrevHash   string      `json:"prevHash,omitempty"`
 	Grants     []Grant     `json:"grants"`
 	Enrollment *Enrollment `json:"enrollment,omitempty"`
+	Salt       string      `json:"salt,omitempty"`
 }
 
 // VerifiedPolicy exposes only read-only access to authenticated state.
@@ -192,7 +193,7 @@ func (v VerifiedPolicy) Grants() []Grant {
 
 // VerifyPolicy accepts a genesis or a single successor signed by an authorized human.
 func VerifyPolicy(env policy.Envelope, human identity.Authority, machine string, last Head) (VerifiedPolicy, error) {
-	d, hash, err := openDurable[Policy](env, human)
+	d, hash, err := openPolicy(env, human)
 	if err != nil {
 		return VerifiedPolicy{}, err
 	}
