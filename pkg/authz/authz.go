@@ -93,6 +93,21 @@ func (t Target) DialGrant(p Peer, machine string, now time.Time) string {
 	return t.matchPrincipal(p, machine, nil, now, false)
 }
 
+// AllowsDialGrant verifies a specific invitation when a person also belongs
+// to an authorized role. Directory order need not match signed policy order.
+func (t Target) AllowsDialGrant(p Peer, machine, grant string, now time.Time) bool {
+	if grant == "" {
+		return false
+	}
+	for i := range t.grants {
+		if t.grants[i].ID == grant {
+			t.grants = t.grants[i : i+1]
+			return t.DialGrant(p, machine, now) == grant
+		}
+	}
+	return false
+}
+
 func (t Target) matchPrincipal(p Peer, machine string, q *Packet, now time.Time, statusOnly bool) string {
 	for _, g := range t.grants {
 		if g.DeviceKey != "" && (p.Kind != "machine" || p.DeviceKey != g.DeviceKey) {

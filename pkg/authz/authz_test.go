@@ -67,6 +67,18 @@ func TestTarget(t *testing.T) {
 	q := authz.Packet{Source: ip, Key: wg, Protocol: "TCP", Port: 22}
 	peer := authz.Peer{Binding: binding, Kind: "machine", Owner: "u"}
 	target := authz.NewTarget(first, "u")
+	second := g
+	second.ID = "second"
+	p.Grants = []docs.Grant{g, second}
+	multi := authz.NewTarget(verify(), "u")
+	p.Grants = []docs.Grant{g}
+	if !multi.AllowsDialGrant(peer, "a", "second", now) || multi.AllowsDialGrant(peer, "a", "", now) {
+		t.Fatal("invitation depended on grant order")
+	}
+	multi.Revoked = map[string]bool{"second": true}
+	if multi.AllowsDialGrant(peer, "a", "second", now) || !multi.AllowsDialGrant(peer, "a", "g", now) {
+		t.Fatal("another grant bypassed an invitation revocation")
+	}
 	check := func(want bool) {
 		t.Helper()
 		if got := target.Authorize(peer, q, now); got != want {
