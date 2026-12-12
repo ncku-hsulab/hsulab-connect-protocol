@@ -109,6 +109,13 @@ match that kind. The gateway uses `10.77.0.2` and the web terminal uses
 machine. The service binding still requires a local grant, and web terminal
 logins still require the browser's terminal proof and SSH account checks.
 
+Both services use the existing control connection. The gateway identifies
+itself in `Hello.kind` as `CLIENT_KIND_GATEWAY` (3) and the web terminal as
+`CLIENT_KIND_WEB_TERMINAL` (4). Check `MeshNeighbor.machine_id` (field 9)
+against the verified machine card. Only the gateway receives its own
+`routes` (field 10), each with a route ID, service and port. The web terminal
+receives no routes. These hints do not grant access.
+
 - `pkg/docs` verifies policy and group history, leases, cards and invitation scope.
 - `pkg/identity` opens canonical envelopes under independently pinned keys or chains.
 - `pkg/mesh` verifies transport keys and one-time probes and frames datagrams.
