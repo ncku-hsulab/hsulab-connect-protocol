@@ -618,6 +618,13 @@ message MeshView {
   repeated MeshGroup groups = 2;
   repeated MeshNeighbor neighbors = 3;
   repeated MeshEdge edges = 4;
+  repeated MeshGroupPair group_pairs = 5;
+}
+
+// A single authorized pair. Never send the full group or a signing chain.
+message MeshGroupPair {
+  bytes pair_proof = 1; // canonical docs.PairProof
+  bytes approval = 2; // Portal STREAM receipt for the current group head
 }
 
 // A dedicated service is not a user's enrolled machine. Verify Portal's
