@@ -219,3 +219,83 @@ func TestDurableSignature(t *testing.T) {
 		t.Fatal("accepted browser session")
 	}
 }
+
+func TestVerifyViewMachineVersion(t *testing.T) {
+	old, active := testViewSigner(t, 1), testViewSigner(t, 2)
+	node := testViewSigner(t, 3).key
+	p := Policy{Type: PolicyType, Machine: "lab", Version: 1, Grants: []Grant{}, Enrollment: &Enrollment{
+		KeyID: node.ID, Name: "gpu", Kind: "LAB", Address: netip.MustParseAddr("10.77.1.2"),
+	}}
+	first := old.sign(t, p)
+	alsoActive := active.sign(t, p)
+	raw, err := jcs.Marshal(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Version, p.PrevHash = 2, policy.HashBase64URL(raw)
+	second := active.sign(t, p)
+	m := &controlv1.MeshMachine{
+		MachineId: "lab", PublicKey: node.Public, GenesisPolicy: []byte("trusted"),
+		Policies: [][]byte{first, second}, Approvals: [][]byte{[]byte("old"), []byte("active")},
+	}
+	view := &controlv1.MeshView{Machines: []*controlv1.MeshMachine{m}}
+	current := identity.Authority{Keys: []policy.PinnedKey{active.key}}
+	trust := Trust{
+		Machine: func(_ string, genesis []byte, _ policy.PinnedKey) (identity.Authority, error) {
+			if string(genesis) != "trusted" {
+				return identity.Authority{}, errSnapshot
+			}
+			return current, nil
+		},
+		MachineVersion: func(id string, e policy.Envelope, version uint64, approval []byte, a identity.Authority) (identity.Authority, error) {
+			if id != "lab" || len(a.Keys) != 1 || a.Keys[0].ID != active.key.ID || len(e.Payload) == 0 {
+				t.Fatal("incorrect authority or envelope")
+			}
+			switch {
+			case version == 1 && string(approval) == "old":
+				return identity.Authority{Keys: []policy.PinnedKey{old.key}}, nil
+			case version == 2 && string(approval) == "active":
+				return a, nil
+			default:
+				return identity.Authority{}, errSnapshot
+			}
+		},
+	}
+	previous := map[string]Head{"machine/lab": {Version: 1, Hash: p.PrevHash}}
+	got, err := VerifyView(view, "lab", trust, previous)
+	if err != nil || got.Heads["machine/lab"].Version != 2 {
+		t.Fatal("could not rotate signer", err)
+	}
+
+	for name, change := range map[string]func(*controlv1.MeshMachine, *Trust){
+		"genesis":          func(m *controlv1.MeshMachine, _ *Trust) { m.GenesisPolicy = nil },
+		"missing approval": func(m *controlv1.MeshMachine, _ *Trust) { m.Approvals[0] = nil },
+		"short list":       func(m *controlv1.MeshMachine, _ *Trust) { m.Approvals = m.Approvals[:1] },
+		"long list":        func(m *controlv1.MeshMachine, _ *Trust) { m.Approvals = append(m.Approvals, nil) },
+		"swapped approvals": func(m *controlv1.MeshMachine, _ *Trust) {
+			m.Approvals[0], m.Approvals[1] = m.Approvals[1], m.Approvals[0]
+		},
+		"retired key": func(m *controlv1.MeshMachine, _ *Trust) { m.Policies[1] = old.sign(t, p) },
+		"previous hash": func(m *controlv1.MeshMachine, _ *Trust) {
+			fork := p
+			fork.PrevHash = policy.HashBase64URL([]byte("fork"))
+			m.Policies[1] = active.sign(t, fork)
+		},
+		"no verifier": func(m *controlv1.MeshMachine, tr *Trust) {
+			tr.MachineVersion = nil
+			m.Policies[0] = alsoActive
+		},
+		"omitted list": func(m *controlv1.MeshMachine, _ *Trust) {
+			m.Approvals = nil
+			m.Policies[0] = alsoActive
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			v, tr := proto.CloneOf(view), trust
+			change(v.Machines[0], &tr)
+			if _, err := VerifyView(v, "lab", tr, previous); err == nil {
+				t.Fatal("accepted invalid approval history")
+			}
+		})
+	}
+}

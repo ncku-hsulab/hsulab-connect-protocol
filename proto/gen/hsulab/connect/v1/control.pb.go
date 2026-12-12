@@ -4456,6 +4456,8 @@ type MeshMachine struct {
 	GenesisPolicy []byte                 `protobuf:"bytes,2,opt,name=genesis_policy,json=genesisPolicy,proto3" json:"genesis_policy,omitempty"`
 	PublicKey     []byte                 `protobuf:"bytes,3,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
 	Policies      [][]byte               `protobuf:"bytes,4,rep,name=policies,proto3" json:"policies,omitempty"`
+	// For LAB machines, one Portal approval per policy in version order.
+	Approvals     [][]byte `protobuf:"bytes,5,rep,name=approvals,proto3" json:"approvals,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4514,6 +4516,13 @@ func (x *MeshMachine) GetPublicKey() []byte {
 func (x *MeshMachine) GetPolicies() [][]byte {
 	if x != nil {
 		return x.Policies
+	}
+	return nil
+}
+
+func (x *MeshMachine) GetApprovals() [][]byte {
+	if x != nil {
+		return x.Approvals
 	}
 	return nil
 }
@@ -5204,14 +5213,15 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"\x05edges\x18\x04 \x03(\v2\x1b.hsulab.connect.v1.MeshEdgeR\x05edges\"A\n" +
 	"\bMeshEdge\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12!\n" +
-	"\fsigner_proof\x18\x02 \x01(\fR\vsignerProof\"\x8e\x01\n" +
+	"\fsigner_proof\x18\x02 \x01(\fR\vsignerProof\"\xac\x01\n" +
 	"\vMeshMachine\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12%\n" +
 	"\x0egenesis_policy\x18\x02 \x01(\fR\rgenesisPolicy\x12\x1d\n" +
 	"\n" +
 	"public_key\x18\x03 \x01(\fR\tpublicKey\x12\x1a\n" +
-	"\bpolicies\x18\x04 \x03(\fR\bpolicies\"D\n" +
+	"\bpolicies\x18\x04 \x03(\fR\bpolicies\x12\x1c\n" +
+	"\tapprovals\x18\x05 \x03(\fR\tapprovals\"D\n" +
 	"\tMeshGroup\x12\x19\n" +
 	"\bgroup_id\x18\x01 \x01(\tR\agroupId\x12\x1c\n" +
 	"\tdocuments\x18\x02 \x03(\fR\tdocuments\"\xdf\x02\n" +

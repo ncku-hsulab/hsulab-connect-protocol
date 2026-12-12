@@ -15,7 +15,11 @@ import (
 // The relay never selects a signing key.
 type Trust struct {
 	Machine func(id string, genesis []byte, key policy.PinnedKey) (identity.Authority, error)
-	Admins  identity.Authority
+	// MachineVersion optionally resolves the authority for just one policy.
+	// It must reject missing approvals when required, including an omitted list.
+	// current always comes from Machine, never from an earlier version.
+	MachineVersion func(id string, env policy.Envelope, version uint64, approval []byte, current identity.Authority) (identity.Authority, error)
+	Admins         identity.Authority
 }
 
 // Member pairs a verified machine lease with the key for its handshake.
@@ -79,9 +83,25 @@ func VerifyView(view *controlv1.MeshView, local string, trust Trust, previous ma
 		if err != nil {
 			return empty, err
 		}
+		approvals := m.GetApprovals()
+		if len(approvals) != 0 && (trust.MachineVersion == nil || len(approvals) != len(m.GetPolicies())) {
+			return empty, errSnapshot
+		}
 		index := "machine/" + id
 		v, err := chain(m.GetPolicies(), previous[index], func(e policy.Envelope, h Head) (VerifiedPolicy, error) {
-			p, err := VerifyPolicy(e, a, id, h)
+			authority := a
+			if trust.MachineVersion != nil {
+				var approval []byte
+				if len(approvals) != 0 {
+					approval = approvals[h.Version]
+				}
+				var err error
+				authority, err = trust.MachineVersion(id, e, h.Version+1, approval, a)
+				if err != nil {
+					return VerifiedPolicy{}, err
+				}
+			}
+			p, err := VerifyPolicy(e, authority, id, h)
 			if err != nil {
 				return p, err
 			}

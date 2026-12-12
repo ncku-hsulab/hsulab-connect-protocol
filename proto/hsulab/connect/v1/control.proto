@@ -632,6 +632,8 @@ message MeshMachine {
   bytes genesis_policy = 2;
   bytes public_key = 3;
   repeated bytes policies = 4;
+  // For LAB machines, one Portal approval per policy in version order.
+  repeated bytes approvals = 5;
 }
 
 message MeshGroup {
