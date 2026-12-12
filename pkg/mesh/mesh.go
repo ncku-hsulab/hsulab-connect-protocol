@@ -66,12 +66,47 @@ func (b Binding) Matches(ip netip.Addr, key [32]byte, now time.Time) bool {
 
 // VerifyKey requires the exact address assigned to this pinned node by the local directory.
 func VerifyKey(env policy.Envelope, pin policy.PinnedKey, node string, ip netip.Addr, now time.Time) (Binding, error) {
+	if !NodeIP(ip) {
+		return Binding{}, errors.New("invalid mesh node address")
+	}
+	return verifyBinding(env, pin, node, ip, now)
+}
+
+// EdgeIP returns the reserved address of a dedicated service, or an invalid
+// address for any other kind. These addresses are never ordinary node leases.
+func EdgeIP(kind string) netip.Addr {
+	switch kind {
+	case "gateway":
+		return netip.AddrFrom4([4]byte{10, 77, 0, 2})
+	case "web-terminal":
+		return netip.AddrFrom4([4]byte{10, 77, 0, 3})
+	default:
+		return netip.Addr{}
+	}
+}
+
+// VerifyEdgeKey requires the caller to supply the dedicated Ed25519 pin
+// independently attested by Portal for this kind. Never use a machine pin
+// or select the kind from the peer's signed document.
+func VerifyEdgeKey(env policy.Envelope, pin policy.PinnedKey, kind string, now time.Time) (Binding, error) {
+	ip := EdgeIP(kind)
+	if !ip.IsValid() {
+		return Binding{}, errors.New("invalid mesh edge kind")
+	}
+	return verifyBinding(env, pin, kind, ip, now)
+}
+
+func verifyBinding(env policy.Envelope, pin policy.PinnedKey, node string, ip netip.Addr, now time.Time) (Binding, error) {
+	key, err := policy.NewEd25519Key(pin.Public)
+	if err != nil || key.ID != pin.ID || key.Type != pin.Type || pin.Session != nil {
+		return Binding{}, errors.New("invalid mesh signing key")
+	}
 	d, _, err := identity.Open[Key](env, identity.Authority{Keys: []policy.PinnedKey{pin}})
 	if err != nil {
 		return Binding{}, err
 	}
 	b := Binding{doc: d}
-	if pin.Type != policy.KeyTypeEd25519 || d.Type != KeyType || node != d.Node || ip != d.IP || !NodeIP(ip) || !b.Valid(now) || d.ExpiresAt.Sub(d.IssuedAt.Time) > 30*24*time.Hour {
+	if d.Type != KeyType || node != d.Node || ip != d.IP || !b.Valid(now) || d.ExpiresAt.Sub(d.IssuedAt.Time) > 30*24*time.Hour {
 		return Binding{}, errors.New("invalid mesh binding")
 	}
 	raw, err := policy.DecodeBase64URL(d.PublicKey)
