@@ -100,6 +100,14 @@ policies with a Passkey or CLI device key. A browser session delegation is tempo
 and cannot sign a stored chain. Machine cards and destination invites omit the
 private policy and never grant access on their own.
 
+`MeshMachine.approvals` (field 5) pairs each LAB policy with its Portal
+receipt in version order. After validating enrollment with `Trust.Machine`,
+use `Trust.MachineVersion` to verify each required receipt against its exact
+policy and resolve the signer for that version only. The callback receives
+nil if the list is omitted and must reject missing LAB receipts. Supplying
+receipts without a callback or with a different count rejects the snapshot.
+Policy signatures and hash continuity are checked independently.
+
 `MeshView.edges` (field 4) carries dedicated service identities. Each `MeshEdge`
 has a `kind` and Portal's mesh-edge JSON in `signer_proof`. Verify the proof
 against Portal's trusted signing keys and the expected service kind before
