@@ -301,6 +301,21 @@ message Metrics {
   // until its rate is known (the first sample). Unlike the totals, virtual interfaces (bridges,
   // VPN tunnels) are listed, so the entries may add up to more than the totals.
   repeated InterfaceUsage interfaces = 14;
+  // Live only. Omitted without an active network map watcher.
+  repeated MeshTraffic mesh_traffic = 15;
+}
+
+// Advisory encrypted link usage, never used as an authorization input.
+message MeshTraffic {
+  // Machine UUID or a service identity (gateway, web-terminal).
+  string peer_id = 1;
+  // Last successful send path: lan, direct, relay or unknown.
+  string path = 2;
+  uint64 tx_bytes = 3;
+  uint64 rx_bytes = 4;
+  // Bytes per second.
+  double tx_bps = 5;
+  double rx_bps = 6;
 }
 
 message GpuUsage {
@@ -330,6 +345,7 @@ message DiskUsage {
 
 message MetricsMode {
   uint32 interval_ms = 1;
+  bool mesh_watch = 2;
 }
 
 // Policy forwards a signed machine-policy envelope unchanged. The daemon verifies it;

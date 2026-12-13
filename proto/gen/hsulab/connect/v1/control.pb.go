@@ -296,7 +296,7 @@ func (x SshdStatus_RootLogin) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SshdStatus_RootLogin.Descriptor instead.
 func (SshdStatus_RootLogin) EnumDescriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{33, 0}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{34, 0}
 }
 
 type StreamHeader_Kind int32
@@ -355,7 +355,7 @@ func (x StreamHeader_Kind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use StreamHeader_Kind.Descriptor instead.
 func (StreamHeader_Kind) EnumDescriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{36, 0}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{37, 0}
 }
 
 // Envelope is the only message type on the control stream.
@@ -2219,7 +2219,9 @@ type Metrics struct {
 	// container veth pairs and interfaces that moved nothing are left out, as is every interface
 	// until its rate is known (the first sample). Unlike the totals, virtual interfaces (bridges,
 	// VPN tunnels) are listed, so the entries may add up to more than the totals.
-	Interfaces    []*InterfaceUsage `protobuf:"bytes,14,rep,name=interfaces,proto3" json:"interfaces,omitempty"`
+	Interfaces []*InterfaceUsage `protobuf:"bytes,14,rep,name=interfaces,proto3" json:"interfaces,omitempty"`
+	// Live only. Omitted without an active network map watcher.
+	MeshTraffic   []*MeshTraffic `protobuf:"bytes,15,rep,name=mesh_traffic,json=meshTraffic,proto3" json:"mesh_traffic,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2352,6 +2354,101 @@ func (x *Metrics) GetInterfaces() []*InterfaceUsage {
 	return nil
 }
 
+func (x *Metrics) GetMeshTraffic() []*MeshTraffic {
+	if x != nil {
+		return x.MeshTraffic
+	}
+	return nil
+}
+
+// Advisory encrypted link usage, never used as an authorization input.
+type MeshTraffic struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Machine UUID or a service identity (gateway, web-terminal).
+	PeerId string `protobuf:"bytes,1,opt,name=peer_id,json=peerId,proto3" json:"peer_id,omitempty"`
+	// Last successful send path: lan, direct, relay or unknown.
+	Path    string `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
+	TxBytes uint64 `protobuf:"varint,3,opt,name=tx_bytes,json=txBytes,proto3" json:"tx_bytes,omitempty"`
+	RxBytes uint64 `protobuf:"varint,4,opt,name=rx_bytes,json=rxBytes,proto3" json:"rx_bytes,omitempty"`
+	// Bytes per second.
+	TxBps         float64 `protobuf:"fixed64,5,opt,name=tx_bps,json=txBps,proto3" json:"tx_bps,omitempty"`
+	RxBps         float64 `protobuf:"fixed64,6,opt,name=rx_bps,json=rxBps,proto3" json:"rx_bps,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MeshTraffic) Reset() {
+	*x = MeshTraffic{}
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MeshTraffic) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MeshTraffic) ProtoMessage() {}
+
+func (x *MeshTraffic) ProtoReflect() protoreflect.Message {
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MeshTraffic.ProtoReflect.Descriptor instead.
+func (*MeshTraffic) Descriptor() ([]byte, []int) {
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *MeshTraffic) GetPeerId() string {
+	if x != nil {
+		return x.PeerId
+	}
+	return ""
+}
+
+func (x *MeshTraffic) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *MeshTraffic) GetTxBytes() uint64 {
+	if x != nil {
+		return x.TxBytes
+	}
+	return 0
+}
+
+func (x *MeshTraffic) GetRxBytes() uint64 {
+	if x != nil {
+		return x.RxBytes
+	}
+	return 0
+}
+
+func (x *MeshTraffic) GetTxBps() float64 {
+	if x != nil {
+		return x.TxBps
+	}
+	return 0
+}
+
+func (x *MeshTraffic) GetRxBps() float64 {
+	if x != nil {
+		return x.RxBps
+	}
+	return 0
+}
+
 type GpuUsage struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Unset when the GPU does not report it (a vGPU): the dashboard shows "—", never 0%.
@@ -2370,7 +2467,7 @@ type GpuUsage struct {
 
 func (x *GpuUsage) Reset() {
 	*x = GpuUsage{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[20]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2382,7 +2479,7 @@ func (x *GpuUsage) String() string {
 func (*GpuUsage) ProtoMessage() {}
 
 func (x *GpuUsage) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[20]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2395,7 +2492,7 @@ func (x *GpuUsage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GpuUsage.ProtoReflect.Descriptor instead.
 func (*GpuUsage) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{20}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *GpuUsage) GetUtilizationPercent() float64 {
@@ -2452,7 +2549,7 @@ type InterfaceUsage struct {
 
 func (x *InterfaceUsage) Reset() {
 	*x = InterfaceUsage{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[21]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2464,7 +2561,7 @@ func (x *InterfaceUsage) String() string {
 func (*InterfaceUsage) ProtoMessage() {}
 
 func (x *InterfaceUsage) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[21]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2477,7 +2574,7 @@ func (x *InterfaceUsage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InterfaceUsage.ProtoReflect.Descriptor instead.
 func (*InterfaceUsage) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{21}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *InterfaceUsage) GetName() string {
@@ -2511,7 +2608,7 @@ type DiskUsage struct {
 
 func (x *DiskUsage) Reset() {
 	*x = DiskUsage{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[22]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2523,7 +2620,7 @@ func (x *DiskUsage) String() string {
 func (*DiskUsage) ProtoMessage() {}
 
 func (x *DiskUsage) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[22]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2536,7 +2633,7 @@ func (x *DiskUsage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiskUsage.ProtoReflect.Descriptor instead.
 func (*DiskUsage) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{22}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *DiskUsage) GetMount() string {
@@ -2556,13 +2653,14 @@ func (x *DiskUsage) GetUsedBytes() uint64 {
 type MetricsMode struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	IntervalMs    uint32                 `protobuf:"varint,1,opt,name=interval_ms,json=intervalMs,proto3" json:"interval_ms,omitempty"`
+	MeshWatch     bool                   `protobuf:"varint,2,opt,name=mesh_watch,json=meshWatch,proto3" json:"mesh_watch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MetricsMode) Reset() {
 	*x = MetricsMode{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[23]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2574,7 +2672,7 @@ func (x *MetricsMode) String() string {
 func (*MetricsMode) ProtoMessage() {}
 
 func (x *MetricsMode) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[23]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2587,7 +2685,7 @@ func (x *MetricsMode) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MetricsMode.ProtoReflect.Descriptor instead.
 func (*MetricsMode) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{23}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *MetricsMode) GetIntervalMs() uint32 {
@@ -2595,6 +2693,13 @@ func (x *MetricsMode) GetIntervalMs() uint32 {
 		return x.IntervalMs
 	}
 	return 0
+}
+
+func (x *MetricsMode) GetMeshWatch() bool {
+	if x != nil {
+		return x.MeshWatch
+	}
+	return false
 }
 
 // Policy forwards a signed machine-policy envelope unchanged. The daemon verifies it;
@@ -2613,7 +2718,7 @@ type Policy struct {
 
 func (x *Policy) Reset() {
 	*x = Policy{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[24]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2625,7 +2730,7 @@ func (x *Policy) String() string {
 func (*Policy) ProtoMessage() {}
 
 func (x *Policy) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[24]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2638,7 +2743,7 @@ func (x *Policy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Policy.ProtoReflect.Descriptor instead.
 func (*Policy) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{24}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *Policy) GetEnvelope() []byte {
@@ -2666,7 +2771,7 @@ type Revocations struct {
 
 func (x *Revocations) Reset() {
 	*x = Revocations{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[25]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2678,7 +2783,7 @@ func (x *Revocations) String() string {
 func (*Revocations) ProtoMessage() {}
 
 func (x *Revocations) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[25]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2691,7 +2796,7 @@ func (x *Revocations) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Revocations.ProtoReflect.Descriptor instead.
 func (*Revocations) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{25}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *Revocations) GetSeq() uint64 {
@@ -2729,7 +2834,7 @@ type Revocation struct {
 
 func (x *Revocation) Reset() {
 	*x = Revocation{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[26]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2741,7 +2846,7 @@ func (x *Revocation) String() string {
 func (*Revocation) ProtoMessage() {}
 
 func (x *Revocation) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[26]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2754,7 +2859,7 @@ func (x *Revocation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Revocation.ProtoReflect.Descriptor instead.
 func (*Revocation) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{26}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *Revocation) GetSeq() uint64 {
@@ -2818,7 +2923,7 @@ type Command struct {
 
 func (x *Command) Reset() {
 	*x = Command{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[27]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2830,7 +2935,7 @@ func (x *Command) String() string {
 func (*Command) ProtoMessage() {}
 
 func (x *Command) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[27]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2843,7 +2948,7 @@ func (x *Command) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Command.ProtoReflect.Descriptor instead.
 func (*Command) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{27}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *Command) GetId() string {
@@ -2879,7 +2984,7 @@ type CommandResult struct {
 
 func (x *CommandResult) Reset() {
 	*x = CommandResult{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[28]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2891,7 +2996,7 @@ func (x *CommandResult) String() string {
 func (*CommandResult) ProtoMessage() {}
 
 func (x *CommandResult) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[28]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2904,7 +3009,7 @@ func (x *CommandResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommandResult.ProtoReflect.Descriptor instead.
 func (*CommandResult) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{28}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *CommandResult) GetId() string {
@@ -2939,7 +3044,7 @@ type RouteAttach struct {
 
 func (x *RouteAttach) Reset() {
 	*x = RouteAttach{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[29]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2951,7 +3056,7 @@ func (x *RouteAttach) String() string {
 func (*RouteAttach) ProtoMessage() {}
 
 func (x *RouteAttach) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[29]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2964,7 +3069,7 @@ func (x *RouteAttach) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RouteAttach.ProtoReflect.Descriptor instead.
 func (*RouteAttach) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{29}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *RouteAttach) GetRouteId() string {
@@ -2997,7 +3102,7 @@ type RouteDetach struct {
 
 func (x *RouteDetach) Reset() {
 	*x = RouteDetach{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[30]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3009,7 +3114,7 @@ func (x *RouteDetach) String() string {
 func (*RouteDetach) ProtoMessage() {}
 
 func (x *RouteDetach) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[30]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3022,7 +3127,7 @@ func (x *RouteDetach) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RouteDetach.ProtoReflect.Descriptor instead.
 func (*RouteDetach) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{30}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *RouteDetach) GetRouteId() string {
@@ -3041,7 +3146,7 @@ type RouteState struct {
 
 func (x *RouteState) Reset() {
 	*x = RouteState{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[31]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3053,7 +3158,7 @@ func (x *RouteState) String() string {
 func (*RouteState) ProtoMessage() {}
 
 func (x *RouteState) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[31]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3066,7 +3171,7 @@ func (x *RouteState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RouteState.ProtoReflect.Descriptor instead.
 func (*RouteState) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{31}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *RouteState) GetRoutes() []*RouteState_Entry {
@@ -3087,7 +3192,7 @@ type HostKeys struct {
 
 func (x *HostKeys) Reset() {
 	*x = HostKeys{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[32]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3099,7 +3204,7 @@ func (x *HostKeys) String() string {
 func (*HostKeys) ProtoMessage() {}
 
 func (x *HostKeys) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[32]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3112,7 +3217,7 @@ func (x *HostKeys) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HostKeys.ProtoReflect.Descriptor instead.
 func (*HostKeys) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{32}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *HostKeys) GetKeys() []*HostKeys_HostKey {
@@ -3159,7 +3264,7 @@ type SshdStatus struct {
 
 func (x *SshdStatus) Reset() {
 	*x = SshdStatus{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[33]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3171,7 +3276,7 @@ func (x *SshdStatus) String() string {
 func (*SshdStatus) ProtoMessage() {}
 
 func (x *SshdStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[33]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3184,7 +3289,7 @@ func (x *SshdStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SshdStatus.ProtoReflect.Descriptor instead.
 func (*SshdStatus) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{33}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *SshdStatus) GetListening() bool {
@@ -3241,7 +3346,7 @@ type SshAccountPresence struct {
 
 func (x *SshAccountPresence) Reset() {
 	*x = SshAccountPresence{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[34]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3253,7 +3358,7 @@ func (x *SshAccountPresence) String() string {
 func (*SshAccountPresence) ProtoMessage() {}
 
 func (x *SshAccountPresence) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[34]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3266,7 +3371,7 @@ func (x *SshAccountPresence) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SshAccountPresence.ProtoReflect.Descriptor instead.
 func (*SshAccountPresence) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{34}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *SshAccountPresence) GetUsername() string {
@@ -3303,7 +3408,7 @@ type Goodbye struct {
 
 func (x *Goodbye) Reset() {
 	*x = Goodbye{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[35]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3315,7 +3420,7 @@ func (x *Goodbye) String() string {
 func (*Goodbye) ProtoMessage() {}
 
 func (x *Goodbye) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[35]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3328,7 +3433,7 @@ func (x *Goodbye) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Goodbye.ProtoReflect.Descriptor instead.
 func (*Goodbye) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{35}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *Goodbye) GetReason() string {
@@ -3372,7 +3477,7 @@ type StreamHeader struct {
 
 func (x *StreamHeader) Reset() {
 	*x = StreamHeader{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[36]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3384,7 +3489,7 @@ func (x *StreamHeader) String() string {
 func (*StreamHeader) ProtoMessage() {}
 
 func (x *StreamHeader) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[36]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3397,7 +3502,7 @@ func (x *StreamHeader) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StreamHeader.ProtoReflect.Descriptor instead.
 func (*StreamHeader) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{36}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *StreamHeader) GetKind() StreamHeader_Kind {
@@ -3466,7 +3571,7 @@ type Requester struct {
 
 func (x *Requester) Reset() {
 	*x = Requester{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[37]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3478,7 +3583,7 @@ func (x *Requester) String() string {
 func (*Requester) ProtoMessage() {}
 
 func (x *Requester) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[37]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3491,7 +3596,7 @@ func (x *Requester) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Requester.ProtoReflect.Descriptor instead.
 func (*Requester) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{37}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *Requester) GetUserId() string {
@@ -3520,7 +3625,7 @@ type AccessView struct {
 
 func (x *AccessView) Reset() {
 	*x = AccessView{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[38]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3532,7 +3637,7 @@ func (x *AccessView) String() string {
 func (*AccessView) ProtoMessage() {}
 
 func (x *AccessView) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[38]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3545,7 +3650,7 @@ func (x *AccessView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccessView.ProtoReflect.Descriptor instead.
 func (*AccessView) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{38}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *AccessView) GetVersion() uint64 {
@@ -3582,7 +3687,7 @@ type AccessEntry struct {
 
 func (x *AccessEntry) Reset() {
 	*x = AccessEntry{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[39]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3594,7 +3699,7 @@ func (x *AccessEntry) String() string {
 func (*AccessEntry) ProtoMessage() {}
 
 func (x *AccessEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[39]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3607,7 +3712,7 @@ func (x *AccessEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccessEntry.ProtoReflect.Descriptor instead.
 func (*AccessEntry) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{39}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *AccessEntry) GetMachineId() string {
@@ -3686,7 +3791,7 @@ type AccessService struct {
 
 func (x *AccessService) Reset() {
 	*x = AccessService{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[40]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3698,7 +3803,7 @@ func (x *AccessService) String() string {
 func (*AccessService) ProtoMessage() {}
 
 func (x *AccessService) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[40]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3711,7 +3816,7 @@ func (x *AccessService) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccessService.ProtoReflect.Descriptor instead.
 func (*AccessService) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{40}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *AccessService) GetName() string {
@@ -3753,7 +3858,7 @@ type LocalAccounts struct {
 
 func (x *LocalAccounts) Reset() {
 	*x = LocalAccounts{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[41]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3765,7 +3870,7 @@ func (x *LocalAccounts) String() string {
 func (*LocalAccounts) ProtoMessage() {}
 
 func (x *LocalAccounts) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[41]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3778,7 +3883,7 @@ func (x *LocalAccounts) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LocalAccounts.ProtoReflect.Descriptor instead.
 func (*LocalAccounts) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{41}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *LocalAccounts) GetAccounts() []*LocalAccount {
@@ -3803,7 +3908,7 @@ type LocalAccount struct {
 
 func (x *LocalAccount) Reset() {
 	*x = LocalAccount{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[42]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3815,7 +3920,7 @@ func (x *LocalAccount) String() string {
 func (*LocalAccount) ProtoMessage() {}
 
 func (x *LocalAccount) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[42]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3828,7 +3933,7 @@ func (x *LocalAccount) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LocalAccount.ProtoReflect.Descriptor instead.
 func (*LocalAccount) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{42}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *LocalAccount) GetUsername() string {
@@ -3877,7 +3982,7 @@ type AccountRemovalOut struct {
 
 func (x *AccountRemovalOut) Reset() {
 	*x = AccountRemovalOut{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[43]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3889,7 +3994,7 @@ func (x *AccountRemovalOut) String() string {
 func (*AccountRemovalOut) ProtoMessage() {}
 
 func (x *AccountRemovalOut) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[43]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3902,7 +4007,7 @@ func (x *AccountRemovalOut) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountRemovalOut.ProtoReflect.Descriptor instead.
 func (*AccountRemovalOut) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{43}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *AccountRemovalOut) GetDocument() []byte {
@@ -3925,7 +4030,7 @@ type AccountRemovalResult struct {
 
 func (x *AccountRemovalResult) Reset() {
 	*x = AccountRemovalResult{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[44]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3937,7 +4042,7 @@ func (x *AccountRemovalResult) String() string {
 func (*AccountRemovalResult) ProtoMessage() {}
 
 func (x *AccountRemovalResult) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[44]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3950,7 +4055,7 @@ func (x *AccountRemovalResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountRemovalResult.ProtoReflect.Descriptor instead.
 func (*AccountRemovalResult) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{44}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *AccountRemovalResult) GetRemovalId() string {
@@ -3989,7 +4094,7 @@ type AccountCreateConfirm struct {
 
 func (x *AccountCreateConfirm) Reset() {
 	*x = AccountCreateConfirm{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[45]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4001,7 +4106,7 @@ func (x *AccountCreateConfirm) String() string {
 func (*AccountCreateConfirm) ProtoMessage() {}
 
 func (x *AccountCreateConfirm) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[45]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4014,7 +4119,7 @@ func (x *AccountCreateConfirm) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountCreateConfirm.ProtoReflect.Descriptor instead.
 func (*AccountCreateConfirm) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{45}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *AccountCreateConfirm) GetConfirmationId() string {
@@ -4064,7 +4169,7 @@ type AccountCreateResult struct {
 
 func (x *AccountCreateResult) Reset() {
 	*x = AccountCreateResult{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[46]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4076,7 +4181,7 @@ func (x *AccountCreateResult) String() string {
 func (*AccountCreateResult) ProtoMessage() {}
 
 func (x *AccountCreateResult) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[46]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4089,7 +4194,7 @@ func (x *AccountCreateResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountCreateResult.ProtoReflect.Descriptor instead.
 func (*AccountCreateResult) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{46}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *AccountCreateResult) GetConfirmationId() string {
@@ -4128,7 +4233,7 @@ type ReplayComplete struct {
 
 func (x *ReplayComplete) Reset() {
 	*x = ReplayComplete{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[47]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4140,7 +4245,7 @@ func (x *ReplayComplete) String() string {
 func (*ReplayComplete) ProtoMessage() {}
 
 func (x *ReplayComplete) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[47]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4153,7 +4258,7 @@ func (x *ReplayComplete) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReplayComplete.ProtoReflect.Descriptor instead.
 func (*ReplayComplete) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{47}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *ReplayComplete) GetFeedSeq() uint64 {
@@ -4173,7 +4278,7 @@ type MachineSettings struct {
 
 func (x *MachineSettings) Reset() {
 	*x = MachineSettings{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[48]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4185,7 +4290,7 @@ func (x *MachineSettings) String() string {
 func (*MachineSettings) ProtoMessage() {}
 
 func (x *MachineSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[48]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4198,7 +4303,7 @@ func (x *MachineSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineSettings.ProtoReflect.Descriptor instead.
 func (*MachineSettings) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{48}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *MachineSettings) GetAutoUpdate() bool {
@@ -4222,7 +4327,7 @@ type BrowserChallenge struct {
 
 func (x *BrowserChallenge) Reset() {
 	*x = BrowserChallenge{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[49]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4234,7 +4339,7 @@ func (x *BrowserChallenge) String() string {
 func (*BrowserChallenge) ProtoMessage() {}
 
 func (x *BrowserChallenge) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[49]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4247,7 +4352,7 @@ func (x *BrowserChallenge) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BrowserChallenge.ProtoReflect.Descriptor instead.
 func (*BrowserChallenge) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{49}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *BrowserChallenge) GetNonce() []byte {
@@ -4278,7 +4383,7 @@ type BrowserHello struct {
 
 func (x *BrowserHello) Reset() {
 	*x = BrowserHello{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[50]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4290,7 +4395,7 @@ func (x *BrowserHello) String() string {
 func (*BrowserHello) ProtoMessage() {}
 
 func (x *BrowserHello) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[50]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4303,7 +4408,7 @@ func (x *BrowserHello) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BrowserHello.ProtoReflect.Descriptor instead.
 func (*BrowserHello) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{50}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *BrowserHello) GetTerminalKeyId() string {
@@ -4341,7 +4446,7 @@ type MeshView struct {
 
 func (x *MeshView) Reset() {
 	*x = MeshView{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[51]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4353,7 +4458,7 @@ func (x *MeshView) String() string {
 func (*MeshView) ProtoMessage() {}
 
 func (x *MeshView) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[51]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4366,7 +4471,7 @@ func (x *MeshView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MeshView.ProtoReflect.Descriptor instead.
 func (*MeshView) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{51}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *MeshView) GetMachines() []*MeshMachine {
@@ -4415,7 +4520,7 @@ type MeshGroupPair struct {
 
 func (x *MeshGroupPair) Reset() {
 	*x = MeshGroupPair{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[52]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4427,7 +4532,7 @@ func (x *MeshGroupPair) String() string {
 func (*MeshGroupPair) ProtoMessage() {}
 
 func (x *MeshGroupPair) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[52]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4440,7 +4545,7 @@ func (x *MeshGroupPair) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MeshGroupPair.ProtoReflect.Descriptor instead.
 func (*MeshGroupPair) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{52}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *MeshGroupPair) GetPairProof() []byte {
@@ -4469,7 +4574,7 @@ type MeshEdge struct {
 
 func (x *MeshEdge) Reset() {
 	*x = MeshEdge{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[53]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4481,7 +4586,7 @@ func (x *MeshEdge) String() string {
 func (*MeshEdge) ProtoMessage() {}
 
 func (x *MeshEdge) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[53]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4494,7 +4599,7 @@ func (x *MeshEdge) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MeshEdge.ProtoReflect.Descriptor instead.
 func (*MeshEdge) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{53}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *MeshEdge) GetKind() string {
@@ -4525,7 +4630,7 @@ type MeshMachine struct {
 
 func (x *MeshMachine) Reset() {
 	*x = MeshMachine{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[54]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4537,7 +4642,7 @@ func (x *MeshMachine) String() string {
 func (*MeshMachine) ProtoMessage() {}
 
 func (x *MeshMachine) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[54]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4550,7 +4655,7 @@ func (x *MeshMachine) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MeshMachine.ProtoReflect.Descriptor instead.
 func (*MeshMachine) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{54}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *MeshMachine) GetMachineId() string {
@@ -4598,7 +4703,7 @@ type MeshGroup struct {
 
 func (x *MeshGroup) Reset() {
 	*x = MeshGroup{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[55]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4610,7 +4715,7 @@ func (x *MeshGroup) String() string {
 func (*MeshGroup) ProtoMessage() {}
 
 func (x *MeshGroup) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[55]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4623,7 +4728,7 @@ func (x *MeshGroup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MeshGroup.ProtoReflect.Descriptor instead.
 func (*MeshGroup) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{55}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *MeshGroup) GetGroupId() string {
@@ -4661,7 +4766,7 @@ type MeshNeighbor struct {
 
 func (x *MeshNeighbor) Reset() {
 	*x = MeshNeighbor{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[56]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4673,7 +4778,7 @@ func (x *MeshNeighbor) String() string {
 func (*MeshNeighbor) ProtoMessage() {}
 
 func (x *MeshNeighbor) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[56]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4686,7 +4791,7 @@ func (x *MeshNeighbor) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MeshNeighbor.ProtoReflect.Descriptor instead.
 func (*MeshNeighbor) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{56}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *MeshNeighbor) GetCardProof() []byte {
@@ -4771,7 +4876,7 @@ type MeshRoute struct {
 
 func (x *MeshRoute) Reset() {
 	*x = MeshRoute{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[57]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4783,7 +4888,7 @@ func (x *MeshRoute) String() string {
 func (*MeshRoute) ProtoMessage() {}
 
 func (x *MeshRoute) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[57]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4796,7 +4901,7 @@ func (x *MeshRoute) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MeshRoute.ProtoReflect.Descriptor instead.
 func (*MeshRoute) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{57}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *MeshRoute) GetRouteId() string {
@@ -4830,7 +4935,7 @@ type RouteState_Entry struct {
 
 func (x *RouteState_Entry) Reset() {
 	*x = RouteState_Entry{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[58]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4842,7 +4947,7 @@ func (x *RouteState_Entry) String() string {
 func (*RouteState_Entry) ProtoMessage() {}
 
 func (x *RouteState_Entry) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[58]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4855,7 +4960,7 @@ func (x *RouteState_Entry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RouteState_Entry.ProtoReflect.Descriptor instead.
 func (*RouteState_Entry) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{31, 0}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{32, 0}
 }
 
 func (x *RouteState_Entry) GetRouteId() string {
@@ -4883,7 +4988,7 @@ type HostKeys_HostKey struct {
 
 func (x *HostKeys_HostKey) Reset() {
 	*x = HostKeys_HostKey{}
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[59]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4895,7 +5000,7 @@ func (x *HostKeys_HostKey) String() string {
 func (*HostKeys_HostKey) ProtoMessage() {}
 
 func (x *HostKeys_HostKey) ProtoReflect() protoreflect.Message {
-	mi := &file_hsulab_connect_v1_control_proto_msgTypes[59]
+	mi := &file_hsulab_connect_v1_control_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4908,7 +5013,7 @@ func (x *HostKeys_HostKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HostKeys_HostKey.ProtoReflect.Descriptor instead.
 func (*HostKeys_HostKey) Descriptor() ([]byte, []int) {
-	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{32, 0}
+	return file_hsulab_connect_v1_control_proto_rawDescGZIP(), []int{33, 0}
 }
 
 func (x *HostKeys_HostKey) GetAlgorithm() string {
@@ -5068,7 +5173,7 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"\x04Disk\x12\x14\n" +
 	"\x05mount\x18\x01 \x01(\tR\x05mount\x12\x1f\n" +
 	"\vtotal_bytes\x18\x02 \x01(\x04R\n" +
-	"totalBytes\"\xea\x05\n" +
+	"totalBytes\"\xad\x06\n" +
 	"\aMetrics\x129\n" +
 	"\n" +
 	"sampled_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tsampledAt\x12\x1f\n" +
@@ -5088,13 +5193,21 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"\x12memory_cache_bytes\x18\r \x01(\x04H\x05R\x10memoryCacheBytes\x88\x01\x01\x12A\n" +
 	"\n" +
 	"interfaces\x18\x0e \x03(\v2!.hsulab.connect.v1.InterfaceUsageR\n" +
-	"interfacesB\b\n" +
+	"interfaces\x12A\n" +
+	"\fmesh_traffic\x18\x0f \x03(\v2\x1e.hsulab.connect.v1.MeshTrafficR\vmeshTrafficB\b\n" +
 	"\x06_load1B\b\n" +
 	"\x06_load5B\t\n" +
 	"\a_load15B\x12\n" +
 	"\x10_swap_used_bytesB\x13\n" +
 	"\x11_swap_total_bytesB\x15\n" +
-	"\x13_memory_cache_bytes\"\x87\x03\n" +
+	"\x13_memory_cache_bytes\"\x9e\x01\n" +
+	"\vMeshTraffic\x12\x17\n" +
+	"\apeer_id\x18\x01 \x01(\tR\x06peerId\x12\x12\n" +
+	"\x04path\x18\x02 \x01(\tR\x04path\x12\x19\n" +
+	"\btx_bytes\x18\x03 \x01(\x04R\atxBytes\x12\x19\n" +
+	"\brx_bytes\x18\x04 \x01(\x04R\arxBytes\x12\x15\n" +
+	"\x06tx_bps\x18\x05 \x01(\x01R\x05txBps\x12\x15\n" +
+	"\x06rx_bps\x18\x06 \x01(\x01R\x05rxBps\"\x87\x03\n" +
 	"\bGpuUsage\x124\n" +
 	"\x13utilization_percent\x18\x01 \x01(\x01H\x00R\x12utilizationPercent\x88\x01\x01\x12*\n" +
 	"\x11memory_used_bytes\x18\x02 \x01(\x04R\x0fmemoryUsedBytes\x124\n" +
@@ -5116,10 +5229,12 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"\tDiskUsage\x12\x14\n" +
 	"\x05mount\x18\x01 \x01(\tR\x05mount\x12\x1d\n" +
 	"\n" +
-	"used_bytes\x18\x02 \x01(\x04R\tusedBytes\".\n" +
+	"used_bytes\x18\x02 \x01(\x04R\tusedBytes\"M\n" +
 	"\vMetricsMode\x12\x1f\n" +
 	"\vinterval_ms\x18\x01 \x01(\rR\n" +
-	"intervalMs\"?\n" +
+	"intervalMs\x12\x1d\n" +
+	"\n" +
+	"mesh_watch\x18\x02 \x01(\bR\tmeshWatch\"?\n" +
 	"\x06Policy\x12\x1a\n" +
 	"\benvelope\x18\x01 \x01(\fR\benvelope\x12\x19\n" +
 	"\bfeed_seq\x18\x02 \x01(\x04R\afeedSeq\"T\n" +
@@ -5350,7 +5465,7 @@ func file_hsulab_connect_v1_control_proto_rawDescGZIP() []byte {
 }
 
 var file_hsulab_connect_v1_control_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_hsulab_connect_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 60)
+var file_hsulab_connect_v1_control_proto_msgTypes = make([]protoimpl.MessageInfo, 61)
 var file_hsulab_connect_v1_control_proto_goTypes = []any{
 	(Transport)(0),                // 0: hsulab.connect.v1.Transport
 	(ClientKind)(0),               // 1: hsulab.connect.v1.ClientKind
@@ -5378,68 +5493,69 @@ var file_hsulab_connect_v1_control_proto_goTypes = []any{
 	(*NetworkInterface)(nil),      // 23: hsulab.connect.v1.NetworkInterface
 	(*Disk)(nil),                  // 24: hsulab.connect.v1.Disk
 	(*Metrics)(nil),               // 25: hsulab.connect.v1.Metrics
-	(*GpuUsage)(nil),              // 26: hsulab.connect.v1.GpuUsage
-	(*InterfaceUsage)(nil),        // 27: hsulab.connect.v1.InterfaceUsage
-	(*DiskUsage)(nil),             // 28: hsulab.connect.v1.DiskUsage
-	(*MetricsMode)(nil),           // 29: hsulab.connect.v1.MetricsMode
-	(*Policy)(nil),                // 30: hsulab.connect.v1.Policy
-	(*Revocations)(nil),           // 31: hsulab.connect.v1.Revocations
-	(*Revocation)(nil),            // 32: hsulab.connect.v1.Revocation
-	(*Command)(nil),               // 33: hsulab.connect.v1.Command
-	(*CommandResult)(nil),         // 34: hsulab.connect.v1.CommandResult
-	(*RouteAttach)(nil),           // 35: hsulab.connect.v1.RouteAttach
-	(*RouteDetach)(nil),           // 36: hsulab.connect.v1.RouteDetach
-	(*RouteState)(nil),            // 37: hsulab.connect.v1.RouteState
-	(*HostKeys)(nil),              // 38: hsulab.connect.v1.HostKeys
-	(*SshdStatus)(nil),            // 39: hsulab.connect.v1.SshdStatus
-	(*SshAccountPresence)(nil),    // 40: hsulab.connect.v1.SshAccountPresence
-	(*Goodbye)(nil),               // 41: hsulab.connect.v1.Goodbye
-	(*StreamHeader)(nil),          // 42: hsulab.connect.v1.StreamHeader
-	(*Requester)(nil),             // 43: hsulab.connect.v1.Requester
-	(*AccessView)(nil),            // 44: hsulab.connect.v1.AccessView
-	(*AccessEntry)(nil),           // 45: hsulab.connect.v1.AccessEntry
-	(*AccessService)(nil),         // 46: hsulab.connect.v1.AccessService
-	(*LocalAccounts)(nil),         // 47: hsulab.connect.v1.LocalAccounts
-	(*LocalAccount)(nil),          // 48: hsulab.connect.v1.LocalAccount
-	(*AccountRemovalOut)(nil),     // 49: hsulab.connect.v1.AccountRemovalOut
-	(*AccountRemovalResult)(nil),  // 50: hsulab.connect.v1.AccountRemovalResult
-	(*AccountCreateConfirm)(nil),  // 51: hsulab.connect.v1.AccountCreateConfirm
-	(*AccountCreateResult)(nil),   // 52: hsulab.connect.v1.AccountCreateResult
-	(*ReplayComplete)(nil),        // 53: hsulab.connect.v1.ReplayComplete
-	(*MachineSettings)(nil),       // 54: hsulab.connect.v1.MachineSettings
-	(*BrowserChallenge)(nil),      // 55: hsulab.connect.v1.BrowserChallenge
-	(*BrowserHello)(nil),          // 56: hsulab.connect.v1.BrowserHello
-	(*MeshView)(nil),              // 57: hsulab.connect.v1.MeshView
-	(*MeshGroupPair)(nil),         // 58: hsulab.connect.v1.MeshGroupPair
-	(*MeshEdge)(nil),              // 59: hsulab.connect.v1.MeshEdge
-	(*MeshMachine)(nil),           // 60: hsulab.connect.v1.MeshMachine
-	(*MeshGroup)(nil),             // 61: hsulab.connect.v1.MeshGroup
-	(*MeshNeighbor)(nil),          // 62: hsulab.connect.v1.MeshNeighbor
-	(*MeshRoute)(nil),             // 63: hsulab.connect.v1.MeshRoute
-	(*RouteState_Entry)(nil),      // 64: hsulab.connect.v1.RouteState.Entry
-	(*HostKeys_HostKey)(nil),      // 65: hsulab.connect.v1.HostKeys.HostKey
-	(*timestamppb.Timestamp)(nil), // 66: google.protobuf.Timestamp
+	(*MeshTraffic)(nil),           // 26: hsulab.connect.v1.MeshTraffic
+	(*GpuUsage)(nil),              // 27: hsulab.connect.v1.GpuUsage
+	(*InterfaceUsage)(nil),        // 28: hsulab.connect.v1.InterfaceUsage
+	(*DiskUsage)(nil),             // 29: hsulab.connect.v1.DiskUsage
+	(*MetricsMode)(nil),           // 30: hsulab.connect.v1.MetricsMode
+	(*Policy)(nil),                // 31: hsulab.connect.v1.Policy
+	(*Revocations)(nil),           // 32: hsulab.connect.v1.Revocations
+	(*Revocation)(nil),            // 33: hsulab.connect.v1.Revocation
+	(*Command)(nil),               // 34: hsulab.connect.v1.Command
+	(*CommandResult)(nil),         // 35: hsulab.connect.v1.CommandResult
+	(*RouteAttach)(nil),           // 36: hsulab.connect.v1.RouteAttach
+	(*RouteDetach)(nil),           // 37: hsulab.connect.v1.RouteDetach
+	(*RouteState)(nil),            // 38: hsulab.connect.v1.RouteState
+	(*HostKeys)(nil),              // 39: hsulab.connect.v1.HostKeys
+	(*SshdStatus)(nil),            // 40: hsulab.connect.v1.SshdStatus
+	(*SshAccountPresence)(nil),    // 41: hsulab.connect.v1.SshAccountPresence
+	(*Goodbye)(nil),               // 42: hsulab.connect.v1.Goodbye
+	(*StreamHeader)(nil),          // 43: hsulab.connect.v1.StreamHeader
+	(*Requester)(nil),             // 44: hsulab.connect.v1.Requester
+	(*AccessView)(nil),            // 45: hsulab.connect.v1.AccessView
+	(*AccessEntry)(nil),           // 46: hsulab.connect.v1.AccessEntry
+	(*AccessService)(nil),         // 47: hsulab.connect.v1.AccessService
+	(*LocalAccounts)(nil),         // 48: hsulab.connect.v1.LocalAccounts
+	(*LocalAccount)(nil),          // 49: hsulab.connect.v1.LocalAccount
+	(*AccountRemovalOut)(nil),     // 50: hsulab.connect.v1.AccountRemovalOut
+	(*AccountRemovalResult)(nil),  // 51: hsulab.connect.v1.AccountRemovalResult
+	(*AccountCreateConfirm)(nil),  // 52: hsulab.connect.v1.AccountCreateConfirm
+	(*AccountCreateResult)(nil),   // 53: hsulab.connect.v1.AccountCreateResult
+	(*ReplayComplete)(nil),        // 54: hsulab.connect.v1.ReplayComplete
+	(*MachineSettings)(nil),       // 55: hsulab.connect.v1.MachineSettings
+	(*BrowserChallenge)(nil),      // 56: hsulab.connect.v1.BrowserChallenge
+	(*BrowserHello)(nil),          // 57: hsulab.connect.v1.BrowserHello
+	(*MeshView)(nil),              // 58: hsulab.connect.v1.MeshView
+	(*MeshGroupPair)(nil),         // 59: hsulab.connect.v1.MeshGroupPair
+	(*MeshEdge)(nil),              // 60: hsulab.connect.v1.MeshEdge
+	(*MeshMachine)(nil),           // 61: hsulab.connect.v1.MeshMachine
+	(*MeshGroup)(nil),             // 62: hsulab.connect.v1.MeshGroup
+	(*MeshNeighbor)(nil),          // 63: hsulab.connect.v1.MeshNeighbor
+	(*MeshRoute)(nil),             // 64: hsulab.connect.v1.MeshRoute
+	(*RouteState_Entry)(nil),      // 65: hsulab.connect.v1.RouteState.Entry
+	(*HostKeys_HostKey)(nil),      // 66: hsulab.connect.v1.HostKeys.HostKey
+	(*timestamppb.Timestamp)(nil), // 67: google.protobuf.Timestamp
 }
 var file_hsulab_connect_v1_control_proto_depIdxs = []int32{
 	7,  // 0: hsulab.connect.v1.Envelope.hello:type_name -> hsulab.connect.v1.Hello
 	20, // 1: hsulab.connect.v1.Envelope.inventory:type_name -> hsulab.connect.v1.Inventory
 	25, // 2: hsulab.connect.v1.Envelope.metrics:type_name -> hsulab.connect.v1.Metrics
-	37, // 3: hsulab.connect.v1.Envelope.route_state:type_name -> hsulab.connect.v1.RouteState
-	38, // 4: hsulab.connect.v1.Envelope.host_keys:type_name -> hsulab.connect.v1.HostKeys
-	34, // 5: hsulab.connect.v1.Envelope.command_result:type_name -> hsulab.connect.v1.CommandResult
+	38, // 3: hsulab.connect.v1.Envelope.route_state:type_name -> hsulab.connect.v1.RouteState
+	39, // 4: hsulab.connect.v1.Envelope.host_keys:type_name -> hsulab.connect.v1.HostKeys
+	35, // 5: hsulab.connect.v1.Envelope.command_result:type_name -> hsulab.connect.v1.CommandResult
 	17, // 6: hsulab.connect.v1.Envelope.ack:type_name -> hsulab.connect.v1.Ack
 	18, // 7: hsulab.connect.v1.Envelope.ping:type_name -> hsulab.connect.v1.Ping
 	19, // 8: hsulab.connect.v1.Envelope.pong:type_name -> hsulab.connect.v1.Pong
 	8,  // 9: hsulab.connect.v1.Envelope.welcome:type_name -> hsulab.connect.v1.Welcome
-	30, // 10: hsulab.connect.v1.Envelope.policy:type_name -> hsulab.connect.v1.Policy
-	31, // 11: hsulab.connect.v1.Envelope.revocations:type_name -> hsulab.connect.v1.Revocations
-	33, // 12: hsulab.connect.v1.Envelope.command:type_name -> hsulab.connect.v1.Command
-	29, // 13: hsulab.connect.v1.Envelope.metrics_mode:type_name -> hsulab.connect.v1.MetricsMode
-	35, // 14: hsulab.connect.v1.Envelope.route_attach:type_name -> hsulab.connect.v1.RouteAttach
-	36, // 15: hsulab.connect.v1.Envelope.route_detach:type_name -> hsulab.connect.v1.RouteDetach
-	41, // 16: hsulab.connect.v1.Envelope.goodbye:type_name -> hsulab.connect.v1.Goodbye
+	31, // 10: hsulab.connect.v1.Envelope.policy:type_name -> hsulab.connect.v1.Policy
+	32, // 11: hsulab.connect.v1.Envelope.revocations:type_name -> hsulab.connect.v1.Revocations
+	34, // 12: hsulab.connect.v1.Envelope.command:type_name -> hsulab.connect.v1.Command
+	30, // 13: hsulab.connect.v1.Envelope.metrics_mode:type_name -> hsulab.connect.v1.MetricsMode
+	36, // 14: hsulab.connect.v1.Envelope.route_attach:type_name -> hsulab.connect.v1.RouteAttach
+	37, // 15: hsulab.connect.v1.Envelope.route_detach:type_name -> hsulab.connect.v1.RouteDetach
+	42, // 16: hsulab.connect.v1.Envelope.goodbye:type_name -> hsulab.connect.v1.Goodbye
 	11, // 17: hsulab.connect.v1.Envelope.grant_notice:type_name -> hsulab.connect.v1.GrantNotice
-	44, // 18: hsulab.connect.v1.Envelope.access_view:type_name -> hsulab.connect.v1.AccessView
+	45, // 18: hsulab.connect.v1.Envelope.access_view:type_name -> hsulab.connect.v1.AccessView
 	9,  // 19: hsulab.connect.v1.Envelope.policy_result:type_name -> hsulab.connect.v1.PolicyResult
 	10, // 20: hsulab.connect.v1.Envelope.grant_notice_out:type_name -> hsulab.connect.v1.GrantNoticeOut
 	12, // 21: hsulab.connect.v1.Envelope.access_view_request:type_name -> hsulab.connect.v1.AccessViewRequest
@@ -5447,53 +5563,54 @@ var file_hsulab_connect_v1_control_proto_depIdxs = []int32{
 	14, // 23: hsulab.connect.v1.Envelope.directory_proof:type_name -> hsulab.connect.v1.DirectoryProof
 	15, // 24: hsulab.connect.v1.Envelope.portal_keys:type_name -> hsulab.connect.v1.PortalKeys
 	16, // 25: hsulab.connect.v1.Envelope.reduction:type_name -> hsulab.connect.v1.Reduction
-	47, // 26: hsulab.connect.v1.Envelope.local_accounts:type_name -> hsulab.connect.v1.LocalAccounts
-	49, // 27: hsulab.connect.v1.Envelope.account_removal:type_name -> hsulab.connect.v1.AccountRemovalOut
-	54, // 28: hsulab.connect.v1.Envelope.machine_settings:type_name -> hsulab.connect.v1.MachineSettings
-	51, // 29: hsulab.connect.v1.Envelope.account_create_confirm:type_name -> hsulab.connect.v1.AccountCreateConfirm
-	53, // 30: hsulab.connect.v1.Envelope.replay_complete:type_name -> hsulab.connect.v1.ReplayComplete
-	57, // 31: hsulab.connect.v1.Envelope.mesh_view:type_name -> hsulab.connect.v1.MeshView
-	50, // 32: hsulab.connect.v1.Envelope.account_removal_result:type_name -> hsulab.connect.v1.AccountRemovalResult
-	52, // 33: hsulab.connect.v1.Envelope.account_create_result:type_name -> hsulab.connect.v1.AccountCreateResult
-	39, // 34: hsulab.connect.v1.Envelope.sshd_status:type_name -> hsulab.connect.v1.SshdStatus
+	48, // 26: hsulab.connect.v1.Envelope.local_accounts:type_name -> hsulab.connect.v1.LocalAccounts
+	50, // 27: hsulab.connect.v1.Envelope.account_removal:type_name -> hsulab.connect.v1.AccountRemovalOut
+	55, // 28: hsulab.connect.v1.Envelope.machine_settings:type_name -> hsulab.connect.v1.MachineSettings
+	52, // 29: hsulab.connect.v1.Envelope.account_create_confirm:type_name -> hsulab.connect.v1.AccountCreateConfirm
+	54, // 30: hsulab.connect.v1.Envelope.replay_complete:type_name -> hsulab.connect.v1.ReplayComplete
+	58, // 31: hsulab.connect.v1.Envelope.mesh_view:type_name -> hsulab.connect.v1.MeshView
+	51, // 32: hsulab.connect.v1.Envelope.account_removal_result:type_name -> hsulab.connect.v1.AccountRemovalResult
+	53, // 33: hsulab.connect.v1.Envelope.account_create_result:type_name -> hsulab.connect.v1.AccountCreateResult
+	40, // 34: hsulab.connect.v1.Envelope.sshd_status:type_name -> hsulab.connect.v1.SshdStatus
 	1,  // 35: hsulab.connect.v1.Hello.kind:type_name -> hsulab.connect.v1.ClientKind
 	0,  // 36: hsulab.connect.v1.Hello.transport:type_name -> hsulab.connect.v1.Transport
-	66, // 37: hsulab.connect.v1.Welcome.relay_time:type_name -> google.protobuf.Timestamp
-	66, // 38: hsulab.connect.v1.Reduction.server_time:type_name -> google.protobuf.Timestamp
+	67, // 37: hsulab.connect.v1.Welcome.relay_time:type_name -> google.protobuf.Timestamp
+	67, // 38: hsulab.connect.v1.Reduction.server_time:type_name -> google.protobuf.Timestamp
 	21, // 39: hsulab.connect.v1.Inventory.gpus:type_name -> hsulab.connect.v1.Gpu
 	24, // 40: hsulab.connect.v1.Inventory.disks:type_name -> hsulab.connect.v1.Disk
 	22, // 41: hsulab.connect.v1.Inventory.drives:type_name -> hsulab.connect.v1.Drive
 	23, // 42: hsulab.connect.v1.Inventory.interfaces:type_name -> hsulab.connect.v1.NetworkInterface
-	66, // 43: hsulab.connect.v1.Metrics.sampled_at:type_name -> google.protobuf.Timestamp
-	26, // 44: hsulab.connect.v1.Metrics.gpus:type_name -> hsulab.connect.v1.GpuUsage
-	28, // 45: hsulab.connect.v1.Metrics.disks:type_name -> hsulab.connect.v1.DiskUsage
-	27, // 46: hsulab.connect.v1.Metrics.interfaces:type_name -> hsulab.connect.v1.InterfaceUsage
-	32, // 47: hsulab.connect.v1.Revocations.items:type_name -> hsulab.connect.v1.Revocation
-	2,  // 48: hsulab.connect.v1.Command.kind:type_name -> hsulab.connect.v1.CommandKind
-	64, // 49: hsulab.connect.v1.RouteState.routes:type_name -> hsulab.connect.v1.RouteState.Entry
-	65, // 50: hsulab.connect.v1.HostKeys.keys:type_name -> hsulab.connect.v1.HostKeys.HostKey
-	40, // 51: hsulab.connect.v1.SshdStatus.accounts:type_name -> hsulab.connect.v1.SshAccountPresence
-	4,  // 52: hsulab.connect.v1.SshdStatus.root_login:type_name -> hsulab.connect.v1.SshdStatus.RootLogin
-	5,  // 53: hsulab.connect.v1.StreamHeader.kind:type_name -> hsulab.connect.v1.StreamHeader.Kind
-	43, // 54: hsulab.connect.v1.StreamHeader.requester:type_name -> hsulab.connect.v1.Requester
-	45, // 55: hsulab.connect.v1.AccessView.entries:type_name -> hsulab.connect.v1.AccessEntry
-	46, // 56: hsulab.connect.v1.AccessEntry.services:type_name -> hsulab.connect.v1.AccessService
-	48, // 57: hsulab.connect.v1.LocalAccounts.accounts:type_name -> hsulab.connect.v1.LocalAccount
-	66, // 58: hsulab.connect.v1.LocalAccount.created_at:type_name -> google.protobuf.Timestamp
-	66, // 59: hsulab.connect.v1.AccountCreateConfirm.expires_at:type_name -> google.protobuf.Timestamp
-	42, // 60: hsulab.connect.v1.BrowserHello.header:type_name -> hsulab.connect.v1.StreamHeader
-	60, // 61: hsulab.connect.v1.MeshView.machines:type_name -> hsulab.connect.v1.MeshMachine
-	61, // 62: hsulab.connect.v1.MeshView.groups:type_name -> hsulab.connect.v1.MeshGroup
-	62, // 63: hsulab.connect.v1.MeshView.neighbors:type_name -> hsulab.connect.v1.MeshNeighbor
-	59, // 64: hsulab.connect.v1.MeshView.edges:type_name -> hsulab.connect.v1.MeshEdge
-	58, // 65: hsulab.connect.v1.MeshView.group_pairs:type_name -> hsulab.connect.v1.MeshGroupPair
-	63, // 66: hsulab.connect.v1.MeshNeighbor.routes:type_name -> hsulab.connect.v1.MeshRoute
-	3,  // 67: hsulab.connect.v1.RouteState.Entry.health:type_name -> hsulab.connect.v1.RouteHealth
-	68, // [68:68] is the sub-list for method output_type
-	68, // [68:68] is the sub-list for method input_type
-	68, // [68:68] is the sub-list for extension type_name
-	68, // [68:68] is the sub-list for extension extendee
-	0,  // [0:68] is the sub-list for field type_name
+	67, // 43: hsulab.connect.v1.Metrics.sampled_at:type_name -> google.protobuf.Timestamp
+	27, // 44: hsulab.connect.v1.Metrics.gpus:type_name -> hsulab.connect.v1.GpuUsage
+	29, // 45: hsulab.connect.v1.Metrics.disks:type_name -> hsulab.connect.v1.DiskUsage
+	28, // 46: hsulab.connect.v1.Metrics.interfaces:type_name -> hsulab.connect.v1.InterfaceUsage
+	26, // 47: hsulab.connect.v1.Metrics.mesh_traffic:type_name -> hsulab.connect.v1.MeshTraffic
+	33, // 48: hsulab.connect.v1.Revocations.items:type_name -> hsulab.connect.v1.Revocation
+	2,  // 49: hsulab.connect.v1.Command.kind:type_name -> hsulab.connect.v1.CommandKind
+	65, // 50: hsulab.connect.v1.RouteState.routes:type_name -> hsulab.connect.v1.RouteState.Entry
+	66, // 51: hsulab.connect.v1.HostKeys.keys:type_name -> hsulab.connect.v1.HostKeys.HostKey
+	41, // 52: hsulab.connect.v1.SshdStatus.accounts:type_name -> hsulab.connect.v1.SshAccountPresence
+	4,  // 53: hsulab.connect.v1.SshdStatus.root_login:type_name -> hsulab.connect.v1.SshdStatus.RootLogin
+	5,  // 54: hsulab.connect.v1.StreamHeader.kind:type_name -> hsulab.connect.v1.StreamHeader.Kind
+	44, // 55: hsulab.connect.v1.StreamHeader.requester:type_name -> hsulab.connect.v1.Requester
+	46, // 56: hsulab.connect.v1.AccessView.entries:type_name -> hsulab.connect.v1.AccessEntry
+	47, // 57: hsulab.connect.v1.AccessEntry.services:type_name -> hsulab.connect.v1.AccessService
+	49, // 58: hsulab.connect.v1.LocalAccounts.accounts:type_name -> hsulab.connect.v1.LocalAccount
+	67, // 59: hsulab.connect.v1.LocalAccount.created_at:type_name -> google.protobuf.Timestamp
+	67, // 60: hsulab.connect.v1.AccountCreateConfirm.expires_at:type_name -> google.protobuf.Timestamp
+	43, // 61: hsulab.connect.v1.BrowserHello.header:type_name -> hsulab.connect.v1.StreamHeader
+	61, // 62: hsulab.connect.v1.MeshView.machines:type_name -> hsulab.connect.v1.MeshMachine
+	62, // 63: hsulab.connect.v1.MeshView.groups:type_name -> hsulab.connect.v1.MeshGroup
+	63, // 64: hsulab.connect.v1.MeshView.neighbors:type_name -> hsulab.connect.v1.MeshNeighbor
+	60, // 65: hsulab.connect.v1.MeshView.edges:type_name -> hsulab.connect.v1.MeshEdge
+	59, // 66: hsulab.connect.v1.MeshView.group_pairs:type_name -> hsulab.connect.v1.MeshGroupPair
+	64, // 67: hsulab.connect.v1.MeshNeighbor.routes:type_name -> hsulab.connect.v1.MeshRoute
+	3,  // 68: hsulab.connect.v1.RouteState.Entry.health:type_name -> hsulab.connect.v1.RouteHealth
+	69, // [69:69] is the sub-list for method output_type
+	69, // [69:69] is the sub-list for method input_type
+	69, // [69:69] is the sub-list for extension type_name
+	69, // [69:69] is the sub-list for extension extendee
+	0,  // [0:69] is the sub-list for field type_name
 }
 
 func init() { file_hsulab_connect_v1_control_proto_init() }
@@ -5539,16 +5656,16 @@ func file_hsulab_connect_v1_control_proto_init() {
 		(*Envelope_SshdStatus)(nil),
 	}
 	file_hsulab_connect_v1_control_proto_msgTypes[19].OneofWrappers = []any{}
-	file_hsulab_connect_v1_control_proto_msgTypes[20].OneofWrappers = []any{}
-	file_hsulab_connect_v1_control_proto_msgTypes[40].OneofWrappers = []any{}
-	file_hsulab_connect_v1_control_proto_msgTypes[42].OneofWrappers = []any{}
+	file_hsulab_connect_v1_control_proto_msgTypes[21].OneofWrappers = []any{}
+	file_hsulab_connect_v1_control_proto_msgTypes[41].OneofWrappers = []any{}
+	file_hsulab_connect_v1_control_proto_msgTypes[43].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hsulab_connect_v1_control_proto_rawDesc), len(file_hsulab_connect_v1_control_proto_rawDesc)),
 			NumEnums:      6,
-			NumMessages:   60,
+			NumMessages:   61,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
