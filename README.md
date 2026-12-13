@@ -176,3 +176,7 @@ generated files are checked in and `mise run check` fails when they are stale.
 
 MIT. See `LICENSE`. The EFF Short Wordlist #1 used by `pkg/wordlist` is licensed separately under
 CC BY 3.0 US; see `pkg/wordlist/NOTICE`.
+
+### Live mesh traffic
+
+An authenticated relay requests two-second per-peer measurements with MetricsMode.mesh_watch while a network map is watched. The reporter is the authenticated carrier. A peer is a machine UUID, gateway or web-terminal. Counters are byte totals for this link lifetime and rates are bytes per second. Path is the last successful send route (lan, direct, relay or unknown). These measurements are advisory, never authorize a connection, and must not enter the historical metrics ring. Old clients omit the field. No endpoint addresses, packet data or SSH principals are included.
