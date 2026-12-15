@@ -137,13 +137,16 @@ func distinct(ids []string) bool {
 	return true
 }
 
-// Enrollment binds a reviewed lease to a machine and its authority.
+// Enrollment binds a machine to its name, kind and authority.
 type Enrollment struct {
-	KeyID   string     `json:"keyId"`
-	Owner   string     `json:"owner"`
-	Kind    string     `json:"kind"`
-	Name    string     `json:"name"`
-	Address netip.Addr `json:"address"`
+	KeyID string `json:"keyId"`
+	Owner string `json:"owner"`
+	Kind  string `json:"kind"`
+	Name  string `json:"name"`
+	// LeasedAddress is only read so that documents signed while the owner
+	// still confirmed the address keep their hash. It decides nothing: the
+	// current lease arrives with the view and the machine signs it itself.
+	LeasedAddress netip.Addr `json:"address,omitzero"`
 }
 
 // Policy is the signed network authorization for one machine.

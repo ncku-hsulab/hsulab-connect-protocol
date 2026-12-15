@@ -19,7 +19,7 @@ func TestCommitmentApproval(t *testing.T) {
 	grant.SSHAccounts = []string{"private-account"}
 	p := Policy{
 		Type: PolicyType, Machine: "node", Version: 1, Salt: policy.EncodeBase64URL(bytes.Repeat([]byte{0x2a}, 32)), Grants: []Grant{grant},
-		Enrollment: &Enrollment{KeyID: node.key.ID, Kind: "PERSONAL", Name: "desktop", Owner: "alice", Address: netip.MustParseAddr("10.77.1.15")},
+		Enrollment: &Enrollment{KeyID: node.key.ID, Kind: "PERSONAL", Name: "desktop", Owner: "alice", LeasedAddress: netip.MustParseAddr("10.77.1.15")},
 	}
 	canonical := func(doc any) []byte {
 		t.Helper()

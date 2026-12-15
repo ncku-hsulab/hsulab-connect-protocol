@@ -35,6 +35,16 @@ func NodeIP(ip netip.Addr) bool {
 	return v4.Contains(ip) && !reserved.Contains(ip) && ip != netip.AddrFrom4([4]byte{10, 77, 255, 255})
 }
 
+// ParseNodeIP reads an assigned IPv4 lease. Only the canonical spelling of an
+// ordinary node address is accepted.
+func ParseNodeIP(s string) (netip.Addr, bool) {
+	ip, err := netip.ParseAddr(s)
+	if err != nil || !ip.Is4() || ip.String() != s || !NodeIP(ip) {
+		return netip.Addr{}, false
+	}
+	return ip, true
+}
+
 // Key is the signed public address binding. The enrollment and address assignment are independent pins.
 type Key struct {
 	Type      string           `json:"type"`
