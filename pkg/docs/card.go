@@ -36,9 +36,9 @@ type Invite struct {
 var machineLabel = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$`)
 
 // ValidEnrollment validates the shared signed fields. The caller must also
-// check the machine identity, owner and lease against its own trust roots.
+// check the machine identity and owner against its own trust roots.
 func ValidEnrollment(b Enrollment) bool {
-	return b.KeyID != "" && machineLabel.MatchString(b.Name) && mesh.NodeIP(b.Address) &&
+	return b.KeyID != "" && machineLabel.MatchString(b.Name) &&
 		(b.Kind == "LAB" || (b.Kind == "PERSONAL" && b.Owner != ""))
 }
 

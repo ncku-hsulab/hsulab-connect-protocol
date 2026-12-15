@@ -4623,7 +4623,10 @@ type MeshMachine struct {
 	PublicKey     []byte                 `protobuf:"bytes,3,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
 	Policies      [][]byte               `protobuf:"bytes,4,rep,name=policies,proto3" json:"policies,omitempty"`
 	// For LAB machines, one Portal approval per policy in version order.
-	Approvals     [][]byte `protobuf:"bytes,5,rep,name=approvals,proto3" json:"approvals,omitempty"`
+	Approvals [][]byte `protobuf:"bytes,5,rep,name=approvals,proto3" json:"approvals,omitempty"`
+	// The machine's current lease. The machine itself signs it in its mesh key,
+	// which every peer checks in the handshake. The owner does not sign it.
+	Address       string `protobuf:"bytes,6,opt,name=address,proto3" json:"address,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4693,6 +4696,13 @@ func (x *MeshMachine) GetApprovals() [][]byte {
 	return nil
 }
 
+func (x *MeshMachine) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
+}
+
 type MeshGroup struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	GroupId       string                 `protobuf:"bytes,1,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
@@ -4760,6 +4770,7 @@ type MeshNeighbor struct {
 	Reciprocal      bool                   `protobuf:"varint,8,opt,name=reciprocal,proto3" json:"reciprocal,omitempty"`               // both directions have a grant, still one transport
 	MachineId       string                 `protobuf:"bytes,9,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"` // destination identified by the verified card
 	Routes          []*MeshRoute           `protobuf:"bytes,10,rep,name=routes,proto3" json:"routes,omitempty"`                       // only this gateway's routes, absent for the web terminal
+	Address         string                 `protobuf:"bytes,11,opt,name=address,proto3" json:"address,omitempty"`                     // current lease, see MeshMachine.address
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -4862,6 +4873,13 @@ func (x *MeshNeighbor) GetRoutes() []*MeshRoute {
 		return x.Routes
 	}
 	return nil
+}
+
+func (x *MeshNeighbor) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
 }
 
 // A scoped routing hint. The target still enforces its own signed policy.
@@ -5395,7 +5413,7 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"\bapproval\x18\x02 \x01(\fR\bapproval\"A\n" +
 	"\bMeshEdge\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12!\n" +
-	"\fsigner_proof\x18\x02 \x01(\fR\vsignerProof\"\xac\x01\n" +
+	"\fsigner_proof\x18\x02 \x01(\fR\vsignerProof\"\xc6\x01\n" +
 	"\vMeshMachine\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12%\n" +
@@ -5403,10 +5421,11 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"\n" +
 	"public_key\x18\x03 \x01(\fR\tpublicKey\x12\x1a\n" +
 	"\bpolicies\x18\x04 \x03(\fR\bpolicies\x12\x1c\n" +
-	"\tapprovals\x18\x05 \x03(\fR\tapprovals\"D\n" +
+	"\tapprovals\x18\x05 \x03(\fR\tapprovals\x12\x18\n" +
+	"\aaddress\x18\x06 \x01(\tR\aaddress\"D\n" +
 	"\tMeshGroup\x12\x19\n" +
 	"\bgroup_id\x18\x01 \x01(\tR\agroupId\x12\x1c\n" +
-	"\tdocuments\x18\x02 \x03(\fR\tdocuments\"\xdf\x02\n" +
+	"\tdocuments\x18\x02 \x03(\fR\tdocuments\"\xf9\x02\n" +
 	"\fMeshNeighbor\x12\x1d\n" +
 	"\n" +
 	"card_proof\x18\x01 \x01(\fR\tcardProof\x12\x1d\n" +
@@ -5423,7 +5442,8 @@ const file_hsulab_connect_v1_control_proto_rawDesc = "" +
 	"\n" +
 	"machine_id\x18\t \x01(\tR\tmachineId\x124\n" +
 	"\x06routes\x18\n" +
-	" \x03(\v2\x1c.hsulab.connect.v1.MeshRouteR\x06routes\"T\n" +
+	" \x03(\v2\x1c.hsulab.connect.v1.MeshRouteR\x06routes\x12\x18\n" +
+	"\aaddress\x18\v \x01(\tR\aaddress\"T\n" +
 	"\tMeshRoute\x12\x19\n" +
 	"\broute_id\x18\x01 \x01(\tR\arouteId\x12\x18\n" +
 	"\aservice\x18\x02 \x01(\tR\aservice\x12\x12\n" +

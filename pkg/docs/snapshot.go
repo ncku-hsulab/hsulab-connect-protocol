@@ -7,6 +7,7 @@ import (
 	"net/netip"
 
 	"github.com/ncku-hsulab/hsulab-connect-protocol/pkg/identity"
+	"github.com/ncku-hsulab/hsulab-connect-protocol/pkg/mesh"
 	"github.com/ncku-hsulab/hsulab-connect-protocol/pkg/policy"
 	controlv1 "github.com/ncku-hsulab/hsulab-connect-protocol/proto/gen/hsulab/connect/v1"
 )
@@ -22,10 +23,13 @@ type Trust struct {
 	Admins         identity.Authority
 }
 
-// Member pairs a verified machine lease with the key for its handshake.
+// Member pairs a verified machine with the key and lease for its handshake.
+// Address is the server's assignment. A peer holds it only if the machine's
+// own signed mesh key names the same address.
 type Member struct {
-	Policy VerifiedPolicy
-	Pin    policy.PinnedKey
+	Policy  VerifiedPolicy
+	Pin     policy.PinnedKey
+	Address netip.Addr
 }
 
 // Snapshot is immutable once published. Heads also retain absent objects.
@@ -115,11 +119,12 @@ func VerifyView(view *controlv1.MeshView, local string, trust Trust, previous ma
 			return empty, err
 		}
 		b := v.Enrollment()
-		if names[b.Name] || ips[b.Address] {
+		ip, ok := mesh.ParseNodeIP(m.GetAddress())
+		if !ok || names[b.Name] || ips[ip] {
 			return empty, errSnapshot
 		}
-		names[b.Name], ips[b.Address], keys[k.ID] = true, true, true
-		out.Machines[id] = Member{v, k}
+		names[b.Name], ips[ip], keys[k.ID] = true, true, true
+		out.Machines[id] = Member{v, k, ip}
 		out.Heads[index] = v.Head()
 	}
 	if _, ok := out.Machines[local]; !ok {

@@ -61,16 +61,16 @@ func TestVerifyView(t *testing.T) {
 		Admins: identity.Authority{Keys: []policy.PinnedKey{admin.key}},
 	}
 	local := Policy{Type: PolicyType, Machine: "a", Version: 1, Grants: []Grant{}, Enrollment: &Enrollment{
-		KeyID: a.ID, Name: "desktop", Owner: "user", Kind: "PERSONAL", Address: netip.MustParseAddr("10.77.1.1"),
+		KeyID: a.ID, Name: "desktop", Owner: "user", Kind: "PERSONAL", LeasedAddress: netip.MustParseAddr("10.77.1.1"),
 	}}
 	peer := Policy{Type: PolicyType, Machine: "b", Version: 1, Grants: []Grant{}, Enrollment: &Enrollment{
-		KeyID: b.ID, Name: "gpu", Kind: "LAB", Address: netip.MustParseAddr("10.77.1.2"),
+		KeyID: b.ID, Name: "gpu", Kind: "LAB",
 	}}
 	group := Group{Type: GroupType, GroupID: "g", Name: "lab", Version: 1, Members: []string{"a", "b"}, Signers: []string{admin.key.ID}}
 	base := &controlv1.MeshView{
 		Machines: []*controlv1.MeshMachine{
-			{MachineId: "a", PublicKey: a.Public, GenesisPolicy: []byte("trusted-a"), Policies: [][]byte{owner.sign(t, local)}},
-			{MachineId: "b", PublicKey: b.Public, GenesisPolicy: []byte("trusted-b"), Policies: [][]byte{owner.sign(t, peer)}},
+			{MachineId: "a", PublicKey: a.Public, GenesisPolicy: []byte("trusted-a"), Address: "10.77.8.1", Policies: [][]byte{owner.sign(t, local)}},
+			{MachineId: "b", PublicKey: b.Public, GenesisPolicy: []byte("trusted-b"), Address: "10.77.9.2", Policies: [][]byte{owner.sign(t, peer)}},
 		},
 		Groups: []*controlv1.MeshGroup{{GroupId: "g", Documents: [][]byte{admin.sign(t, group)}}},
 	}
@@ -80,6 +80,15 @@ func TestVerifyView(t *testing.T) {
 	}
 	if len(first.Machines) != 2 || first.Machines["b"].Pin.ID != b.ID || len(first.Groups) != 1 || !first.Groups[0].Includes("g", "a", "b") {
 		t.Fatal("missing signed enrollment or group membership")
+	}
+	// The server's lease decides, whatever address an old document still names.
+	if first.Machines["a"].Address != netip.MustParseAddr("10.77.8.1") || first.Machines["b"].Address != netip.MustParseAddr("10.77.9.2") {
+		t.Fatal("wrong leased address")
+	}
+	moved := proto.CloneOf(base)
+	moved.Machines[1].Address = "10.77.200.7"
+	if got, err := VerifyView(moved, "a", trust, first.Heads); err != nil || got.Machines["b"].Address != netip.MustParseAddr("10.77.200.7") || !maps.Equal(got.Heads, first.Heads) {
+		t.Fatal("a moved lease must not need a new signature", err)
 	}
 	next := proto.CloneOf(base)
 	peer.Version = 2
@@ -119,6 +128,11 @@ func TestVerifyView(t *testing.T) {
 		}
 	}
 	for name, mutate := range map[string]func(*controlv1.MeshView){
+		"duplicate address":     func(v *controlv1.MeshView) { v.Machines[1].Address = v.Machines[0].Address },
+		"reserved address":      func(v *controlv1.MeshView) { v.Machines[1].Address = "10.77.0.53" },
+		"missing address":       func(v *controlv1.MeshView) { v.Machines[1].Address = "" },
+		"mapped address":        func(v *controlv1.MeshView) { v.Machines[1].Address = "::ffff:10.77.9.2" },
+		"foreign address":       func(v *controlv1.MeshView) { v.Machines[1].Address = "192.168.1.2" },
 		"missing local":         func(v *controlv1.MeshView) { v.Machines = v.Machines[1:] },
 		"untrusted genesis":     func(v *controlv1.MeshView) { v.Machines[1].GenesisPolicy = nil },
 		"untrusted machine key": func(v *controlv1.MeshView) { v.Machines[1].PublicKey = admin.key.Public },
@@ -161,8 +175,6 @@ func TestVerifyView(t *testing.T) {
 		"signed key mismatch":    func(e *Enrollment) { e.KeyID = a.ID },
 		"empty name":             func(e *Enrollment) { e.Name = "" },
 		"duplicate name":         func(e *Enrollment) { e.Name = local.Enrollment.Name },
-		"duplicate address":      func(e *Enrollment) { e.Address = local.Enrollment.Address },
-		"reserved address":       func(e *Enrollment) { e.Address = netip.MustParseAddr("10.77.0.53") },
 		"missing personal owner": func(e *Enrollment) { e.Kind = "PERSONAL" },
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -224,7 +236,7 @@ func TestVerifyViewMachineVersion(t *testing.T) {
 	old, active := testViewSigner(t, 1), testViewSigner(t, 2)
 	node := testViewSigner(t, 3).key
 	p := Policy{Type: PolicyType, Machine: "lab", Version: 1, Grants: []Grant{}, Enrollment: &Enrollment{
-		KeyID: node.ID, Name: "gpu", Kind: "LAB", Address: netip.MustParseAddr("10.77.1.2"),
+		KeyID: node.ID, Name: "gpu", Kind: "LAB",
 	}}
 	first := old.sign(t, p)
 	alsoActive := active.sign(t, p)
@@ -235,7 +247,7 @@ func TestVerifyViewMachineVersion(t *testing.T) {
 	p.Version, p.PrevHash = 2, policy.HashBase64URL(raw)
 	second := active.sign(t, p)
 	m := &controlv1.MeshMachine{
-		MachineId: "lab", PublicKey: node.Public, GenesisPolicy: []byte("trusted"),
+		MachineId: "lab", Address: "10.77.9.3", PublicKey: node.Public, GenesisPolicy: []byte("trusted"),
 		Policies: [][]byte{first, second}, Approvals: [][]byte{[]byte("old"), []byte("active")},
 	}
 	view := &controlv1.MeshView{Machines: []*controlv1.MeshMachine{m}}

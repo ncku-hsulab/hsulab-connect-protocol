@@ -25,7 +25,7 @@ func signedDiscovery(t *testing.T, s viewSigner, doc any) policy.Envelope {
 func TestCardEnrollment(t *testing.T) {
 	human, node := testViewSigner(t, 64), testViewSigner(t, 65)
 	owner := identity.Authority{Keys: []policy.PinnedKey{human.key}}
-	b := Enrollment{KeyID: node.key.ID, Name: "gpu-1", Address: netip.MustParseAddr("10.77.1.2"), Kind: "PERSONAL", Owner: "alice"}
+	b := Enrollment{KeyID: node.key.ID, Name: "gpu-1", Kind: "PERSONAL", Owner: "alice"}
 	card := Card{Type: CardType, Machine: "machine", Enrollment: b}
 	env := signedDiscovery(t, human, card)
 	if v, err := VerifyCard(env, owner, "machine", node.key); err != nil || v != card {
@@ -67,10 +67,6 @@ func TestCardEnrollment(t *testing.T) {
 	b.Kind = "LAB"
 	if !ValidEnrollment(b) {
 		t.Fatal("valid lab card refused")
-	}
-	b.Address = netip.MustParseAddr("10.77.0.53")
-	if ValidEnrollment(b) {
-		t.Fatal("reserved address accepted")
 	}
 }
 

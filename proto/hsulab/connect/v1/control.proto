@@ -657,6 +657,9 @@ message MeshMachine {
   repeated bytes policies = 4;
   // For LAB machines, one Portal approval per policy in version order.
   repeated bytes approvals = 5;
+  // The machine's current lease. The machine itself signs it in its mesh key,
+  // which every peer checks in the handshake. The owner does not sign it.
+  string address = 6;
 }
 
 message MeshGroup {
@@ -678,6 +681,7 @@ message MeshNeighbor {
   bool reciprocal = 8; // both directions have a grant, still one transport
   string machine_id = 9; // destination identified by the verified card
   repeated MeshRoute routes = 10; // only this gateway's routes, absent for the web terminal
+  string address = 11; // current lease, see MeshMachine.address
 }
 
 // A scoped routing hint. The target still enforces its own signed policy.
