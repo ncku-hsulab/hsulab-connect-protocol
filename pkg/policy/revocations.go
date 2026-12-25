@@ -25,6 +25,13 @@ func (r Revocations) Has(userID, keyID string) bool {
 	return ok
 }
 
+// HasMachineKey reports whether the key of a machine is revoked. Only the owner of a personal machine can revoke it: a lab
+// machine belongs to no person and ends by removal alone, whatever happens to the chain of the administrator who enrolled
+// it (PROTOCOL.md 12.35 rule 5). kind and ownerUserID come from the machine's verified documents.
+func (r Revocations) HasMachineKey(kind, ownerUserID, keyID string) bool {
+	return kind != "LAB" && r.Has(ownerUserID, keyID)
+}
+
 // With returns r with keyID revoked in userID's chain at the position at, which replaces an earlier one.
 func (r Revocations) With(userID, keyID string, at RevokedKey) Revocations {
 	next := maps.Clone(r)

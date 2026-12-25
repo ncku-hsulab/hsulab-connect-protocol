@@ -228,7 +228,7 @@ func (s MachineState) AcceptPolicy(env Envelope, v Verifier, now time.Time) (Mac
 		return MachinePolicy{}, MachineState{}, fail(CodePolicyPrevHashMismatch, "prevHash does not match the chain head")
 	}
 	var extra []PinnedKey
-	if s.MachineKey.Public != nil && !s.RevokedKeys.Has(s.OwnerUserID, s.MachineKey.ID) {
+	if s.MachineKey.Public != nil && !s.RevokedKeys.HasMachineKey(s.Kind, s.OwnerUserID, s.MachineKey.ID) {
 		extra = []PinnedKey{s.MachineKey}
 	}
 	payload, signers, err := v.verifySigners(env, s.Signers, s.RevokedKeys, extra, now)

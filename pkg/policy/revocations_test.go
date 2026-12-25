@@ -101,7 +101,8 @@ func TestReplayChainUsesItsOwnersRevocations(t *testing.T) {
 	}
 }
 
-// The machine's own key signs a local reset, unless the machine's owner revoked it.
+// The machine's own key signs a local reset, unless the owner of a personal machine revoked it. A lab machine
+// has no owner (PROTOCOL.md 12.35 rule 5).
 func TestMachineKeyRevokedByItsOwnerOnly(t *testing.T) {
 	const machineID = "11111111-2222-4333-8444-555555555555"
 	_, root := testKey(t, 1)
@@ -115,25 +116,41 @@ func TestMachineKeyRevokedByItsOwnerOnly(t *testing.T) {
 		SSH:           SSHPolicy{AccountMap: []AccountMap{}, SharedServer: SharedServer{Groups: []string{}}},
 		Services:      []Service{}, Grants: []Grant{}, IssuedAt: NewTimestamp(at),
 	}
-	payload, err := jcs.Marshal(doc)
-	if err != nil {
-		t.Fatal(err)
+	accept := func(from, to, revokedBy string) error {
+		t.Helper()
+		next := doc
+		next.Kind = to
+		if from != to {
+			next.AuthorityChange = &AuthorityChange{To: authorityOf(to, aliceID)}
+		}
+		payload, err := jcs.Marshal(next)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sig, err := SignEd25519(machine, machinePriv, payload)
+		if err != nil {
+			t.Fatal(err)
+		}
+		state := NewMachineState(machineID, machine.ID, doc.Signers)
+		state.OwnerUserID, state.Kind, state.Version, state.HeadHash = aliceID, from, 1, doc.PrevHash
+		if state, err = state.WithMachineKey(machine.Public); err != nil {
+			t.Fatal(err)
+		}
+		state = state.WithDeviceKeyRevocation(revokedBy, machine.ID, RevokedKey{ChainSeq: 2, HeadHash: doc.PrevHash})
+		_, _, err = state.AcceptPolicy(NewEnvelope(payload, sig), Verifier{}, at)
+		return err
 	}
-	sig, err := SignEd25519(machine, machinePriv, payload)
-	if err != nil {
-		t.Fatal(err)
-	}
-	state := NewMachineState(machineID, machine.ID, doc.Signers)
-	state.OwnerUserID, state.Kind, state.Version, state.HeadHash = aliceID, "PERSONAL", 1, doc.PrevHash
-	if state, err = state.WithMachineKey(machine.Public); err != nil {
-		t.Fatal(err)
-	}
-	position := RevokedKey{ChainSeq: 2, HeadHash: doc.PrevHash}
-	if _, _, err := state.WithDeviceKeyRevocation(bobID, machine.ID, position).AcceptPolicy(NewEnvelope(payload, sig), Verifier{}, at); err != nil {
+	if err := accept("PERSONAL", "PERSONAL", bobID); err != nil {
 		t.Fatalf("another member revoked the machine key: %v", err)
 	}
-	if _, _, err := state.WithDeviceKeyRevocation(aliceID, machine.ID, position).AcceptPolicy(NewEnvelope(payload, sig), Verifier{}, at); CodeOf(err) != CodeSignerRevoked {
+	if err := accept("PERSONAL", "PERSONAL", aliceID); CodeOf(err) != CodeSignerRevoked {
 		t.Fatalf("the owner revoked the machine key: %v", err)
+	}
+	if err := accept("PERSONAL", "LAB", aliceID); CodeOf(err) != CodeSignerRevoked {
+		t.Fatalf("a revoked machine key made its machine a lab machine: %v", err)
+	}
+	if err := accept("LAB", "LAB", aliceID); err != nil {
+		t.Fatalf("the enroller's revocation stopped a lab machine: %v", err)
 	}
 }
 
