@@ -319,13 +319,14 @@ func (u UnsignedRevocation) validate() error {
 //
 // admins and userPins are as in VerifyKeyRevocation and apply to every signed document.
 //
-// Both inputs merge under one rule: each key of a member keeps the minimum position over every valid input. A signed document can lower
-// a position, and an unsigned one can lower it too, so each can only remove trust.
+// Both inputs merge under one rule: each key of a member keeps the minimum position over every valid input. A signed
+// document can lower a position, and an unsigned one can lower it too, so each can only remove trust.
 //
 // One more rule applies to self-path documents: a self-path revocation by a key that some valid input revokes in the
-// same chain at a position at or before the revocation's own position is refused (signer_revoked). The rule is applied once over the
-// inputs that are valid on their own, so the result does not depend on their order. A mutual pair, where each key
-// revokes the other, is one-sided: the document whose signer was revoked earlier is refused, and the other stands.
+// same chain at a position at or before the revocation's own position is refused (signer_revoked). The rule is applied
+// once over the inputs that are valid on their own, so the result does not depend on their order. A mutual pair, where
+// each key revokes the other, is one-sided: the document whose signer was revoked earlier is refused, and the other
+// stands.
 //
 // Persistence residual. An unsigned position is taken as served. A fresh verifier therefore trusts whatever the server
 // returns for unsigned entries. A verifier must persist the positions it has seen and feed them back as unsigned on
