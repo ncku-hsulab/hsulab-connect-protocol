@@ -2,7 +2,6 @@ package policy
 
 import (
 	"crypto/sha256"
-	"maps"
 	"slices"
 	"strings"
 )
@@ -56,29 +55,25 @@ type RejectedRevocation struct {
 	Detail string
 }
 
-// RevocationSet is the result of ResolveRevocations: the chain position of every key that valid documents revoke. Each
-// key keeps the minimum position over them, so adding a valid document can only lower a position.
+// RevocationSet is the result of ResolveRevocations: the chain position of every key that valid documents revoke, for
+// the member each document names. Each key keeps the minimum position over them, so adding a valid document can only
+// lower a position.
 type RevocationSet struct {
-	chain    map[string]RevokedKey
+	chain    Revocations
 	rejected []RejectedRevocation
 }
 
-// ChainRevoked returns the revoked keys with their positions, one minimum per key. It is a copy.
-func (s RevocationSet) ChainRevoked() map[string]RevokedKey {
-	if s.chain == nil {
-		return map[string]RevokedKey{}
-	}
-	return maps.Clone(s.chain)
-}
+// ChainRevoked returns the revoked keys of each member with their positions, one minimum per key.
+func (s RevocationSet) ChainRevoked() Revocations { return s.chain }
 
 // Rejected lists the documents that were not counted, in their input order.
 func (s RevocationSet) Rejected() []RejectedRevocation { return slices.Clone(s.rejected) }
 
 // addChain keeps the lower position: the smaller ChainSeq, then the smaller head for a tie.
-func (s *RevocationSet) addChain(keyID string, pos RevokedKey) {
-	cur, ok := s.chain[keyID]
+func (s *RevocationSet) addChain(userID, keyID string, pos RevokedKey) {
+	cur, ok := s.chain.Of(userID)[keyID]
 	if !ok || pos.ChainSeq < cur.ChainSeq || (pos.ChainSeq == cur.ChainSeq && pos.HeadHash < cur.HeadHash) {
-		s.chain[keyID] = pos
+		s.chain = s.chain.With(userID, keyID, pos)
 	}
 }
 
@@ -149,7 +144,7 @@ func (v Verifier) checkRevocationPosition(doc KeyRevocation, links []Envelope) e
 	if n > uint64(len(links)) {
 		return fail(CodeRevocationPosition, "chain proof has %d links, the revocation names position %d", len(links), n)
 	}
-	prefix, err := v.replayState(doc.UserID, links[:n], nil, true)
+	_, prefix, err := v.ReplayChain(links[:n], nil)
 	if err != nil {
 		return fail(CodeRevocationPosition, "chain proof up to the position does not replay: %v", err)
 	}
@@ -232,7 +227,7 @@ func (v Verifier) verifyRevocation(env Envelope, admins map[string]bool, userPin
 	if err != nil {
 		return checkedRevocation{}, err
 	}
-	owner, err := v.replayState(doc.UserID, links, nil, true)
+	_, owner, err := v.ReplayChain(links, nil)
 	if err != nil {
 		return checkedRevocation{}, err
 	}
@@ -296,12 +291,16 @@ func (v Verifier) VerifyKeyRevocation(env Envelope, admins map[string]bool, user
 // It is for DEVICE ACCESS ONLY. It merges with signed documents under the same minimum-position rule, so it can only
 // remove trust, and a signed document can still lower the position.
 type UnsignedRevocation struct {
+	UserID   string `json:"userId"`
 	KeyID    string `json:"keyId"`
 	ChainSeq uint64 `json:"chainSeq"`
 	HeadHash string `json:"headHash"`
 }
 
 func (u UnsignedRevocation) validate() error {
+	if !uuidPattern.MatchString(u.UserID) {
+		return fail(CodeRevocationInvalid, "unsigned revocation userId is not a UUID")
+	}
 	if !keyIDPattern.MatchString(u.KeyID) {
 		return fail(CodeRevocationInvalid, "unsigned revocation keyId is not a key ID")
 	}
@@ -320,20 +319,21 @@ func (u UnsignedRevocation) validate() error {
 //
 // admins and userPins are as in VerifyKeyRevocation and apply to every signed document.
 //
-// Both inputs merge under one rule: each key keeps the minimum position over every valid input. A signed document can lower
-// a position, and an unsigned one can lower it too, so each can only remove trust.
+// Both inputs merge under one rule: each key of a member keeps the minimum position over every valid input. A signed
+// document can lower a position, and an unsigned one can lower it too, so each can only remove trust.
 //
-// One more rule applies to self-path documents: a self-path revocation by a key that some valid input revokes at a
-// position at or before the revocation's own position is refused (signer_revoked). The rule is applied once over the
-// inputs that are valid on their own, so the result does not depend on their order. A mutual pair, where each key
-// revokes the other, is one-sided: the document whose signer was revoked earlier is refused, and the other stands.
+// One more rule applies to self-path documents: a self-path revocation by a key that some valid input revokes in the
+// same chain at a position at or before the revocation's own position is refused (signer_revoked). The rule is applied
+// once over the inputs that are valid on their own, so the result does not depend on their order. A mutual pair, where
+// each key revokes the other, is one-sided: the document whose signer was revoked earlier is refused, and the other
+// stands.
 //
 // Persistence residual. An unsigned position is taken as served. A fresh verifier therefore trusts whatever the server
 // returns for unsigned entries. A verifier must persist the positions it has seen and feed them back as unsigned on
 // later calls, and it must never store a higher position over a lower one. That keeps a restored or replayed older
 // response from raising trust. The persisted state is then the verifier's own storage, not a server's word.
 func (v Verifier) ResolveRevocations(admins map[string]bool, userPins []SignerChain, revocations []Envelope, unsigned []UnsignedRevocation) RevocationSet {
-	set := RevocationSet{chain: map[string]RevokedKey{}}
+	set := RevocationSet{chain: Revocations{}}
 	var valid []checkedRevocation
 	var indexes []int
 	for i, env := range revocations {
@@ -346,33 +346,34 @@ func (v Verifier) ResolveRevocations(admins map[string]bool, userPins []SignerCh
 		indexes = append(indexes, i)
 	}
 
-	earliest := map[string]uint64{}
-	note := func(keyID string, seq uint64) {
-		if cur, ok := earliest[keyID]; !ok || seq < cur {
-			earliest[keyID] = seq
+	type member struct{ userID, keyID string }
+	earliest := map[member]uint64{}
+	note := func(k member, seq uint64) {
+		if cur, ok := earliest[k]; !ok || seq < cur {
+			earliest[k] = seq
 		}
 	}
 	for _, c := range valid {
-		note(c.doc.KeyID, c.doc.RevokedAtChainSeq)
+		note(member{c.doc.UserID, c.doc.KeyID}, c.doc.RevokedAtChainSeq)
 	}
 	for i, u := range unsigned {
 		if err := u.validate(); err != nil {
 			set.reject(SourceUnsigned, i, err)
 			continue
 		}
-		note(u.KeyID, u.ChainSeq)
+		note(member{u.UserID, u.KeyID}, u.ChainSeq)
 	}
 
 	for j, c := range valid {
-		if at, revoked := earliest[c.signer]; c.self && revoked && at <= c.doc.RevokedAtChainSeq {
+		if at, revoked := earliest[member{c.doc.UserID, c.signer}]; c.self && revoked && at <= c.doc.RevokedAtChainSeq {
 			set.reject(SourceSigned, indexes[j], fail(CodeSignerRevoked, "signer %s was revoked at chain position %d, at or before this revocation's position %d", c.signer, at, c.doc.RevokedAtChainSeq))
 			continue
 		}
-		set.addChain(c.doc.KeyID, RevokedKey{ChainSeq: c.doc.RevokedAtChainSeq, HeadHash: c.doc.RevokedAtHeadHash})
+		set.addChain(c.doc.UserID, c.doc.KeyID, RevokedKey{ChainSeq: c.doc.RevokedAtChainSeq, HeadHash: c.doc.RevokedAtHeadHash})
 	}
 	for _, u := range unsigned {
 		if u.validate() == nil {
-			set.addChain(u.KeyID, RevokedKey{ChainSeq: u.ChainSeq, HeadHash: u.HeadHash})
+			set.addChain(u.UserID, u.KeyID, RevokedKey{ChainSeq: u.ChainSeq, HeadHash: u.HeadHash})
 		}
 	}
 	slices.SortFunc(set.rejected, func(a, b RejectedRevocation) int {

@@ -34,9 +34,9 @@ func TestTerminalKeyVectors(t *testing.T) {
 		t.Run(c.Name, func(t *testing.T) {
 			v := policy.Verifier{RPID: c.Verifier.RPID, Origins: c.Verifier.Origins}
 			now := parseNow(t, c.Now)
-			chain, err := policy.VerifyChainProof(c.UserID, c.Links, v)
-			if err != nil {
-				t.Fatalf("chain: %v", err)
+			_, chain, err := v.ReplayChain(c.Links, nil)
+			if err != nil || chain.UserID != c.UserID {
+				t.Fatalf("chain of %s: %v", chain.UserID, err)
 			}
 			key, err := v.VerifyTerminalKey(c.Envelope, chain, c.Delegation, now)
 			if c.Expect.Reject != "" {

@@ -3,6 +3,55 @@
   "suite": "passkey-root",
   "cases": [
     {
+      "name": "accepted: implicit passkey root, first link adds a passkey signed by Portal",
+      "now": "2026-11-29T12:00:00Z",
+      "verifier": {
+        "rpId": "portal.hsulab.net",
+        "origins": [
+          "https://portal.hsulab.net"
+        ],
+        "memberKeys": [
+          "7cRzWTH_s04M_76PxtzpDgVxgiYZmnxaDlhmRz7Lyc8"
+        ]
+      },
+      "userId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
+      "links": [
+        {
+          "payload": "eyJjcmVkZW50aWFsSWQiOiJRNGxaV2ppQm16bThSaVkxcllnYXNNZDJLeFpMNGJvTnlZLW5PaklPS01nIiwicHVibGljS2V5IjoicFFFQ0F5WWdBU0ZZSUtoWTFXdl9qWXFJbk41WmJXS00wRGxldFJ0VnJYTjh6TDg2X0M5SFVXaTBJbGdnZHdrVnNoYk5IZGF3czM1a1AwQmhHWWNsNFNUNE84NENNb3hSUk44ZUk1VSIsInR5cGUiOiJoc3VsYWIuY2hhaW4tcm9vdC8xIiwidXNlcklkIjoiNWE5ZTJiNDEtMGM3ZC00ZjNlLThiNjUtMWQyYzNlNGY1YTYwIn0",
+          "signatures": []
+        },
+        {
+          "payload": "eyJjaGFpblNlcSI6MSwibGFiZWwiOiJzZWNvbmQgcGFzc2tleSIsIm5ld0tleSI6eyJrZXlJZCI6InNoYTI1NjpjOTc0YmU5YmRhYjgyYmJhYWViOGUwNTU5MDg3YzJmYmUwNWJjMmE4OTA5ZTQzOTc4Mzc3ZmQyYmQ2YzMyZGFkIiwibGFiZWwiOiJzZWNvbmQgcGFzc2tleSIsInB1YmxpY0tleSI6InBRRUNBeVlnQVNGWUlNR1JBYUVXVVNibGZMS1VoeTJPanM4c1V0TVQxenBONGpMekEtOWJYR3lMSWxnZ29HXzM2S0UySGpORTVuNVphekhUUEprQ1gxZzlKNTdsYThCMnFCamVHYmsiLCJ0eXBlIjoid2ViYXV0aG4ifSwicHJldkhhc2giOiIiLCJ0eXBlIjoiaHN1bGFiLmRldmljZS1saW5rLzEiLCJ1c2VySWQiOiI1YTllMmI0MS0wYzdkLTRmM2UtOGI2NS0xZDJjM2U0ZjVhNjAifQ",
+          "signatures": [
+            {
+              "type": "portal",
+              "keyId": "sha256:d7216b99f57f2154ce148ae38d7eaac56c21facb6c9d3af6de44e56a7da337ca",
+              "signature": "XwqhjF608wQpYVQreXy-0UuXbW83C2zFSsNep6GmqCQIOopYZSHefMYrFZ___Karx-V4jpUCgS5cTO8PVGDTBw"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "accept": true,
+        "length": 2,
+        "headHash": "rcM07cW1W99jtKyKcBXbD1OzVr8JjEgZEqUJ1Uwodt0",
+        "keys": [
+          {
+            "keyId": "sha256:bb3076159c68d19fb7ddb9d3c0d8a33ab72059da428d042aef5ad180edbccdcd",
+            "type": "webauthn",
+            "publicKey": "pQECAyYgASFYIKhY1Wv_jYqInN5ZbWKM0DletRtVrXN8zL86_C9HUWi0IlggdwkVshbNHdaws35kP0BhGYcl4ST4O84CMoxRRN8eI5U",
+            "label": "passkey root A"
+          },
+          {
+            "keyId": "sha256:c974be9bdab82bbaaeb8e0559087c2fbe05bc2a8909e43978377fd2bd6c32dad",
+            "type": "webauthn",
+            "publicKey": "pQECAyYgASFYIMGRAaEWUSblfLKUhy2Ojs8sUtMT1zpN4jLzA-9bXGyLIlggoG_36KE2HjNE5n5ZazHTPJkCX1g9J57la8B2qBjeGbk",
+            "label": "second passkey"
+          }
+        ]
+      }
+    },
+    {
       "name": "accepted: implicit passkey root, first CLI link signed by the same passkey with UV",
       "now": "2026-11-29T12:00:00Z",
       "verifier": {
@@ -23,7 +72,7 @@
             {
               "type": "webauthn",
               "keyId": "sha256:bb3076159c68d19fb7ddb9d3c0d8a33ab72059da428d042aef5ad180edbccdcd",
-              "signature": "MEUCIHfXOb3WJ7OTcbn_KwJa5ICTaiRVRa4EZ_mif1PP_F-SAiEAj704Ws8gz6knXRcCmSx2SmQovFJMh7OmTYQb7TJ6gkw",
+              "signature": "MEUCIAGuXOEHdD4905H_-WdjTVFMB0YpxDI6PEhswVNTpBc1AiEAzdjhQ_TfqHbpjeQp20WIh3Au0Gosu9jxhUEdhkQwksg",
               "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
               "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJWeWk4X0VXdkt4Rk91MGd0Y2VKZzNZZWp4Q3loaE4xankzZjFtVF9aUUNjIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
             }
@@ -67,7 +116,7 @@
             {
               "type": "webauthn",
               "keyId": "sha256:bb3076159c68d19fb7ddb9d3c0d8a33ab72059da428d042aef5ad180edbccdcd",
-              "signature": "MEUCIQCA-yhenoxnGPiiavQbXSOQQOHJ8bQWpcO5wDaYfWVH9QIgZ3284N3_fGOGjVf-fUoSRelGm8lSioAZrgXEgQUNoiQ",
+              "signature": "MEUCIQCEt4-e602FfvrTe6nvfUP961yAYPuDCA1tDhltC0-9iAIgJrrjt_felZLPpo7BUjJf3WCLoZPXpYYJiDMQg2RiXw4",
               "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
               "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJjazZ5M3dsVURackZiVjhMOWhJWjNLenV2MWlIUEV4WjdSYXVuTUtsWkhRIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
             }
@@ -79,7 +128,7 @@
             {
               "type": "webauthn",
               "keyId": "sha256:bb3076159c68d19fb7ddb9d3c0d8a33ab72059da428d042aef5ad180edbccdcd",
-              "signature": "MEYCIQDEzmCh55XxkWLebh9yafSghZUzg4JNWwbIw6CHO-TKrgIhAP80peozbzZvggzixSaBkM_J8-DLpdsoMvg_9YXrNeCk",
+              "signature": "MEUCIHtCgbOz7jAX5dizoezJ0IO0_IPRH8rjComsJVkyBxU-AiEA66Qi8eesdBcjRzWM3SOJu8DfMsgV3Nu5ru5acihveRU",
               "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
               "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJCR2djWnpZWG5Rb2E0ZGc0U2pORFRDM0xJQWU4aXR3UlpwY3dKSnFvamRBIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
             }
@@ -123,7 +172,7 @@
             {
               "type": "webauthn",
               "keyId": "sha256:bb3076159c68d19fb7ddb9d3c0d8a33ab72059da428d042aef5ad180edbccdcd",
-              "signature": "MEUCIQCA-yhenoxnGPiiavQbXSOQQOHJ8bQWpcO5wDaYfWVH9QIgZ3284N3_fGOGjVf-fUoSRelGm8lSioAZrgXEgQUNoiQ",
+              "signature": "MEUCIQCEt4-e602FfvrTe6nvfUP961yAYPuDCA1tDhltC0-9iAIgJrrjt_felZLPpo7BUjJf3WCLoZPXpYYJiDMQg2RiXw4",
               "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
               "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJjazZ5M3dsVURackZiVjhMOWhJWjNLenV2MWlIUEV4WjdSYXVuTUtsWkhRIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
             }
@@ -185,7 +234,7 @@
             {
               "type": "webauthn",
               "keyId": "sha256:bb3076159c68d19fb7ddb9d3c0d8a33ab72059da428d042aef5ad180edbccdcd",
-              "signature": "MEUCIHfXOb3WJ7OTcbn_KwJa5ICTaiRVRa4EZ_mif1PP_F-SAiEAj704Ws8gz6knXRcCmSx2SmQovFJMh7OmTYQb7TJ6gkw",
+              "signature": "MEUCIAGuXOEHdD4905H_-WdjTVFMB0YpxDI6PEhswVNTpBc1AiEAzdjhQ_TfqHbpjeQp20WIh3Au0Gosu9jxhUEdhkQwksg",
               "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
               "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJWeWk4X0VXdkt4Rk91MGd0Y2VKZzNZZWp4Q3loaE4xankzZjFtVF9aUUNjIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
             }
@@ -217,7 +266,7 @@
             {
               "type": "webauthn",
               "keyId": "sha256:bb3076159c68d19fb7ddb9d3c0d8a33ab72059da428d042aef5ad180edbccdcd",
-              "signature": "MEUCIA66GAp1R1GGUPC8SmVcku1srJZPL8pSENK_iJnGKK9hAiEAlh72NkHQH6Es2Ut4qCDdivGd-vIAucY924H8h69Ofos",
+              "signature": "MEUCIQC3wZAOlCXOMiOuo28dbUcRPUTPuDKPy0DJmJOUdyXL4gIgShPqi2ys6FinH4i4GVVrvI5JsHAfmcOKHmKFhE_j3ME",
               "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgBAAAAAQ",
               "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJWeWk4X0VXdkt4Rk91MGd0Y2VKZzNZZWp4Q3loaE4xankzZjFtVF9aUUNjIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
             }
@@ -249,7 +298,7 @@
             {
               "type": "webauthn",
               "keyId": "sha256:bb3076159c68d19fb7ddb9d3c0d8a33ab72059da428d042aef5ad180edbccdcd",
-              "signature": "MEYCIQCGo0Ktuvoi9eAp0_kp-3xTHqcb9djxcboZIjE-E4nRPAIhALxIFhiiincKl_z_ErF6hwGLxvjuEDHzMNyJH2Bi3tzg",
+              "signature": "MEYCIQC2R4c6_SKw6hsM2KJugCUcC8-gv4MHaLzZKyrvf_EbzAIhAIw1kaavu6dsKcmev3gwF-P2HJP4CYVYXsc3ds-M3U7c",
               "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
               "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJWeWk4X0VXdkt4Rk91MGd0Y2VKZzNZZWp4Q3loaE4xankzZjFtVF9aUUNjIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2V2aWwuZXhhbXBsZSIsInR5cGUiOiJ3ZWJhdXRobi5nZXQifQ"
             }
@@ -281,7 +330,7 @@
             {
               "type": "webauthn",
               "keyId": "sha256:bb3076159c68d19fb7ddb9d3c0d8a33ab72059da428d042aef5ad180edbccdcd",
-              "signature": "MEUCIQCztPRp8EyrQVii7T2-eR8xt_91KzgWHfS1IkUEXCRLkgIgC-RY5zH0urce9-r6ooVUyM4fujcsSxJP0U4xSAg9hBE",
+              "signature": "MEYCIQD5BGRVuqrAEdgkFfowg-q7Fx-U6EiSKT_1Qiz5q6E-JwIhAICGzTrc4yX33UO6yA1VAszrHkLCBf3AtFjyOFib-TsU",
               "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
               "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJBSHV2Q2ZoX09RX2RzVnBqNnpucmxUMmZDalA1LWVmeXNMQTU4X0pOUVowIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
             }
@@ -313,7 +362,7 @@
             {
               "type": "webauthn",
               "keyId": "sha256:bb3076159c68d19fb7ddb9d3c0d8a33ab72059da428d042aef5ad180edbccdcd",
-              "signature": "MEUCICYJr-7k0tvaa0RqS0l1FGBda6twMmStlPXhlL5vP0FxAiEA1-SiqbZQw7Fm1H6soQcU4y7uZZgwqtOifHFmOrDftXI",
+              "signature": "MEUCICrR74MNryut2GW6Usk32A9Npzij26IaHJaqQWITo1LBAiEAwobbn1qhntSwT26r2M-toWBavPOXppgCN7KktvEkCnQ",
               "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
               "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJnT2xqN2NyUEZaX1R6ZEVhQkczV01UZG95ZHdSOHVRVzJnUHgySGpEOURvIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
             }
@@ -345,7 +394,7 @@
             {
               "type": "webauthn",
               "keyId": "sha256:bb3076159c68d19fb7ddb9d3c0d8a33ab72059da428d042aef5ad180edbccdcd",
-              "signature": "MEUCIHfXOb3WJ7OTcbn_KwJa5ICTaiRVRa4EZ_mif1PP_F-SAiEAj704Ws8gz6knXRcCmSx2SmQovFJMh7OmTYQb7TJ6gkw",
+              "signature": "MEUCIAGuXOEHdD4905H_-WdjTVFMB0YpxDI6PEhswVNTpBc1AiEAzdjhQ_TfqHbpjeQp20WIh3Au0Gosu9jxhUEdhkQwksg",
               "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
               "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJWeWk4X0VXdkt4Rk91MGd0Y2VKZzNZZWp4Q3loaE4xankzZjFtVF9aUUNjIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
             }
@@ -373,7 +422,7 @@
             {
               "type": "webauthn",
               "keyId": "sha256:bb3076159c68d19fb7ddb9d3c0d8a33ab72059da428d042aef5ad180edbccdcd",
-              "signature": "MEUCIDQZZI5ivYPfIK-qv162DNjgFA6RgSAMS5hLlXEQB2ixAiEA14LwecvOSihaDlWJcNiJNtCG-UDKGuyNTKwKumDxn5k",
+              "signature": "MEUCIG2o6c1Fhvl1qvylpbjF83ET1rq4sPb1cMR4jt_UR84iAiEA0duP_5pM1LfZ-QaQ-L4SRz68DBcXPIY4J2vZA7QL-k0",
               "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
               "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJWVi1URTVVSjdKV2Y1T3V2QUdXdnhmZU1kQkR4RnZwVUVzOUZqcGRoalhZIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
             }
@@ -401,7 +450,7 @@
             {
               "type": "webauthn",
               "keyId": "sha256:c974be9bdab82bbaaeb8e0559087c2fbe05bc2a8909e43978377fd2bd6c32dad",
-              "signature": "MEQCIGpTjvOC_B4bJXlNuiAGxfwbhhA1mODA2NIUgSR3ssbCAiBodc8qJ2M2elmtKcXq23GY2YbgUXNgipAcKTRskDuF6A",
+              "signature": "MEUCIGMrdF4AsNF_rvG3tBdBfjwQAYg_lZU6qQCzL6gSfJ3OAiEA87TZ9KP5qXF6VfmVET6EnoIWCi3slk2JtZoyHmKLkJY",
               "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
               "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJjazZ5M3dsVURackZiVjhMOWhJWjNLenV2MWlIUEV4WjdSYXVuTUtsWkhRIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
             }

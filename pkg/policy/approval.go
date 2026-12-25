@@ -207,7 +207,7 @@ func sameSignerSet(a, b []SignerChain) bool {
 // whose root is pinned. The MACHINE link must sit at that chain's next position, and the genesis must be version 1
 // for that machine with exactly the pinned signers. A zero now skips the time checks (used when a stored bundle
 // is re-verified).
-func (v Verifier) AcceptApproval(env Envelope, pins []SignerChain, revoked map[string]RevokedKey, now time.Time) (VerifiedApproval, error) {
+func (v Verifier) AcceptApproval(env Envelope, pins []SignerChain, revoked Revocations, now time.Time) (VerifiedApproval, error) {
 	if err := validateSignerChains(pins); err != nil {
 		return VerifiedApproval{}, err
 	}
@@ -228,10 +228,7 @@ func (v Verifier) AcceptApproval(env Envelope, pins []SignerChain, revoked map[s
 	signerID := env.Signatures[0].KeyID
 	var chain *DeviceChain
 	for _, proof := range env.Chains {
-		if len(proof.Links) == 0 || len(proof.Links) > MaxChainLinks {
-			return VerifiedApproval{}, fail(CodeDocumentInvalid, "chain proof must have 1 to %d links", MaxChainLinks)
-		}
-		state, err := v.replayState("", proof.Links, revoked, true)
+		_, state, err := v.ReplayChain(proof.Links, revoked)
 		if err != nil {
 			return VerifiedApproval{}, err
 		}
@@ -256,7 +253,7 @@ func (v Verifier) AcceptApproval(env Envelope, pins []SignerChain, revoked map[s
 		return VerifiedApproval{}, fail(CodeSignerNotInPreviousSet, "signing key %s is not in a pinned chain", signerID)
 	}
 	// A revoked key may not sign at or after its revocation position: the MACHINE link is the signature's position.
-	if at, bad := revoked[signerID]; bad && a.MachineLink.ChainSeq >= at.ChainSeq {
+	if at, bad := revoked.Of(chain.UserID)[signerID]; bad && a.MachineLink.ChainSeq >= at.ChainSeq {
 		return VerifiedApproval{}, fail(CodeSignerRevoked, "signing key %s was revoked at chain length %d", signerID, at.ChainSeq)
 	}
 	signer, _ := findKey(chain.Keys, signerID)
@@ -322,7 +319,7 @@ func (s MachineState) AcceptApproval(env Envelope, v Verifier, now time.Time) (M
 
 // VerifyGenesisBundle verifies a stored or forwarded bundle against the signer set it embeds (a target machine's
 // genesis, PROTOCOL.md S6). Callers that also know the pinned signers should use AcceptApproval.
-func (v Verifier) VerifyGenesisBundle(env Envelope, revoked map[string]RevokedKey) (VerifiedApproval, error) {
+func (v Verifier) VerifyGenesisBundle(env Envelope, revoked Revocations) (VerifiedApproval, error) {
 	payload, err := decodePayloadBytes(env)
 	if err != nil {
 		return VerifiedApproval{}, err

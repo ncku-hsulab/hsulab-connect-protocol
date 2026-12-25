@@ -127,6 +127,25 @@ func TestVerifyView(t *testing.T) {
 			t.Fatal("invalid directory accepted or partially applied")
 		}
 	}
+	// Another machine whose own documents fail is left out alone, and its head does not move.
+	refuse := func(t *testing.T, v *controlv1.MeshView, previous map[string]Head) {
+		t.Helper()
+		got, err := VerifyView(v, "a", trust, previous)
+		if err != nil {
+			t.Fatal("one machine stopped the others", err)
+		}
+		if _, in := got.Machines["b"]; in || got.Refused["b"] == nil || len(got.Machines) != 1 || got.Heads["machine/b"] != previous["machine/b"] {
+			t.Fatal("invalid machine accepted or its head moved")
+		}
+	}
+	alone := map[string]bool{}
+	for _, name := range []string{
+		"reserved address", "missing address", "mapped address", "foreign address", "untrusted genesis", "untrusted machine key",
+		"empty policy chain", "noncanonical envelope", "wrong human signer", "bad predecessor",
+		"signed key mismatch", "empty name", "missing personal owner",
+	} {
+		alone[name] = true
+	}
 	for name, mutate := range map[string]func(*controlv1.MeshView){
 		"duplicate address":     func(v *controlv1.MeshView) { v.Machines[1].Address = v.Machines[0].Address },
 		"reserved address":      func(v *controlv1.MeshView) { v.Machines[1].Address = "10.77.0.53" },
@@ -168,6 +187,10 @@ func TestVerifyView(t *testing.T) {
 		v := proto.CloneOf(next)
 		mutate(v)
 		t.Run(name, func(t *testing.T) {
+			if alone[name] {
+				refuse(t, v, first.Heads)
+				return
+			}
 			reject(t, v, first.Heads)
 		})
 	}
@@ -183,6 +206,10 @@ func TestVerifyView(t *testing.T) {
 			p.Enrollment = &e
 			v := proto.CloneOf(next)
 			v.Machines[1].Policies[1] = owner.sign(t, p)
+			if alone[name] {
+				refuse(t, v, first.Heads)
+				return
+			}
 			reject(t, v, first.Heads)
 		})
 	}
@@ -193,6 +220,10 @@ func TestVerifyView(t *testing.T) {
 				v.Machines[1].Policies = v.Machines[1].Policies[:1]
 			} else {
 				v.Groups[0].Documents = v.Groups[0].Documents[:1]
+			}
+			if kind == "machine" {
+				refuse(t, v, reduced.Heads)
+				return
 			}
 			reject(t, v, reduced.Heads)
 		})
@@ -207,6 +238,10 @@ func TestVerifyView(t *testing.T) {
 				g := group
 				g.Name = "fork"
 				v.Groups[0].Documents[1] = admin.sign(t, g)
+			}
+			if kind == "machine" {
+				refuse(t, v, reduced.Heads)
+				return
 			}
 			reject(t, v, reduced.Heads)
 		})
@@ -281,7 +316,7 @@ func TestVerifyViewMachineVersion(t *testing.T) {
 
 	for name, change := range map[string]func(*controlv1.MeshMachine, *Trust){
 		"genesis":          func(m *controlv1.MeshMachine, _ *Trust) { m.GenesisPolicy = nil },
-		"missing approval": func(m *controlv1.MeshMachine, _ *Trust) { m.Approvals[0] = nil },
+		"missing approval": func(m *controlv1.MeshMachine, _ *Trust) { m.Approvals[1] = nil },
 		"short list":       func(m *controlv1.MeshMachine, _ *Trust) { m.Approvals = m.Approvals[:1] },
 		"long list":        func(m *controlv1.MeshMachine, _ *Trust) { m.Approvals = append(m.Approvals, nil) },
 		"swapped approvals": func(m *controlv1.MeshMachine, _ *Trust) {
@@ -309,5 +344,130 @@ func TestVerifyViewMachineVersion(t *testing.T) {
 				t.Fatal("accepted invalid approval history")
 			}
 		})
+	}
+}
+
+// Older versions are checked as a hash chain only (PROTOCOL.md 12.35 rule 1). The newest version is correct in every case.
+func TestVerifyViewPastVersions(t *testing.T) {
+	owner, node := testViewSigner(t, 1), testViewSigner(t, 3).key
+	trust := Trust{Machine: func(string, []byte, policy.PinnedKey) (identity.Authority, error) {
+		return identity.Authority{Keys: []policy.PinnedKey{owner.key}}, nil
+	}}
+	for name, tc := range map[string]struct {
+		change func(*Policy)
+		ok     bool
+	}{
+		"correct":       {func(*Policy) {}, true},
+		"other type":    {func(p *Policy) { p.Type = "hsulab.machine-policy/1" }, false},
+		"other machine": {func(p *Policy) { p.Machine = "gpu" }, false},
+		"version gap":   {func(p *Policy) { p.Version = 5 }, false},
+		"other hash":    {func(p *Policy) { p.PrevHash = policy.HashBase64URL([]byte("other")) }, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			m := &controlv1.MeshMachine{MachineId: "desk", Address: "10.77.9.3", PublicKey: node.Public}
+			var head Head
+			for i := range 3 {
+				p := Policy{Type: PolicyType, Machine: "desk", Version: head.Version + 1, PrevHash: head.Hash, Grants: []Grant{}, Enrollment: &Enrollment{
+					KeyID: node.ID, Name: "desk", Owner: "alice", Kind: "PERSONAL",
+				}}
+				if i == 1 {
+					tc.change(&p)
+				}
+				raw, err := jcs.Marshal(p)
+				if err != nil {
+					t.Fatal(err)
+				}
+				head = Head{p.Version, policy.HashBase64URL(raw)}
+				m.Policies = append(m.Policies, owner.sign(t, p))
+			}
+			_, err := VerifyView(&controlv1.MeshView{Machines: []*controlv1.MeshMachine{m}}, "desk", trust, nil)
+			if (err == nil) != tc.ok {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+// A revoked key that signed earlier versions does not matter once another key has signed the newest one; a revoked
+// newest signer stops that machine only.
+func TestVerifyViewRevokedSigner(t *testing.T) {
+	const user = "6f1e0c4a-2b3f-4a5e-8c6d-8e7f6a5b4c3d"
+	root, laptop := testViewSigner(t, 1), testViewSigner(t, 2)
+	noise := policy.EncodeBase64URL(make([]byte, 32))
+	link := func(seq uint64, prev string, k viewSigner) (policy.Envelope, string) {
+		doc := policy.DeviceLink{Type: policy.TypeDeviceLink, UserID: user, ChainSeq: seq, PrevHash: prev, NewKey: k.key.Ref("key"), NoiseKey: noise, Label: "key"}
+		env, err := policy.DecodeEnvelope(root.sign(t, doc))
+		if err != nil {
+			t.Fatal(err)
+		}
+		head, err := policy.LinkHeadHash(env)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return env, head
+	}
+	l0, h0 := link(0, "", root)
+	l1, h1 := link(1, h0, laptop)
+	links := []policy.Envelope{l0, l1}
+	// The documents are salted, so the signature covers the commitment to the rules.
+	sign := func(by viewSigner, p Policy, raw []byte) []byte {
+		c, err := CommitmentFor(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		env, err := policy.DecodeEnvelope(by.sign(t, c))
+		if err != nil {
+			t.Fatal(err)
+		}
+		env.Payload = policy.EncodeBase64URL(raw)
+		env.Chains = []policy.ChainProof{{Links: links}}
+		b, err := env.Canonical()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	machine := func(id, ip string, seed byte, signers ...viewSigner) *controlv1.MeshMachine {
+		node := testViewSigner(t, seed).key
+		m := &controlv1.MeshMachine{MachineId: id, Address: ip, PublicKey: node.Public}
+		prev := ""
+		for i, by := range signers {
+			p := Policy{Type: PolicyType, Machine: id, Version: uint64(i + 1), PrevHash: prev, Salt: noise, Grants: []Grant{}, Enrollment: &Enrollment{KeyID: node.ID, Name: id, Owner: user, Kind: "PERSONAL"}}
+			raw, err := jcs.Marshal(p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			prev = policy.HashBase64URL(raw)
+			m.Policies = append(m.Policies, sign(by, p, raw))
+		}
+		return m
+	}
+	view := &controlv1.MeshView{Machines: []*controlv1.MeshMachine{
+		machine("desk", "10.77.8.1", 11, laptop, root),
+		machine("gpu", "10.77.8.2", 12, root, laptop),
+		machine("nas", "10.77.8.3", 13, laptop, laptop, root),
+	}}
+	verify := func(local string, revoked policy.Revocations) (Snapshot, error) {
+		return VerifyView(view, local, Trust{Machine: func(string, []byte, policy.PinnedKey) (identity.Authority, error) {
+			return identity.Authority{Chains: []policy.SignerChain{{UserID: user, RootKeyID: root.key.ID}}, Revoked: revoked}, nil
+		}}, nil)
+	}
+	if got, err := verify("desk", nil); err != nil || len(got.Machines) != 3 {
+		t.Fatal("fixture", err)
+	}
+	revoked := policy.Revocations{user: {laptop.key.ID: {ChainSeq: 2, HeadHash: h1}}}
+	got, err := verify("desk", revoked)
+	if err != nil {
+		t.Fatal("a revoked key in the history stopped every machine", err)
+	}
+	if len(got.Machines) != 2 || policy.CodeOf(got.Refused["gpu"]) != policy.CodeSignerRevoked || got.Machines["nas"].Policy.Head().Version != 3 {
+		t.Fatal("only the machine whose newest rules the revoked key signed is left out", got.Refused)
+	}
+	if _, err := verify("gpu", revoked); policy.CodeOf(err) != policy.CodeSignerRevoked {
+		t.Fatal("the local machine accepted rules by a revoked key", err)
+	}
+	other := policy.Revocations{"5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60": revoked.Of(user)}
+	if got, err := verify("gpu", other); err != nil || len(got.Machines) != 3 {
+		t.Fatal("another member's revocation of the same key counted", err)
 	}
 }

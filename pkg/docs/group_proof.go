@@ -202,11 +202,6 @@ func verifyGroupEnvelope(env policy.Envelope, admins identity.Authority) (Head, 
 			return Head{}, errGroupProof
 		}
 	}
-	for _, sig := range env.Signatures {
-		if _, revoked := admins.Revoked[sig.KeyID]; revoked {
-			return Head{}, errGroupProof
-		}
-	}
 	c, hash, err := openDurable[GroupCommitment](env, admins)
 	if err != nil {
 		return Head{}, err

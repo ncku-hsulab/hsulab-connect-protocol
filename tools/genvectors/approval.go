@@ -19,16 +19,9 @@ type approvalCase struct {
 	Now      string               `json:"now"`
 	Verifier verifierJSON         `json:"verifier"`
 	Pins     []policy.SignerChain `json:"pins"`
-	Revoked  []approvalRevoked    `json:"revokedDeviceKeys"`
+	Revoked  []revokedKeyJSON     `json:"revokedDeviceKeys"`
 	Envelope policy.Envelope      `json:"envelope"`
 	Expect   expectJSON           `json:"expect"`
-}
-
-// approvalRevoked is a device key revoked at a chain length (the chain positions it may still sign at are below it).
-type approvalRevoked struct {
-	KeyID             string `json:"keyId"`
-	RevokedAtChainSeq uint64 `json:"revokedAtChainSeq"`
-	RevokedAtHeadHash string `json:"revokedAtHeadHash"`
 }
 
 // genesisFor builds the embedded genesis (version 1) for userA's approval, pinning signers.
@@ -144,8 +137,8 @@ func approvalVectors() approvalFile {
 	// Revocation: the laptop is revoked at chain length 2, the link sits at 2, so the signature is refused. At 5 it still
 	// stood when the link was made, so the approval is accepted.
 	// The head at length 2 is the hash of links[1]. The later revocation (length 5) is never reached by these links.
-	revokedAt := []approvalRevoked{{KeyID: laptop.pin.ID, RevokedAtChainSeq: 2, RevokedAtHeadHash: headOf(links[:2])}}
-	revokedLater := []approvalRevoked{{KeyID: laptop.pin.ID, RevokedAtChainSeq: 5}}
+	revokedAt := []revokedKeyJSON{{UserID: userA, KeyID: laptop.pin.ID, RevokedAtChainSeq: 2, RevokedAtHeadHash: headOf(links[:2])}}
+	revokedLater := []revokedKeyJSON{{UserID: userA, KeyID: laptop.pin.ID, RevokedAtChainSeq: 5}}
 
 	return approvalFile{Format: formatName, Suite: "enrollment-approval", Cases: []approvalCase{
 		{

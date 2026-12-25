@@ -1,7 +1,6 @@
 package policy
 
 import (
-	"maps"
 	"slices"
 	"time"
 )
@@ -24,15 +23,6 @@ const (
 type SignerChain struct {
 	UserID    string `json:"userId"`
 	RootKeyID string `json:"chainRootKeyId"`
-}
-
-// RevokedKey is the revocation position of one device key (PROTOCOL.md 12.1a). ChainSeq is the chain length
-// at revocation. HeadHash is the canonical chain head at that length: the hash of the link at ChainSeq-1, as
-// LinkHeadHash computes it. A proof that carries a link signed by the key must replay through this head, so
-// every such link is on the canonical chain. A fork of the key's own links does not, and is refused.
-type RevokedKey struct {
-	ChainSeq uint64 `json:"revokedAtChainSeq"`
-	HeadHash string `json:"revokedAtHeadHash"`
 }
 
 // LinkHeadHash returns the chain head hash after env, which is the HeadHash of a DeviceChain that has
@@ -65,32 +55,32 @@ func (c SignerChain) Validate() error {
 	return nil
 }
 
-// VerifySigners verifies env against the pinned chains. The trusted keys are the members of
-// every proven chain whose root is pinned for the same user. revoked maps a revoked device key ID to
-// its RevokedKey position. A new signature by any revoked key is rejected. A proof whose links by a revoked
-// key are not on the canonical chain is rejected too (replayState). Passkey links were verified with UV by AcceptLink.
-func (v Verifier) VerifySigners(env Envelope, pins []SignerChain, revoked map[string]RevokedKey) ([]byte, error) {
+// VerifySigners verifies env against the pinned chains. The trusted keys are the live members of every proven chain
+// whose root is pinned for the same user. revoked is read per chain owner: a key revoked in one member's chain still
+// counts through another member's. A proof whose links by a revoked key are not on the canonical chain is rejected
+// (ReplayChain). Passkey links were verified with UV by AcceptLink.
+func (v Verifier) VerifySigners(env Envelope, pins []SignerChain, revoked Revocations) ([]byte, error) {
 	payload, _, err := v.verifySigners(env, pins, revoked, nil, v.now())
 	return payload, err
 }
 
 // verifySigners is VerifySigners with extra trusted keys, at time now. The machine policy chain passes its own
 // machine key here when it is pinned, so that a local reset can re-pin the signers (I4 follow-ups). It also returns
-// the keys that signed, so callers can apply the session-key rules. A signature by any key in revoked is refused.
-func (v Verifier) verifySigners(env Envelope, pins []SignerChain, revoked map[string]RevokedKey, extra []PinnedKey, now time.Time) ([]byte, []PinnedKey, error) {
+// the keys that signed, so callers can apply the session-key rules.
+func (v Verifier) verifySigners(env Envelope, pins []SignerChain, revoked Revocations, extra []PinnedKey, now time.Time) ([]byte, []PinnedKey, error) {
 	if len(env.Signatures) == 0 {
 		return nil, nil, fail(CodeNoSignature, "envelope has no signatures")
-	}
-	for _, sig := range env.Signatures {
-		if _, bad := revoked[sig.KeyID]; bad {
-			return nil, nil, fail(CodeSignerRevoked, "signing key %s is revoked", sig.KeyID)
-		}
 	}
 	trusted, err := v.trustedChainKeys(env, pins, revoked, now)
 	if err != nil {
 		return nil, nil, err
 	}
 	all := slices.Concat(trusted, extra)
+	for _, sig := range env.Signatures {
+		if _, ok := findKey(all, sig.KeyID); !ok && revokedByPinned(pins, revoked, sig.KeyID) {
+			return nil, nil, fail(CodeSignerRevoked, "signing key %s is revoked", sig.KeyID)
+		}
+	}
 	payload, err := v.VerifyEnvelope(env, all)
 	if err != nil {
 		return nil, nil, err
@@ -104,6 +94,12 @@ func (v Verifier) verifySigners(env Envelope, pins []SignerChain, revoked map[st
 	return payload, signers, nil
 }
 
+// revokedByPinned reports whether keyID is revoked in the chain of a pinned user. It only names the reason for a signer
+// that no chain vouches for.
+func revokedByPinned(pins []SignerChain, revoked Revocations, keyID string) bool {
+	return slices.ContainsFunc(pins, func(p SignerChain) bool { return revoked.Has(p.UserID, keyID) })
+}
+
 // now is the verifier's clock: Now when set, else the system clock.
 func (v Verifier) now() time.Time {
 	if v.Now != nil {
@@ -112,16 +108,14 @@ func (v Verifier) now() time.Time {
 	return time.Now()
 }
 
-func (v Verifier) trustedChainKeys(env Envelope, pins []SignerChain, revoked map[string]RevokedKey, now time.Time) ([]PinnedKey, error) {
+// trustedChainKeys returns the live keys of the proven chains that are pinned, and the session keys they delegate to.
+func (v Verifier) trustedChainKeys(env Envelope, pins []SignerChain, revoked Revocations, now time.Time) ([]PinnedKey, error) {
 	if len(env.Chains) > MaxChainProofs {
 		return nil, fail(CodeDocumentInvalid, "more than %d chain proofs", MaxChainProofs)
 	}
 	var trusted []PinnedKey
 	for _, proof := range env.Chains {
-		if len(proof.Links) == 0 || len(proof.Links) > MaxChainLinks {
-			return nil, fail(CodeDocumentInvalid, "chain proof must have 1 to %d links", MaxChainLinks)
-		}
-		chain, err := v.replayState("", proof.Links, revoked, true)
+		_, chain, err := v.ReplayChain(proof.Links, revoked)
 		if err != nil {
 			return nil, err
 		}
@@ -141,6 +135,8 @@ func (v Verifier) trustedChainKeys(env Envelope, pins []SignerChain, revoked map
 			// A proven chain that is not pinned is simply not trusted for this step.
 			continue
 		}
+		// The root is an anchor and may be revoked. The keys that sign may not.
+		members = slices.DeleteFunc(members, func(k PinnedKey) bool { return revoked.Has(chain.UserID, k.ID) })
 		trusted = append(trusted, members...)
 		if proof.Delegation == nil {
 			continue
@@ -149,14 +145,14 @@ func (v Verifier) trustedChainKeys(env Envelope, pins []SignerChain, revoked map
 		if len(proof.Delegation.Signatures) == 1 {
 			delegator = proof.Delegation.Signatures[0].KeyID
 		}
-		if _, bad := revoked[delegator]; bad {
+		if revoked.Has(chain.UserID, delegator) {
 			return nil, fail(CodeSignerRevoked, "the Passkey that delegated %s is revoked", delegator)
 		}
 		key, grant, err := v.VerifyDelegation(*proof.Delegation, members, now)
 		if err != nil {
 			return nil, err
 		}
-		if _, bad := revoked[key.ID]; bad {
+		if revoked.Has(chain.UserID, key.ID) {
 			return nil, fail(CodeSignerRevoked, "session key %s is revoked", key.ID)
 		}
 		key.Session = &grant
@@ -165,22 +161,26 @@ func (v Verifier) trustedChainKeys(env Envelope, pins []SignerChain, revoked map
 	return trusted, nil
 }
 
-// VerifyChain replays a chain proof (links from the root to the last link) from the empty chain. userID
-// is the owner the chain must belong to; it may be empty when the first link names it. It returns the
-// verified state, or an error when any link fails or the proof ends in an unlinked passkey root. A
-// passkey root without a following link trusts no key.
+// VerifyChain replays a chain proof (links from the root to the last link) from the empty chain, with no revocations.
+// userID is the owner the chain must belong to; it may be empty when the first link names it. A proof that ends in an
+// unlinked passkey root is refused, because such a root trusts no key.
 func VerifyChain(userID string, links []Envelope, v Verifier) (DeviceChain, error) {
-	return v.replayState(userID, links, nil, false)
+	_, chain, err := v.ReplayChain(links, nil)
+	if err != nil {
+		return DeviceChain{}, err
+	}
+	if userID != "" && chain.UserID != userID {
+		return DeviceChain{}, fail(CodeDocumentInvalid, "userId does not match the chain")
+	}
+	if chain.HasPendingRoot() {
+		return DeviceChain{}, fail(CodePasskeyRootUnlinked, "passkey root is not followed by a link it signed")
+	}
+	return chain, nil
 }
 
-// VerifyChainProof is VerifyChain for a chain proof that may end in an implicit passkey root (PROTOCOL.md
-// 12.3.4). Such a chain has no Keys; HasPendingRoot reports it, and a verifier trusts the root only through
-// a document the same Passkey signs (VerifyTerminalKey does this for terminal keys).
-func VerifyChainProof(userID string, links []Envelope, v Verifier) (DeviceChain, error) {
-	return v.replayState(userID, links, nil, true)
-}
-
-// replayState replays links from the empty chain (or from userID's empty chain) with the revocations applied.
+// ReplayChain replays a chain proof of 1 to MaxChainLinks links from the empty chain of the user it names, with that
+// user's revocations. Like AcceptLink it returns the last link accepted, the inner MACHINE link for an approval bundle and
+// an empty one for a chain root. The caller checks that the returned UserID and root are the ones it trusts.
 //
 //   - A link signed by a revoked key must sit below the key's ChainSeq (signer_revoked otherwise).
 //   - Every revoked key that signed a link in the proof must have its canonical head reached by the proof:
@@ -189,35 +189,36 @@ func VerifyChainProof(userID string, links []Envelope, v Verifier) (DeviceChain,
 //     that stops before ChainSeq cannot show that its links by the key are canonical, so it is refused too.
 //     Connect and the daemon send the full chain of the signer, which reaches every revocation position.
 //
-// allowPending keeps a proof that ends in an implicit passkey root (the caller decides what it trusts).
-func (v Verifier) replayState(userID string, links []Envelope, revoked map[string]RevokedKey, allowPending bool) (DeviceChain, error) {
-	if len(links) == 0 {
-		return DeviceChain{}, fail(CodeDocumentInvalid, "chain proof has no links")
+// The returned chain keeps its revoked keys: they name the chain and its history, and whether the key that signs or
+// asks is live is checked where that key is used. A proof may end in an implicit passkey root (PROTOCOL.md 12.3.4).
+// Such a chain has no Keys, HasPendingRoot reports it, and the root is trusted only through a document that the same
+// Passkey signs (VerifyTerminalKey does this for terminal keys).
+func (v Verifier) ReplayChain(links []Envelope, revoked Revocations) (DeviceLink, DeviceChain, error) {
+	if len(links) == 0 || len(links) > MaxChainLinks {
+		return DeviceLink{}, DeviceChain{}, fail(CodeDocumentInvalid, "chain proof must have 1 to %d links", MaxChainLinks)
 	}
-	if userID == "" {
-		var err error
-		if userID, err = chainUserID(links); err != nil {
-			return DeviceChain{}, err
-		}
+	userID, err := chainUserID(links)
+	if err != nil {
+		return DeviceLink{}, DeviceChain{}, err
 	}
+	var last DeviceLink
 	chain := NewDeviceChain(userID)
+	positions := revoked.Of(userID)
 	signedRevoked := map[string]bool{}
 	canonical := map[string]bool{}
-	for _, link := range links {
-		for _, sig := range link.Signatures {
-			if at, bad := revoked[sig.KeyID]; bad {
+	for _, entry := range links {
+		for _, sig := range entry.Signatures {
+			if at, bad := positions[sig.KeyID]; bad {
 				if chain.Length >= at.ChainSeq {
-					return DeviceChain{}, fail(CodeSignerRevoked, "chain link %d signed by key %s revoked at chain length %d", chain.Length, sig.KeyID, at.ChainSeq)
+					return DeviceLink{}, DeviceChain{}, fail(CodeSignerRevoked, "chain link %d signed by key %s revoked at chain length %d", chain.Length, sig.KeyID, at.ChainSeq)
 				}
 				signedRevoked[sig.KeyID] = true
 			}
 		}
-		_, next, err := chain.AcceptLink(link, v)
-		if err != nil {
-			return DeviceChain{}, err
+		if last, chain, err = chain.AcceptLink(entry, v); err != nil {
+			return DeviceLink{}, DeviceChain{}, err
 		}
-		chain = next
-		for id, at := range revoked {
+		for id, at := range positions {
 			if at.ChainSeq == chain.Length && chain.HeadHash == at.HeadHash {
 				canonical[id] = true
 			}
@@ -225,13 +226,10 @@ func (v Verifier) replayState(userID string, links []Envelope, revoked map[strin
 	}
 	for id := range signedRevoked {
 		if !canonical[id] {
-			return DeviceChain{}, fail(CodeRevokedSignerFork, "a link signed by revoked key %s is not on the canonical chain", id)
+			return DeviceLink{}, DeviceChain{}, fail(CodeRevokedSignerFork, "a link signed by revoked key %s is not on the canonical chain", id)
 		}
 	}
-	if chain.HasPendingRoot() && !allowPending {
-		return DeviceChain{}, fail(CodePasskeyRootUnlinked, "passkey root is not followed by a link it signed")
-	}
-	return chain, nil
+	return last, chain, nil
 }
 
 // chainUserID returns the user that a chain proof names: the userId of its first entry that carries one.
@@ -288,12 +286,4 @@ func validateSignerChains(signers []SignerChain) error {
 		seen[s.UserID] = true
 	}
 	return nil
-}
-
-// cloneRevoked copies a revoked-key map (nil becomes empty).
-func cloneRevoked(m map[string]RevokedKey) map[string]RevokedKey {
-	if m == nil {
-		return map[string]RevokedKey{}
-	}
-	return maps.Clone(m)
 }

@@ -30,12 +30,6 @@ type revocationExpect struct {
 	Reject string `json:"reject,omitempty"`
 }
 
-// revokedAtJSON is a chain position as a revocation document states it.
-type revokedAtJSON struct {
-	ChainSeq uint64 `json:"revokedAtChainSeq"`
-	HeadHash string `json:"revokedAtHeadHash"`
-}
-
 // setCase checks ResolveRevocations: the positions a set of documents and unsigned entries establishes, and the inputs
 // it refused. Admins is the administrator set the set is resolved with.
 type setCase struct {
@@ -47,8 +41,8 @@ type setCase struct {
 }
 
 type setExpect struct {
-	ChainRevoked map[string]revokedAtJSON `json:"chainRevoked,omitempty"`
-	Rejected     []rejectedJSON           `json:"rejected,omitempty"`
+	ChainRevoked policy.Revocations `json:"chainRevoked,omitempty"`
+	Rejected     []rejectedJSON     `json:"rejected,omitempty"`
 }
 
 type rejectedJSON struct {
@@ -223,7 +217,7 @@ func revocationVectors() revocationFile {
 		{
 			Name: "accepted: two administrator documents for one key, the lower position wins", Admins: adminsAB,
 			Revocations: []policy.Envelope{adminRev(passA.pin.ID, 3, headA3, revAt), adminRev(passA.pin.ID, 2, headA2, revAt.Add(time.Hour))},
-			Expect:      setExpect{ChainRevoked: map[string]revokedAtJSON{passA.pin.ID: {ChainSeq: 2, HeadHash: headA2}}},
+			Expect:      setExpect{ChainRevoked: policy.Revocations{userA: {passA.pin.ID: {ChainSeq: 2, HeadHash: headA2}}}},
 		},
 		{
 			Name: "rejected: a self-revocation by a key that was revoked at or before its position", Admins: adminsAB,
@@ -232,7 +226,7 @@ func revocationVectors() revocationFile {
 				signedBy(revDoc(userA, phoneA.pin.ID, 4, headA4, revAt), laptopA, chainA.links),
 			},
 			Expect: setExpect{
-				ChainRevoked: map[string]revokedAtJSON{laptopA.pin.ID: {ChainSeq: 3, HeadHash: headA3}},
+				ChainRevoked: policy.Revocations{userA: {laptopA.pin.ID: {ChainSeq: 3, HeadHash: headA3}}},
 				Rejected:     []rejectedJSON{{Source: policy.SourceSigned, Index: 1, Code: policy.CodeSignerRevoked}},
 			},
 		},
@@ -240,53 +234,65 @@ func revocationVectors() revocationFile {
 			Name: "accepted: a forged document does not hold back a valid one", Admins: adminsAB,
 			Revocations: []policy.Envelope{adminRev(passA.pin.ID, 3, forged, revAt), adminRev(passA.pin.ID, 3, headA3, revAt)},
 			Expect: setExpect{
-				ChainRevoked: map[string]revokedAtJSON{passA.pin.ID: {ChainSeq: 3, HeadHash: headA3}},
+				ChainRevoked: policy.Revocations{userA: {passA.pin.ID: {ChainSeq: 3, HeadHash: headA3}}},
 				Rejected:     []rejectedJSON{{Source: policy.SourceSigned, Index: 0, Code: policy.CodeRevocationPosition}},
 			},
 		},
 		{
 			Name: "accepted: an unsigned position counts when no signed document revokes the key", Admins: adminsAB,
-			Unsigned: []policy.UnsignedRevocation{{KeyID: passA.pin.ID, ChainSeq: 3, HeadHash: headA3}},
-			Expect:   setExpect{ChainRevoked: map[string]revokedAtJSON{passA.pin.ID: {ChainSeq: 3, HeadHash: headA3}}},
+			Unsigned: []policy.UnsignedRevocation{{UserID: userA, KeyID: passA.pin.ID, ChainSeq: 3, HeadHash: headA3}},
+			Expect:   setExpect{ChainRevoked: policy.Revocations{userA: {passA.pin.ID: {ChainSeq: 3, HeadHash: headA3}}}},
 		},
 		{
 			Name: "accepted: a signed document lowers an unsigned position", Admins: adminsAB,
 			Revocations: []policy.Envelope{adminRev(passA.pin.ID, 2, headA2, revAt)},
-			Unsigned:    []policy.UnsignedRevocation{{KeyID: passA.pin.ID, ChainSeq: 3, HeadHash: headA3}},
-			Expect:      setExpect{ChainRevoked: map[string]revokedAtJSON{passA.pin.ID: {ChainSeq: 2, HeadHash: headA2}}},
+			Unsigned:    []policy.UnsignedRevocation{{UserID: userA, KeyID: passA.pin.ID, ChainSeq: 3, HeadHash: headA3}},
+			Expect:      setExpect{ChainRevoked: policy.Revocations{userA: {passA.pin.ID: {ChainSeq: 2, HeadHash: headA2}}}},
 		},
 		{
 			Name: "accepted: an unsigned position lowers a signed one", Admins: adminsAB,
 			Revocations: []policy.Envelope{adminRev(passA.pin.ID, 3, headA3, revAt)},
-			Unsigned:    []policy.UnsignedRevocation{{KeyID: passA.pin.ID, ChainSeq: 2, HeadHash: headA2}},
-			Expect:      setExpect{ChainRevoked: map[string]revokedAtJSON{passA.pin.ID: {ChainSeq: 2, HeadHash: headA2}}},
+			Unsigned:    []policy.UnsignedRevocation{{UserID: userA, KeyID: passA.pin.ID, ChainSeq: 2, HeadHash: headA2}},
+			Expect:      setExpect{ChainRevoked: policy.Revocations{userA: {passA.pin.ID: {ChainSeq: 2, HeadHash: headA2}}}},
 		},
 		{
 			Name: "accepted: equal unsigned and signed positions keep the smaller head", Admins: adminsAB,
 			Revocations: []policy.Envelope{adminRev(passA.pin.ID, 3, headA3, revAt)},
-			Unsigned:    []policy.UnsignedRevocation{{KeyID: passA.pin.ID, ChainSeq: 3, HeadHash: forged}},
-			Expect:      setExpect{ChainRevoked: map[string]revokedAtJSON{passA.pin.ID: {ChainSeq: 3, HeadHash: min(headA3, forged)}}},
+			Unsigned:    []policy.UnsignedRevocation{{UserID: userA, KeyID: passA.pin.ID, ChainSeq: 3, HeadHash: forged}},
+			Expect:      setExpect{ChainRevoked: policy.Revocations{userA: {passA.pin.ID: {ChainSeq: 3, HeadHash: min(headA3, forged)}}}},
 		},
 		{
 			Name: "rejected: an unsigned revocation of a signer refuses a later self-revocation by that signer", Admins: adminsAB,
-			Unsigned:    []policy.UnsignedRevocation{{KeyID: passA.pin.ID, ChainSeq: 2, HeadHash: headA2}},
+			Unsigned:    []policy.UnsignedRevocation{{UserID: userA, KeyID: passA.pin.ID, ChainSeq: 2, HeadHash: headA2}},
 			Revocations: []policy.Envelope{signedBy(revDoc(userA, laptopA.pin.ID, 3, headA3, revAt), passA, chainA.links)},
 			Expect: setExpect{
-				ChainRevoked: map[string]revokedAtJSON{passA.pin.ID: {ChainSeq: 2, HeadHash: headA2}},
+				ChainRevoked: policy.Revocations{userA: {passA.pin.ID: {ChainSeq: 2, HeadHash: headA2}}},
 				Rejected:     []rejectedJSON{{Source: policy.SourceSigned, Index: 0, Code: policy.CodeSignerRevoked}},
 			},
 		},
 		{
+			// The laptop is also listed for B: that counts for B's chain only, so A's laptop still revokes A's phone.
+			Name: "accepted: a revocation in one member's chain does not count in another's", Admins: adminsAB,
+			Unsigned:    []policy.UnsignedRevocation{{UserID: userB, KeyID: laptopA.pin.ID, ChainSeq: 1, HeadHash: headOf(chainB.links[:1])}},
+			Revocations: []policy.Envelope{signedBy(revDoc(userA, phoneA.pin.ID, 4, headA4, revAt), laptopA, chainA.links)},
+			Expect: setExpect{ChainRevoked: policy.Revocations{
+				userA: {phoneA.pin.ID: {ChainSeq: 4, HeadHash: headA4}},
+				userB: {laptopA.pin.ID: {ChainSeq: 1, HeadHash: headOf(chainB.links[:1])}},
+			}},
+		},
+		{
 			Name: "rejected: malformed unsigned entries are reported and not counted", Admins: adminsAB,
 			Unsigned: []policy.UnsignedRevocation{
-				{KeyID: "not a key", ChainSeq: 1, HeadHash: headA2},
-				{KeyID: laptopA.pin.ID, ChainSeq: 0, HeadHash: headA3},
+				{UserID: userA, KeyID: "not a key", ChainSeq: 1, HeadHash: headA2},
+				{UserID: userA, KeyID: laptopA.pin.ID, ChainSeq: 0, HeadHash: headA3},
+				{KeyID: laptopA.pin.ID, ChainSeq: 3, HeadHash: headA3},
 			},
 			Expect: setExpect{
-				ChainRevoked: map[string]revokedAtJSON{},
+				ChainRevoked: policy.Revocations{},
 				Rejected: []rejectedJSON{
 					{Source: policy.SourceUnsigned, Index: 0, Code: policy.CodeRevocationInvalid},
 					{Source: policy.SourceUnsigned, Index: 1, Code: policy.CodeRevocationInvalid},
+					{Source: policy.SourceUnsigned, Index: 2, Code: policy.CodeRevocationInvalid},
 				},
 			},
 		},

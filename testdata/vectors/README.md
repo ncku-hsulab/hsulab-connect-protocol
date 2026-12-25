@@ -53,7 +53,7 @@ Each case:
 |---|---|
 | `now` | RFC 3339 verifier time |
 | `verifier` | `{rpId, origins}` used for WebAuthn |
-| `initial` | `{machineId, machineKeyId, version, headHash, signers, revokedGrantIds, revokedDeviceKeys}`, where `revokedDeviceKeys` is `[{keyId, revokedAtChainSeq, revokedAtHeadHash}]` (the head is the hash of the link at `revokedAtChainSeq - 1`): the chain state before the first step. `signers` is a list of `{userId, chainRootKeyId}` |
+| `initial` | `{machineId, machineKeyId, version, headHash, signers, revokedGrantIds, revokedDeviceKeys}`, where `revokedDeviceKeys` is `[{userId, keyId, revokedAtChainSeq, revokedAtHeadHash}]` (a key revoked in the chain of `userId`; the head is the hash of the link at `revokedAtChainSeq - 1`): the chain state before the first step. `signers` is a list of `{userId, chainRootKeyId}` |
 | `steps` | `[{name, envelope, expect}]`, run in order |
 
 `expect` is either `{"accept": true, "version": n, "headHash": "…"}` or `{"reject": "<code>"}`. A
@@ -71,6 +71,9 @@ carries `machineKeyId` and `noiseKeyId`. Version 1 is the genesis.
 Same structure, with `initial` = `{userId, length, headHash, keys}`. `expect.version` holds the
 new chain length. A reject ends the case. A CLI (Ed25519) link carries `noiseKey` (32 bytes,
 base64url, Q4). A passkey link must not carry one.
+
+`verifier.memberKeys` lists the Portal member keys (base64url Ed25519) the verifier trusts. A signature of type `portal` by
+one of them is valid only on a link that adds a passkey to an existing chain (`portal_link_invalid` otherwise).
 
 ### `passkey-root.json` (suite `passkey-root`)
 
@@ -115,7 +118,7 @@ accepted version 1 payload (base64url), which becomes `MachineState.Previous`. T
 ### `terminal-key.json` (suite `terminal-key`)
 
 Web terminal keys (hsulab-connect PROTOCOL.md 12.8). Each case is `{name, now, verifier, userId, links, envelope,
-delegation?, expect}`. The runner replays `links` with `policy.VerifyChainProof` (which keeps an implicit passkey
+delegation?, expect}`. The runner replays `links` with `verifier.ReplayChain` (which keeps an implicit passkey
 root), then calls `verifier.VerifyTerminalKey(envelope, chain, delegation, now)`.
 
 - The envelope is a `hsulab.terminal-key/1` document `{type, userId, machineId, publicKey, keyId, noiseKey,

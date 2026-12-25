@@ -1,6 +1,7 @@
 package policy_test
 
 import (
+	"crypto/ed25519"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -22,6 +23,7 @@ type vectorExpect struct {
 }
 
 type revokedKeyVector struct {
+	UserID            string `json:"userId"`
 	KeyID             string `json:"keyId"`
 	RevokedAtChainSeq uint64 `json:"revokedAtChainSeq"`
 	RevokedAtHeadHash string `json:"revokedAtHeadHash"`
@@ -30,6 +32,21 @@ type revokedKeyVector struct {
 type vectorVerifier struct {
 	RPID    string   `json:"rpId"`
 	Origins []string `json:"origins"`
+	// MemberKeys are the Portal member keys the verifier trusts.
+	MemberKeys []string `json:"memberKeys"`
+}
+
+func (v vectorVerifier) memberKey(t *testing.T) func(string) (ed25519.PublicKey, bool) {
+	t.Helper()
+	keys := map[string]ed25519.PublicKey{}
+	for _, k := range v.MemberKeys {
+		raw, err := policy.DecodeBase64URL(k)
+		if err != nil {
+			t.Fatal(err)
+		}
+		keys[policy.KeyIDFor(raw)] = raw
+	}
+	return func(id string) (ed25519.PublicKey, bool) { k, ok := keys[id]; return k, ok }
 }
 
 func loadVectors(t *testing.T, name string, out any) {
@@ -121,7 +138,7 @@ func TestPolicyChainVectors(t *testing.T) {
 				state = state.WithRevocation(id)
 			}
 			for _, rk := range c.Initial.RevokedDeviceKeys {
-				state = state.WithDeviceKeyRevocation(rk.KeyID, policy.RevokedKey{ChainSeq: rk.RevokedAtChainSeq, HeadHash: rk.RevokedAtHeadHash})
+				state = state.WithDeviceKeyRevocation(rk.UserID, rk.KeyID, policy.RevokedKey{ChainSeq: rk.RevokedAtChainSeq, HeadHash: rk.RevokedAtHeadHash})
 			}
 			v := policy.Verifier{RPID: c.Verifier.RPID, Origins: c.Verifier.Origins}
 			now := parseNow(t, c.Now)
@@ -176,7 +193,7 @@ func TestDeviceChainVectors(t *testing.T) {
 				keys = append(keys, key)
 			}
 			chain := policy.NewDeviceChainState(c.Initial.UserID, c.Initial.Length, c.Initial.HeadHash, keys)
-			v := policy.Verifier{RPID: c.Verifier.RPID, Origins: c.Verifier.Origins}
+			v := policy.Verifier{RPID: c.Verifier.RPID, Origins: c.Verifier.Origins, MemberKey: c.Verifier.memberKey(t)}
 			for _, step := range c.Steps {
 				_, next, err := chain.AcceptLink(step.Envelope, v)
 				if step.Expect.Reject != "" {
@@ -306,7 +323,7 @@ func TestPasskeyRootVectors(t *testing.T) {
 	loadVectors(t, "passkey-root.json", &file)
 	for _, c := range file.Cases {
 		t.Run(c.Name, func(t *testing.T) {
-			v := policy.Verifier{RPID: c.Verifier.RPID, Origins: c.Verifier.Origins}
+			v := policy.Verifier{RPID: c.Verifier.RPID, Origins: c.Verifier.Origins, MemberKey: c.Verifier.memberKey(t)}
 			chain, err := policy.VerifyChain(c.UserID, c.Links, v)
 			if c.Expect.Reject != "" {
 				if got := policy.CodeOf(err); got != c.Expect.Reject {
@@ -371,7 +388,7 @@ func TestSessionKeyVectors(t *testing.T) {
 			state.OwnerUserID = c.Initial.OwnerUserID
 			state.Kind = c.Initial.Kind
 			for _, rk := range c.Initial.RevokedDeviceKeys {
-				state = state.WithDeviceKeyRevocation(rk.KeyID, policy.RevokedKey{ChainSeq: rk.RevokedAtChainSeq, HeadHash: rk.RevokedAtHeadHash})
+				state = state.WithDeviceKeyRevocation(rk.UserID, rk.KeyID, policy.RevokedKey{ChainSeq: rk.RevokedAtChainSeq, HeadHash: rk.RevokedAtHeadHash})
 			}
 			raw, err := policy.DecodeBase64URL(c.Previous)
 			if err != nil {
