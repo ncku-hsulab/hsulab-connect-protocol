@@ -3,7 +3,7 @@ package policy
 import "crypto/ed25519"
 
 // SignaturePortal is the signature type of a Portal member key. It is valid in one place only: a device link that
-// adds a Passkey to its member's chain (PROTOCOL.md 12.35).
+// adds a Passkey to its member's chain (PROTOCOL.md 12.36).
 const SignaturePortal = "portal"
 
 // SignPortalLink signs a device link payload with a Portal member key.

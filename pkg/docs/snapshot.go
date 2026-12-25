@@ -75,7 +75,7 @@ func chain[T interface{ Head() Head }](raw [][]byte, old Head, verify func(polic
 // view itself, or of the local machine, refuses the whole view.
 //
 // Every version holds the complete rules and names the hash of the version before it, so the signature of the newest
-// version covers the whole history. It is the only signature that is checked (PROTOCOL.md 12.34).
+// version covers the whole history. It is the only signature that is checked (PROTOCOL.md 12.35).
 func VerifyView(view *controlv1.MeshView, local string, trust Trust, previous map[string]Head) (Snapshot, error) {
 	var empty Snapshot
 	if trust.Machine == nil || local == "" {

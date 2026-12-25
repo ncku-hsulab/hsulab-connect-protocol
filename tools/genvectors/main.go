@@ -722,7 +722,7 @@ func deviceCases() []deviceCase {
 	afterRoot := deviceStateJSON{UserID: userA, Length: 1, HeadHash: rootHash, Keys: []policy.SignerRef{cli.ref("laptop")}}
 	afterAdd := deviceStateJSON{UserID: userA, Length: 2, HeadHash: addHash, Keys: []policy.SignerRef{cli.ref("laptop"), passkey.ref("passkey")}}
 
-	// Portal adds a member's Passkey (PROTOCOL.md 12.35).
+	// Portal adds a member's Passkey (PROTOCOL.md 12.36).
 	portal, rogue := ed25519Key("portal member key"), ed25519Key("not a portal member key")
 	trusting := verifier()
 	trusting.MemberKeys = []string{policy.EncodeBase64URL(portal.pin.Public)}
