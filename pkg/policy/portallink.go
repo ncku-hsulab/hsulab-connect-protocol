@@ -25,6 +25,9 @@ func (v Verifier) verifyPortalLink(env Envelope, payload []byte, c DeviceChain, 
 		return fail(CodePortalLinkInvalid, "Portal may only add a Passkey to an existing chain")
 	}
 	sig := env.Signatures[0]
+	if err := sig.checkFields(); err != nil {
+		return err
+	}
 	if v.MemberKey == nil {
 		return fail(CodeSignerNotInPreviousSet, "no Portal member key is trusted")
 	}

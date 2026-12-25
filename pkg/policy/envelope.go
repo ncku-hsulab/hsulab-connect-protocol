@@ -11,6 +11,7 @@ import (
 	"io"
 	"reflect"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/ncku-hsulab/hsulab-connect-protocol/pkg/jcs"
@@ -81,10 +82,11 @@ var b64 = base64.RawURLEncoding.Strict()
 // EncodeBase64URL encodes b without padding.
 func EncodeBase64URL(b []byte) string { return b64.EncodeToString(b) }
 
-// DecodeBase64URL decodes strict unpadded base64url.
+// DecodeBase64URL decodes strict unpadded base64url. The standard decoder skips line breaks, so they are refused here:
+// one value has one form, and nothing can be added to a signed document.
 func DecodeBase64URL(s string) ([]byte, error) {
 	out, err := b64.DecodeString(s)
-	if err != nil {
+	if err != nil || strings.ContainsAny(s, "\r\n") {
 		return nil, fail(CodePayloadEncoding, "invalid base64url")
 	}
 	return out, nil
@@ -246,7 +248,19 @@ func (v Verifier) VerifyPayload(payload []byte, signatures []Signature, signers 
 	return nil
 }
 
+// checkFields refuses a signature that is not WebAuthn but carries the WebAuthn fields: nothing signs them there, so
+// they could hold any text.
+func (s Signature) checkFields() error {
+	if s.Type != KeyTypeWebAuthn && (s.AuthenticatorData != "" || s.ClientDataJSON != "") {
+		return fail(CodeSignatureTypeMismatch, "a %q signature carries WebAuthn fields", s.Type)
+	}
+	return nil
+}
+
 func (v Verifier) verifySignature(key PinnedKey, sig Signature, payload []byte) error {
+	if err := sig.checkFields(); err != nil {
+		return err
+	}
 	switch {
 	case key.Type == KeyTypeEd25519 && sig.Type == KeyTypeEd25519:
 		raw, err := DecodeBase64URL(sig.Signature)
