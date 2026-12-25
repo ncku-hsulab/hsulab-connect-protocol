@@ -72,6 +72,9 @@ Same structure, with `initial` = `{userId, length, headHash, keys}`. `expect.ver
 new chain length. A reject ends the case. A CLI (Ed25519) link carries `noiseKey` (32 bytes,
 base64url, Q4). A passkey link must not carry one.
 
+`verifier.memberKeys` lists the Portal member keys (base64url Ed25519) the verifier trusts. A signature of type `portal` by
+one of them is valid only on a link that adds a passkey to an existing chain (`portal_link_invalid` otherwise).
+
 ### `passkey-root.json` (suite `passkey-root`)
 
 Passkey-rooted chains (PROTOCOL.md 12.1, "Passkey-rooted chain creation"). Each case has `userId`, `links`

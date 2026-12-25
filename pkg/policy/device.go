@@ -8,7 +8,7 @@ import (
 const TypeDeviceLink = "hsulab.device-link/1"
 
 // DeviceLink adds one key to a user's signer chain (design doc section 4.2). It is signed by an
-// existing chain key or passkey. The chain root (ChainSeq 0) is self-signed by its own key at
+// existing chain key or passkey, or, for a Passkey, by Portal (portallink.go). The chain root (ChainSeq 0) is self-signed by its own key at
 // first CLI sign-in.
 type DeviceLink struct {
 	Type     string    `json:"type"`
@@ -60,9 +60,8 @@ func NewDeviceChainState(userID string, length uint64, headHash string, keys []P
 	return DeviceChain{UserID: userID, Length: length, HeadHash: headHash, Keys: slices.Clone(keys)}
 }
 
-// AcceptLink verifies the next link. The signer must be the new key itself for the CLI root, an
-// existing chain key for every later link, and for the link after an implicit passkey root the passkey
-// itself. A key can appear only once.
+// AcceptLink verifies the next link and returns the chain with it. verifyLinkSigner says who may sign it. A key can
+// appear only once.
 //
 // Chain entry 0 may also be a passkey root (documents.go, passkeyroot.go): a signed hsulab.chain-root/1
 // document, or the unsigned implicit root that Connect stores with the first link. The implicit root
@@ -87,93 +86,97 @@ func (c DeviceChain) AcceptLink(env Envelope, v Verifier) (DeviceLink, DeviceCha
 	if err := decodeStrict(raw, &link); err != nil {
 		return DeviceLink{}, DeviceChain{}, fail(CodeDocumentInvalid, "device link: %v", err)
 	}
-	if link.Type != TypeDeviceLink {
-		return DeviceLink{}, DeviceChain{}, fail(CodeDocumentTypeMismatch, "type %q", link.Type)
-	}
-	if link.UserID != c.UserID {
-		return DeviceLink{}, DeviceChain{}, fail(CodeDocumentInvalid, "userId does not match the chain")
-	}
-	if link.ChainSeq != c.Length {
-		return DeviceLink{}, DeviceChain{}, fail(CodeDeviceChainSeqMismatch, "chainSeq %d, expected %d", link.ChainSeq, c.Length)
-	}
-	if c.Length == 0 {
-		if link.PrevHash != "" {
-			return DeviceLink{}, DeviceChain{}, fail(CodeDevicePrevHashMismatch, "root prevHash must be empty")
-		}
-	} else if link.PrevHash != c.HeadHash {
-		return DeviceLink{}, DeviceChain{}, fail(CodeDevicePrevHashMismatch, "prevHash does not match the chain head")
-	}
-	newKey, err := PinnedKeyFromRef(link.NewKey)
+	newKey, err := c.checkLink(link)
 	if err != nil {
 		return DeviceLink{}, DeviceChain{}, err
 	}
-	if _, dup := findKey(c.Keys, newKey.ID); dup {
-		return DeviceLink{}, DeviceChain{}, fail(CodeDeviceKeyDuplicate, "key already in the chain")
-	}
-	if _, dup := findKey(c.Machines, newKey.ID); dup {
-		return DeviceLink{}, DeviceChain{}, fail(CodeDeviceKeyDuplicate, "key already in the chain")
-	}
-	if c.pendingRoot != nil && c.pendingRoot.ID == newKey.ID {
-		return DeviceLink{}, DeviceChain{}, fail(CodeDeviceKeyDuplicate, "key already in the chain")
-	}
-	switch link.Kind {
-	case KindDevice:
-	case KindMachine:
-		if newKey.Type != KeyTypeEd25519 || c.Length == 0 || c.pendingRoot != nil {
-			return DeviceLink{}, DeviceChain{}, fail(CodeMachineLinkInvalid, "machine links are non-root Ed25519 links")
-		}
-	default:
-		return DeviceLink{}, DeviceChain{}, fail(CodeDocumentInvalid, "device link kind %q", link.Kind)
-	}
-	switch newKey.Type {
-	case KeyTypeEd25519:
-		noise, err := DecodeBase64URL(link.NoiseKey)
-		if err != nil || len(noise) != 32 {
-			return DeviceLink{}, DeviceChain{}, fail(CodeDocumentInvalid, "CLI device links need a 32-byte noiseKey")
-		}
-	default:
-		if link.NoiseKey != "" {
-			return DeviceLink{}, DeviceChain{}, fail(CodeDocumentInvalid, "passkey links carry no noiseKey")
-		}
-	}
-	signers := c.Keys
-	if c.pendingRoot != nil {
-		signers = []PinnedKey{*c.pendingRoot}
-	}
-	if link.Kind == KindMachine {
-		// A machine link is signed by a user signing key and never adds one.
-		if _, err := v.VerifyEnvelope(env, signers); err != nil {
-			return DeviceLink{}, DeviceChain{}, err
-		}
-		next := DeviceChain{
-			UserID:   c.UserID,
-			Length:   c.Length + 1,
-			HeadHash: HashBase64URL(raw),
-			Keys:     slices.Clone(c.Keys),
-			Machines: append(slices.Clone(c.Machines), newKey),
-		}
-		return link, next, nil
-	}
-	if c.Length == 0 {
-		// The root is a CLI Ed25519 key that signs its own link at first sign-in.
-		if newKey.Type != KeyTypeEd25519 {
-			return DeviceLink{}, DeviceChain{}, fail(CodeDeviceKeyKindUnsupported, "chain root must be a CLI Ed25519 key")
-		}
-		signers = []PinnedKey{newKey}
-	}
-	if _, err := v.VerifyEnvelope(env, signers); err != nil {
+	if err := c.verifyLinkSigner(env, raw, newKey, v); err != nil {
 		return DeviceLink{}, DeviceChain{}, err
 	}
 	next := DeviceChain{
 		UserID:   c.UserID,
 		Length:   c.Length + 1,
 		HeadHash: HashBase64URL(raw),
-		Keys:     append(slices.Clone(c.Keys), newKey),
+		Keys:     slices.Clone(c.Keys),
 		Machines: slices.Clone(c.Machines),
 	}
 	if c.pendingRoot != nil {
 		// The implicit root becomes a member only now, through the link it signed.
-		next.Keys = append([]PinnedKey{*c.pendingRoot}, next.Keys...)
+		next.Keys = []PinnedKey{*c.pendingRoot}
+	}
+	if link.Kind == KindMachine {
+		next.Machines = append(next.Machines, newKey)
+	} else {
+		next.Keys = append(next.Keys, newKey)
 	}
 	return link, next, nil
+}
+
+// checkLink checks everything about the next link except who signed it, and returns the key it adds.
+func (c DeviceChain) checkLink(link DeviceLink) (PinnedKey, error) {
+	if link.Type != TypeDeviceLink {
+		return PinnedKey{}, fail(CodeDocumentTypeMismatch, "type %q", link.Type)
+	}
+	if link.UserID != c.UserID {
+		return PinnedKey{}, fail(CodeDocumentInvalid, "userId does not match the chain")
+	}
+	if link.ChainSeq != c.Length {
+		return PinnedKey{}, fail(CodeDeviceChainSeqMismatch, "chainSeq %d, expected %d", link.ChainSeq, c.Length)
+	}
+	// The head of an empty chain is empty.
+	if link.PrevHash != c.HeadHash {
+		return PinnedKey{}, fail(CodeDevicePrevHashMismatch, "prevHash does not match the chain head")
+	}
+	newKey, err := PinnedKeyFromRef(link.NewKey)
+	if err != nil {
+		return PinnedKey{}, err
+	}
+	if c.has(newKey.ID) {
+		return PinnedKey{}, fail(CodeDeviceKeyDuplicate, "key already in the chain")
+	}
+	switch link.Kind {
+	case KindDevice:
+	case KindMachine:
+		if newKey.Type != KeyTypeEd25519 || c.Length == 0 || c.pendingRoot != nil {
+			return PinnedKey{}, fail(CodeMachineLinkInvalid, "machine links are non-root Ed25519 links")
+		}
+	default:
+		return PinnedKey{}, fail(CodeDocumentInvalid, "device link kind %q", link.Kind)
+	}
+	if newKey.Type != KeyTypeEd25519 {
+		if link.NoiseKey != "" {
+			return PinnedKey{}, fail(CodeDocumentInvalid, "passkey links carry no noiseKey")
+		}
+		return newKey, nil
+	}
+	if noise, err := DecodeBase64URL(link.NoiseKey); err != nil || len(noise) != 32 {
+		return PinnedKey{}, fail(CodeDocumentInvalid, "CLI device links need a 32-byte noiseKey")
+	}
+	return newKey, nil
+}
+
+func (c DeviceChain) has(id string) bool {
+	_, key := findKey(c.Keys, id)
+	_, machine := findKey(c.Machines, id)
+	return key || machine || (c.pendingRoot != nil && c.pendingRoot.ID == id)
+}
+
+// verifyLinkSigner checks who signed the next link: the new key itself for a CLI root, the pending passkey root for
+// the link after it, Portal for a member's Passkey, and a key of the chain for everything else.
+func (c DeviceChain) verifyLinkSigner(env Envelope, raw []byte, newKey PinnedKey, v Verifier) error {
+	if addedByPortal(env) {
+		return v.verifyPortalLink(env, raw, c, newKey)
+	}
+	signers := c.Keys
+	switch {
+	case c.pendingRoot != nil:
+		signers = []PinnedKey{*c.pendingRoot}
+	case c.Length == 0:
+		if newKey.Type != KeyTypeEd25519 {
+			return fail(CodeDeviceKeyKindUnsupported, "chain root must be a CLI Ed25519 key")
+		}
+		signers = []PinnedKey{newKey}
+	}
+	_, err := v.VerifyEnvelope(env, signers)
+	return err
 }

@@ -1,6 +1,7 @@
 package policy_test
 
 import (
+	"crypto/ed25519"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -30,6 +31,21 @@ type revokedKeyVector struct {
 type vectorVerifier struct {
 	RPID    string   `json:"rpId"`
 	Origins []string `json:"origins"`
+	// MemberKeys are the Portal member keys the verifier trusts.
+	MemberKeys []string `json:"memberKeys"`
+}
+
+func (v vectorVerifier) memberKey(t *testing.T) func(string) (ed25519.PublicKey, bool) {
+	t.Helper()
+	keys := map[string]ed25519.PublicKey{}
+	for _, k := range v.MemberKeys {
+		raw, err := policy.DecodeBase64URL(k)
+		if err != nil {
+			t.Fatal(err)
+		}
+		keys[policy.KeyIDFor(raw)] = raw
+	}
+	return func(id string) (ed25519.PublicKey, bool) { k, ok := keys[id]; return k, ok }
 }
 
 func loadVectors(t *testing.T, name string, out any) {
@@ -176,7 +192,7 @@ func TestDeviceChainVectors(t *testing.T) {
 				keys = append(keys, key)
 			}
 			chain := policy.NewDeviceChainState(c.Initial.UserID, c.Initial.Length, c.Initial.HeadHash, keys)
-			v := policy.Verifier{RPID: c.Verifier.RPID, Origins: c.Verifier.Origins}
+			v := policy.Verifier{RPID: c.Verifier.RPID, Origins: c.Verifier.Origins, MemberKey: c.Verifier.memberKey(t)}
 			for _, step := range c.Steps {
 				_, next, err := chain.AcceptLink(step.Envelope, v)
 				if step.Expect.Reject != "" {

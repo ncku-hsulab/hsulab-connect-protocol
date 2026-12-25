@@ -316,7 +316,7 @@ func TestVerifyViewMachineVersion(t *testing.T) {
 
 	for name, change := range map[string]func(*controlv1.MeshMachine, *Trust){
 		"genesis":          func(m *controlv1.MeshMachine, _ *Trust) { m.GenesisPolicy = nil },
-		"missing approval": func(m *controlv1.MeshMachine, _ *Trust) { m.Approvals[0] = nil },
+		"missing approval": func(m *controlv1.MeshMachine, _ *Trust) { m.Approvals[1] = nil },
 		"short list":       func(m *controlv1.MeshMachine, _ *Trust) { m.Approvals = m.Approvals[:1] },
 		"long list":        func(m *controlv1.MeshMachine, _ *Trust) { m.Approvals = append(m.Approvals, nil) },
 		"swapped approvals": func(m *controlv1.MeshMachine, _ *Trust) {

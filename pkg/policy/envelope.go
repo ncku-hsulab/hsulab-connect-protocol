@@ -53,6 +53,8 @@ type Verifier struct {
 	Origins []string
 	// Now is the clock for session-key delegations (expiry, PROTOCOL.md 12.3); nil is the system clock.
 	Now func() time.Time
+	// MemberKey returns the public key of a Portal member key by its ID (portallink.go). Nil trusts none.
+	MemberKey func(id string) (ed25519.PublicKey, bool)
 }
 
 // PinnedKey is a signer or device key the verifier trusts. ID is "sha256:" followed by the

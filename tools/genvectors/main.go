@@ -296,6 +296,8 @@ type stepJSON struct {
 type verifierJSON struct {
 	RPID    string   `json:"rpId"`
 	Origins []string `json:"origins"`
+	// MemberKeys are the Portal member keys (base64url Ed25519) the verifier trusts.
+	MemberKeys []string `json:"memberKeys,omitempty"`
 }
 
 type policyCase struct {
@@ -720,7 +722,44 @@ func deviceCases() []deviceCase {
 	afterRoot := deviceStateJSON{UserID: userA, Length: 1, HeadHash: rootHash, Keys: []policy.SignerRef{cli.ref("laptop")}}
 	afterAdd := deviceStateJSON{UserID: userA, Length: 2, HeadHash: addHash, Keys: []policy.SignerRef{cli.ref("laptop"), passkey.ref("passkey")}}
 
+	// Portal adds a member's Passkey (PROTOCOL.md 12.35).
+	portal, rogue := ed25519Key("portal member key"), ed25519Key("not a portal member key")
+	trusting := verifier()
+	trusting.MemberKeys = []string{policy.EncodeBase64URL(portal.pin.Public)}
+	addCLI := devicePayload(userA, 1, rootHash, ed25519Key("device added by portal").ref("cli"), noiseKeyB64("cli"), "cli")
+	firstLink := devicePayload(userA, 0, "", passkey.ref("passkey"), "", "passkey")
+	byPortal := func(k keyPair, payload []byte) policy.Envelope {
+		return policy.NewEnvelope(payload, policy.SignPortalLink(k.ed, payload))
+	}
+	refused := func(name string, v verifierJSON, initial deviceStateJSON, env policy.Envelope, code string) deviceCase {
+		return deviceCase{Name: name, Now: nowString(), Verifier: v, Initial: initial, Steps: []deviceStepJSON{{Name: "refused", Envelope: env, Expect: expectJSON{Reject: code}}}}
+	}
+
 	cases := []deviceCase{
+		{
+			Name: "portal: a member's passkey joins the chain and signs the next link",
+			Now:  nowString(), Verifier: trusting, Initial: afterRoot,
+			Steps: []deviceStepJSON{
+				{Name: "link 1 by Portal", Envelope: byPortal(portal, add), Expect: expectJSON{Accept: true, Version: 2, HeadHash: addHash}},
+				{Name: "link 2 by that passkey", Envelope: policy.NewEnvelope(addEd, passkey.assert(addEd, assertionOpts{})), Expect: expectJSON{Accept: true, Version: 3, HeadHash: policy.HashBase64URL(addEd)}},
+			},
+		},
+		{
+			Name: "portal: a chain with no live key left takes a passkey",
+			Now:  nowString(), Verifier: trusting, Initial: deviceStateJSON{UserID: userA, Length: 1, HeadHash: rootHash, Keys: []policy.SignerRef{}},
+			Steps: []deviceStepJSON{{Name: "link 1 by Portal", Envelope: byPortal(portal, add), Expect: expectJSON{Accept: true, Version: 2, HeadHash: addHash}}},
+		},
+		refused("negative: portal adds a CLI key", trusting, afterRoot, byPortal(portal, addCLI), "portal_link_invalid"),
+		refused("negative: portal starts a chain", trusting, empty, byPortal(portal, firstLink), "portal_link_invalid"),
+		refused("negative: unknown portal member key", trusting, afterRoot, byPortal(rogue, add), "signer_not_in_previous_set"),
+		refused("negative: no portal member key trusted", verifier(), afterRoot, byPortal(portal, add), "signer_not_in_previous_set"),
+		refused("negative: portal signature over another link", trusting, afterRoot, func() policy.Envelope {
+			env := byPortal(portal, add)
+			env.Signatures = byPortal(portal, addCLI).Signatures
+			return env
+		}(), "signature_invalid"),
+		refused("negative: portal signature next to a chain key's", trusting, afterRoot, policy.NewEnvelope(add, cli.signEd(add), policy.SignPortalLink(portal.ed, add)), "signer_not_in_previous_set"),
+		refused("negative: member key signs as an ordinary key", trusting, afterRoot, policy.NewEnvelope(add, portal.signEd(add)), "signer_not_in_previous_set"),
 		{
 			Name: "chain: self-signed CLI root with noiseKey, passkey added by CLI, EdDSA passkey added by ES256 passkey",
 			Now:  nowString(), Verifier: verifier(), Initial: empty,

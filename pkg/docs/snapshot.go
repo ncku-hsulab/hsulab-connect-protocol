@@ -75,7 +75,7 @@ func chain[T interface{ Head() Head }](raw [][]byte, old Head, verify func(polic
 // view itself, or of the local machine, refuses the whole view.
 //
 // Every version holds the complete rules and names the hash of the version before it, so the signature of the newest
-// version covers the whole history. Only that signature must come from a key that is not revoked (PROTOCOL.md 12.34).
+// version covers the whole history. It is the only signature that is checked (PROTOCOL.md 12.34).
 func VerifyView(view *controlv1.MeshView, local string, trust Trust, previous map[string]Head) (Snapshot, error) {
 	var empty Snapshot
 	if trust.Machine == nil || local == "" {
@@ -130,6 +130,19 @@ func VerifyView(view *controlv1.MeshView, local string, trust Trust, previous ma
 	return out, nil
 }
 
+// pastVersion checks only that a version continues the hash chain. The signature of the newest version covers it, so
+// who signed it, and what happened to that key since, does not matter.
+func pastVersion(e policy.Envelope, id string, last Head) (VerifiedPolicy, error) {
+	p, raw, err := decodePolicy(e)
+	if err != nil {
+		return VerifiedPolicy{}, err
+	}
+	if p.Type != PolicyType || p.Machine != id || !last.next(p.Version, p.PrevHash) {
+		return VerifiedPolicy{}, errSnapshot
+	}
+	return VerifiedPolicy{doc: p, head: Head{p.Version, policy.HashBase64URL(raw)}}, nil
+}
+
 func verifyMember(m *controlv1.MeshMachine, k policy.PinnedKey, trust Trust, old Head) (Member, error) {
 	id := m.GetMachineId()
 	a, err := trust.Machine(id, m.GetGenesisPolicy(), k)
@@ -141,6 +154,9 @@ func verifyMember(m *controlv1.MeshMachine, k policy.PinnedKey, trust Trust, old
 		return Member{}, errSnapshot
 	}
 	v, err := chain(m.GetPolicies(), old, func(e policy.Envelope, h Head) (VerifiedPolicy, error) {
+		if h.Version+1 < newest {
+			return pastVersion(e, id, h)
+		}
 		authority := a
 		if trust.MachineVersion != nil {
 			var approval []byte
@@ -152,10 +168,6 @@ func verifyMember(m *controlv1.MeshMachine, k policy.PinnedKey, trust Trust, old
 			if err != nil {
 				return VerifiedPolicy{}, err
 			}
-		}
-		if h.Version+1 < newest {
-			// Covered by the signature of the newest version, which the chain ends in.
-			authority.Revoked = nil
 		}
 		p, err := VerifyPolicy(e, authority, id, h)
 		if err != nil {

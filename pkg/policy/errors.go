@@ -25,6 +25,7 @@ const (
 	CodeNoSignature                 = "no_signature"
 	CodeDuplicateSignature          = "duplicate_signature"
 	CodeSignerNotInPreviousSet      = "signer_not_in_previous_set"
+	CodePortalLinkInvalid           = "portal_link_invalid"
 	CodeSignatureTypeMismatch       = "signature_type_mismatch"
 	CodeSignatureInvalid            = "signature_invalid"
 	CodePolicyRollback              = "policy_rollback"
