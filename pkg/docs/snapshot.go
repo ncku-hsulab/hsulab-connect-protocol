@@ -37,6 +37,8 @@ type Snapshot struct {
 	Machines map[string]Member
 	Groups   []VerifiedGroup
 	Heads    map[string]Head
+	// Refused holds why another machine was left out. Nothing connects to it, and its head is unchanged.
+	Refused map[string]error
 }
 
 var errSnapshot = errors.New("invalid mesh directory")
@@ -68,64 +70,42 @@ func chain[T interface{ Head() Head }](raw [][]byte, old Head, verify func(polic
 	return v, nil
 }
 
-// VerifyView validates the entire scoped snapshot before returning any update.
+// VerifyView validates the scoped snapshot before returning any update. A machine other than local whose own
+// documents do not verify is left out on its own (Refused), so one machine never stops the others. A fault of the
+// view itself, or of the local machine, refuses the whole view.
+//
+// Every version holds the complete rules and names the hash of the version before it, so the signature of the newest
+// version covers the whole history. Only that signature must come from a key that is not revoked (PROTOCOL.md 12.34).
 func VerifyView(view *controlv1.MeshView, local string, trust Trust, previous map[string]Head) (Snapshot, error) {
 	var empty Snapshot
 	if trust.Machine == nil || local == "" {
 		return empty, errSnapshot
 	}
-	out := Snapshot{Machines: map[string]Member{}, Heads: map[string]Head{}}
+	out := Snapshot{Machines: map[string]Member{}, Heads: map[string]Head{}, Refused: map[string]error{}}
 	maps.Copy(out.Heads, previous)
-	keys, names, ips := map[string]bool{}, map[string]bool{}, map[netip.Addr]bool{}
+	seenID, keys, names, ips := map[string]bool{}, map[string]bool{}, map[string]bool{}, map[netip.Addr]bool{}
 	for _, m := range view.GetMachines() {
 		id := m.GetMachineId()
 		k, err := policy.NewEd25519Key(m.GetPublicKey())
-		if err != nil || id == "" || keys[k.ID] || out.Machines[id].Policy.Machine() != "" {
+		if err != nil || id == "" || keys[k.ID] || seenID[id] {
 			return empty, errSnapshot
 		}
-		a, err := trust.Machine(id, m.GetGenesisPolicy(), k)
+		seenID[id], keys[k.ID] = true, true
+		member, err := verifyMember(m, k, trust, previous["machine/"+id])
 		if err != nil {
-			return empty, err
+			if id == local {
+				return empty, err
+			}
+			out.Refused[id] = err
+			continue
 		}
-		approvals := m.GetApprovals()
-		if len(approvals) != 0 && (trust.MachineVersion == nil || len(approvals) != len(m.GetPolicies())) {
+		name := member.Policy.Enrollment().Name
+		if names[name] || ips[member.Address] {
 			return empty, errSnapshot
 		}
-		index := "machine/" + id
-		v, err := chain(m.GetPolicies(), previous[index], func(e policy.Envelope, h Head) (VerifiedPolicy, error) {
-			authority := a
-			if trust.MachineVersion != nil {
-				var approval []byte
-				if len(approvals) != 0 {
-					approval = approvals[h.Version]
-				}
-				var err error
-				authority, err = trust.MachineVersion(id, e, h.Version+1, approval, a)
-				if err != nil {
-					return VerifiedPolicy{}, err
-				}
-			}
-			p, err := VerifyPolicy(e, authority, id, h)
-			if err != nil {
-				return p, err
-			}
-			b := p.Enrollment()
-			if b.KeyID != k.ID || !ValidEnrollment(b) {
-				return p, errSnapshot
-			}
-			return p, nil
-		})
-		if err != nil {
-			return empty, err
-		}
-		b := v.Enrollment()
-		ip, ok := mesh.ParseNodeIP(m.GetAddress())
-		if !ok || names[b.Name] || ips[ip] {
-			return empty, errSnapshot
-		}
-		names[b.Name], ips[ip], keys[k.ID] = true, true, true
-		out.Machines[id] = Member{v, k, ip}
-		out.Heads[index] = v.Head()
+		names[name], ips[member.Address] = true, true
+		out.Machines[id] = member
+		out.Heads["machine/"+id] = member.Policy.Head()
 	}
 	if _, ok := out.Machines[local]; !ok {
 		return empty, errSnapshot
@@ -148,4 +128,50 @@ func VerifyView(view *controlv1.MeshView, local string, trust Trust, previous ma
 		out.Heads[index] = v.Head()
 	}
 	return out, nil
+}
+
+func verifyMember(m *controlv1.MeshMachine, k policy.PinnedKey, trust Trust, old Head) (Member, error) {
+	id := m.GetMachineId()
+	a, err := trust.Machine(id, m.GetGenesisPolicy(), k)
+	if err != nil {
+		return Member{}, err
+	}
+	approvals, newest := m.GetApprovals(), uint64(len(m.GetPolicies()))
+	if len(approvals) != 0 && (trust.MachineVersion == nil || len(approvals) != len(m.GetPolicies())) {
+		return Member{}, errSnapshot
+	}
+	v, err := chain(m.GetPolicies(), old, func(e policy.Envelope, h Head) (VerifiedPolicy, error) {
+		authority := a
+		if trust.MachineVersion != nil {
+			var approval []byte
+			if len(approvals) != 0 {
+				approval = approvals[h.Version]
+			}
+			var err error
+			authority, err = trust.MachineVersion(id, e, h.Version+1, approval, a)
+			if err != nil {
+				return VerifiedPolicy{}, err
+			}
+		}
+		if h.Version+1 < newest {
+			// Covered by the signature of the newest version, which the chain ends in.
+			authority.Revoked = nil
+		}
+		p, err := VerifyPolicy(e, authority, id, h)
+		if err != nil {
+			return p, err
+		}
+		if b := p.Enrollment(); b.KeyID != k.ID || !ValidEnrollment(b) {
+			return p, errSnapshot
+		}
+		return p, nil
+	})
+	if err != nil {
+		return Member{}, err
+	}
+	ip, ok := mesh.ParseNodeIP(m.GetAddress())
+	if !ok {
+		return Member{}, errSnapshot
+	}
+	return Member{v, k, ip}, nil
 }
