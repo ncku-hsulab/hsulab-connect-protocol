@@ -81,17 +81,19 @@ func newFixture(t *testing.T) *fixture {
 // MACHINE link before they are signed. The result is the canonical envelope JSON.
 func (f *fixture) genesisBundle(t *testing.T, edit func(*policy.MachinePolicy, *policy.DeviceLink)) []byte {
 	t.Helper()
-	return f.buildGenesis(t, nil, "", edit)
+	return f.buildGenesis(t, nil, nil, "", edit)
 }
 
 // passkeyGenesisBundle is genesisBundle with a passkey in the owner's chain: the root adds the passkey, and the
 // passkey, which holds the MACHINE link, signs the bundle. rpID is the relying party the assertion is made for.
 func (f *fixture) passkeyGenesisBundle(t *testing.T, pk testPasskey, rpID string) []byte {
 	t.Helper()
-	return f.buildGenesis(t, &pk, rpID, nil)
+	return f.buildGenesis(t, &pk, nil, rpID, nil)
 }
 
-func (f *fixture) buildGenesis(t *testing.T, pk *testPasskey, rpID string, edit func(*policy.MachinePolicy, *policy.DeviceLink)) []byte {
+// buildGenesis builds the bundle. pk is the Passkey that signs it, if any. portal is the member key that adds this
+// Passkey to the chain; without it the root adds it.
+func (f *fixture) buildGenesis(t *testing.T, pk *testPasskey, portal ed25519.PrivateKey, rpID string, edit func(*policy.MachinePolicy, *policy.DeviceLink)) []byte {
 	t.Helper()
 	root, err := policy.NewEd25519Key(f.rootPub)
 	if err != nil {
@@ -125,6 +127,9 @@ func (f *fixture) buildGenesis(t *testing.T, pk *testPasskey, rpID string, edit 
 		sig, err := policy.SignEd25519(root, f.rootPriv, payload)
 		if err != nil {
 			t.Fatal(err)
+		}
+		if portal != nil {
+			sig = policy.SignPortalLink(portal, payload)
 		}
 		links = append(links, policy.NewEnvelope(payload, sig))
 		head = policy.HashBase64URL(payload)

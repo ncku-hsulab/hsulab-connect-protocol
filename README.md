@@ -52,6 +52,8 @@ handle's methods on the handle; after the session ends they become no-ops.
 carries the genesis (version 1 of the machine policy) and the MACHINE link), `trustAnchors` (an array of at most
 256 `sha256:` passkey key IDs that Portal lists for the owner), `rpId` (the WebAuthn relying party ID: the page's
 `location.hostname`, a lowercase DNS name; passkey signatures must be for it, with origin `https://` + `rpId`),
+`memberKeys` (optional: the `memberKeys` array of Portal's `GET /api/v1/connect-bridge/stream-keys`, at most 256
+`{kty: "OKP", crv: "Ed25519", x, kid}`; without it an owner's chain with a Passkey that Portal added is refused),
 `hostKeys` (the signed `hsulab.host-keys/1` envelope), `sshUser`, `sshCertificate`, `sshPublicKey`,
 `noisePublicKey`, `cols`, `rows`, `term`, and the callbacks. The approval is checked before anything is dialed;
 a bundle that does not verify, or pins another machine, is refused as `target_unverified`:

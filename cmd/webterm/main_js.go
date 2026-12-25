@@ -84,18 +84,13 @@ func open(config js.Value) js.Value {
 	return handle
 }
 
-// readConfig reads the config fields. ok is false when trustAnchors is present but is not an array of at most
-// core.MaxTrustAnchors strings; the session then ends with invalid_config.
+// readConfig reads the config fields. ok is false when trustAnchors or memberKeys is present but is not an array of
+// the right elements within its bound; the session then ends with invalid_config.
 func readConfig(v js.Value) (cfg core.Config, ok bool) {
-	str := func(name string) string {
-		f := v.Get(name)
-		if f.Type() != js.TypeString {
-			return ""
-		}
-		return f.String()
-	}
-	anchors, anchorsOK := readTrustAnchors(v.Get("trustAnchors"))
-	if !anchorsOK {
+	str := func(name string) string { return strField(v, name) }
+	anchors, anchorsOK := readArray(v.Get("trustAnchors"), core.MaxTrustAnchors, js.TypeString, js.Value.String)
+	memberKeys, keysOK := readArray(v.Get("memberKeys"), core.MaxMemberKeys, js.TypeObject, readJWK)
+	if !anchorsOK || !keysOK {
 		return core.Config{}, false
 	}
 	return core.Config{
@@ -111,6 +106,7 @@ func readConfig(v js.Value) (cfg core.Config, ok bool) {
 		Genesis:          str("genesis"),
 		TrustAnchors:     anchors,
 		RPID:             str("rpId"),
+		MemberKeys:       memberKeys,
 		HostKeys:         str("hostKeys"),
 		SSHUser:          str("sshUser"),
 		SSHCertificate:   str("sshCertificate"),
@@ -122,10 +118,23 @@ func readConfig(v js.Value) (cfg core.Config, ok bool) {
 	}, true
 }
 
-// readTrustAnchors reads the trustAnchors array of strings. Undefined or null is no anchors; any other value
-// that is not an array, or an element that is not a string, is refused (ok false). The format of the entries is
-// checked by core.CheckTrustAnchors, which the config parse calls.
-func readTrustAnchors(a js.Value) (anchors []string, ok bool) {
+// strField reads a string field; anything else is "", which the config check refuses where the field is required.
+func strField(v js.Value, name string) string {
+	f := v.Get(name)
+	if f.Type() != js.TypeString {
+		return ""
+	}
+	return f.String()
+}
+
+func readJWK(v js.Value) core.JWK {
+	return core.JWK{KTY: strField(v, "kty"), CRV: strField(v, "crv"), X: strField(v, "x"), KID: strField(v, "kid")}
+}
+
+// readArray reads an array of at most limit elements of the JavaScript type want. Undefined or null is no elements;
+// any other value that is not an array, or an element of another type, is refused (ok false). The config parse checks
+// what the elements say.
+func readArray[T any](a js.Value, limit int, want js.Type, read func(js.Value) T) (list []T, ok bool) {
 	if a.Type() == js.TypeUndefined || a.Type() == js.TypeNull {
 		return nil, true
 	}
@@ -133,18 +142,18 @@ func readTrustAnchors(a js.Value) (anchors []string, ok bool) {
 		return nil, false
 	}
 	n := a.Get("length").Int()
-	if n > core.MaxTrustAnchors {
+	if n > limit {
 		return nil, false
 	}
-	anchors = make([]string, 0, n)
+	list = make([]T, 0, n)
 	for i := range n {
 		e := a.Index(i)
-		if e.Type() != js.TypeString {
+		if e.Type() != want {
 			return nil, false
 		}
-		anchors = append(anchors, e.String())
+		list = append(list, read(e))
 	}
-	return anchors, true
+	return list, true
 }
 
 // intField reads a JS number; undefined is 0 (the default) and anything else that is not a whole number

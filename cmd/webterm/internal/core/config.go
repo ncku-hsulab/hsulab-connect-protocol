@@ -52,7 +52,10 @@ type Config struct {
 	Genesis      string
 	TrustAnchors []string
 	RPID         string
-	SSHUser      string
+	// MemberKeys are Portal's member keys (memberKeys of GET /connect-bridge/stream-keys). They verify the links by
+	// which Portal added a Passkey to the owner's chain (PROTOCOL.md 12.36). Without them such a chain is refused.
+	MemberKeys []JWK
+	SSHUser    string
 	// SSHCertificate is the OpenSSH authorized_keys line of the user certificate; SSHPublicKey the raw
 	// Ed25519 key it certifies, base64url.
 	SSHCertificate string
@@ -61,6 +64,11 @@ type Config struct {
 	NoisePublicKey string
 	Cols, Rows     int
 	Term           string
+}
+
+// JWK is one RFC 7517 Ed25519 public key as Portal lists it: kid is the sha256: key ID of the raw key in x.
+type JWK struct {
+	KTY, CRV, X, KID string
 }
 
 // params is a checked Config.
@@ -79,6 +87,7 @@ type params struct {
 	genesis       []byte
 	trustAnchors  []string
 	rpID          string
+	memberKeys    map[string]ed25519.PublicKey
 	hostKeysDoc   []byte
 	sshUser       string
 	sshCert       *ssh.Certificate
@@ -99,9 +108,10 @@ var (
 	rpIDRE = regexp.MustCompile(`^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`)
 )
 
-// MaxTrustAnchors bounds the trust anchors a config may carry; maxRPIDLength is the longest DNS name.
+// MaxTrustAnchors and MaxMemberKeys bound the lists a config may carry; maxRPIDLength is the longest DNS name.
 const (
 	MaxTrustAnchors = 256
+	MaxMemberKeys   = 256
 	maxRPIDLength   = 253
 )
 
@@ -125,6 +135,25 @@ func CheckRPID(s string) error {
 		return errors.New("rpId is not a lowercase DNS hostname")
 	}
 	return nil
+}
+
+// parseMemberKeys checks that every entry is an Ed25519 key named by its own key ID.
+func parseMemberKeys(list []JWK) (map[string]ed25519.PublicKey, error) {
+	if len(list) > MaxMemberKeys {
+		return nil, fmt.Errorf("memberKeys has more than %d entries", MaxMemberKeys)
+	}
+	keys := make(map[string]ed25519.PublicKey, len(list))
+	for _, k := range list {
+		public, err := decodeKey32(k.X, "memberKeys x")
+		if err != nil {
+			return nil, err
+		}
+		if k.KTY != "OKP" || k.CRV != "Ed25519" || k.KID != policy.KeyIDFor(public) {
+			return nil, errors.New("memberKeys entries are Ed25519 JWKs whose kid is their key ID")
+		}
+		keys[k.KID] = public
+	}
+	return keys, nil
 }
 
 // parse checks every field and decodes the keys. It does not verify signatures: the genesis is verified by
@@ -156,6 +185,9 @@ func (c Config) parse() (params, error) {
 		return params{}, err
 	}
 	p.rpID = c.RPID
+	if p.memberKeys, err = parseMemberKeys(c.MemberKeys); err != nil {
+		return params{}, err
+	}
 	if !userRE.MatchString(c.SSHUser) {
 		return params{}, errors.New("sshUser is invalid")
 	}

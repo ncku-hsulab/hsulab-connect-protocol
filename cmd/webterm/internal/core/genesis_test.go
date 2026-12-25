@@ -227,6 +227,67 @@ func TestPasskeyGenesis(t *testing.T) {
 	}
 }
 
+func memberJWK(public []byte) JWK {
+	return JWK{KTY: "OKP", CRV: "Ed25519", X: policy.EncodeBase64URL(public), KID: policy.KeyIDFor(public)}
+}
+
+// TestPortalLinkGenesis: Portal added the Passkey that signs the enrollment approval. The bundle verifies only with the
+// member key that signed the link.
+func TestPortalLinkGenesis(t *testing.T) {
+	f := newFixture(t)
+	pk := newTestPasskey(t)
+	memberPub, memberPriv := edKey(t)
+	otherPub, _ := edKey(t)
+	c := f.config("wss://connect.hsulab.net/v1/browser")
+	c.Genesis = string(f.buildGenesis(t, &pk, memberPriv, testRPID, nil))
+	for name, test := range map[string]struct {
+		keys []JWK
+		code string
+	}{
+		"its member key":     {[]JWK{memberJWK(otherPub), memberJWK(memberPub)}, ""},
+		"no member keys":     {nil, policy.CodeSignerNotInPreviousSet},
+		"another member key": {[]JWK{memberJWK(otherPub)}, policy.CodeSignerNotInPreviousSet},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := c
+			c.MemberKeys = test.keys
+			p, err := c.parse()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := verifyGenesis(p); policy.CodeOf(err) != test.code || (test.code == "") != (err == nil) {
+				t.Fatalf("got %v, want code %q", err, test.code)
+			}
+		})
+	}
+}
+
+func TestConfigParseMemberKeys(t *testing.T) {
+	f := newFixture(t)
+	public, _ := edKey(t)
+	for name, mutate := range map[string]func(*JWK){
+		"kid of another key": func(k *JWK) { k.KID = policy.KeyIDFor(f.rootPub) },
+		"another curve":      func(k *JWK) { k.CRV = "X25519" },
+		"another key type":   func(k *JWK) { k.KTY = "EC" },
+		"short key":          func(k *JWK) { k.X = "AA" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			key := memberJWK(public)
+			mutate(&key)
+			c := f.config("wss://connect.hsulab.net/v1/browser")
+			c.MemberKeys = []JWK{key}
+			if _, err := c.parse(); err == nil {
+				t.Fatal("accepted")
+			}
+		})
+	}
+	c := f.config("wss://connect.hsulab.net/v1/browser")
+	c.MemberKeys = slices.Repeat([]JWK{memberJWK(public)}, MaxMemberKeys+1)
+	if _, err := c.parse(); err == nil {
+		t.Fatal("too many keys accepted")
+	}
+}
+
 func TestCheckRPID(t *testing.T) {
 	long := strings.Repeat("a", 63) + "." + strings.Repeat("b", 63) + "." + strings.Repeat("c", 63) + "." +
 		strings.Repeat("d", 61)
