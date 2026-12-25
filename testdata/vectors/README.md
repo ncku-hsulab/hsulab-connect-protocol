@@ -53,7 +53,7 @@ Each case:
 |---|---|
 | `now` | RFC 3339 verifier time |
 | `verifier` | `{rpId, origins}` used for WebAuthn |
-| `initial` | `{machineId, machineKeyId, version, headHash, signers, revokedGrantIds, revokedDeviceKeys}`, where `revokedDeviceKeys` is `[{keyId, revokedAtChainSeq, revokedAtHeadHash}]` (the head is the hash of the link at `revokedAtChainSeq - 1`): the chain state before the first step. `signers` is a list of `{userId, chainRootKeyId}` |
+| `initial` | `{machineId, machineKeyId, version, headHash, signers, revokedGrantIds, revokedDeviceKeys}`, where `revokedDeviceKeys` is `[{userId, keyId, revokedAtChainSeq, revokedAtHeadHash}]` (a key revoked in the chain of `userId`; the head is the hash of the link at `revokedAtChainSeq - 1`): the chain state before the first step. `signers` is a list of `{userId, chainRootKeyId}` |
 | `steps` | `[{name, envelope, expect}]`, run in order |
 
 `expect` is either `{"accept": true, "version": n, "headHash": "…"}` or `{"reject": "<code>"}`. A
@@ -118,7 +118,7 @@ accepted version 1 payload (base64url), which becomes `MachineState.Previous`. T
 ### `terminal-key.json` (suite `terminal-key`)
 
 Web terminal keys (hsulab-connect PROTOCOL.md 12.8). Each case is `{name, now, verifier, userId, links, envelope,
-delegation?, expect}`. The runner replays `links` with `policy.VerifyChainProof` (which keeps an implicit passkey
+delegation?, expect}`. The runner replays `links` with `verifier.ReplayChain` (which keeps an implicit passkey
 root), then calls `verifier.VerifyTerminalKey(envelope, chain, delegation, now)`.
 
 - The envelope is a `hsulab.terminal-key/1` document `{type, userId, machineId, publicKey, keyId, noiseKey,

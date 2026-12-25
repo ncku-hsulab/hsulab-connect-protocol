@@ -30,8 +30,8 @@ type revocationVectorFile struct {
 		Revocations []policy.Envelope           `json:"revocations"`
 		Unsigned    []policy.UnsignedRevocation `json:"unsigned"`
 		Expect      struct {
-			ChainRevoked map[string]revokedAtVector `json:"chainRevoked"`
-			Rejected     []rejectedVector           `json:"rejected"`
+			ChainRevoked policy.Revocations `json:"chainRevoked"`
+			Rejected     []rejectedVector   `json:"rejected"`
 		} `json:"expect"`
 	} `json:"revocationSets"`
 }
@@ -39,11 +39,6 @@ type revocationVectorFile struct {
 type revocationVectorExpect struct {
 	Accept bool   `json:"accept"`
 	Reject string `json:"reject"`
-}
-
-type revokedAtVector struct {
-	ChainSeq uint64 `json:"revokedAtChainSeq"`
-	HeadHash string `json:"revokedAtHeadHash"`
 }
 
 type rejectedVector struct {
@@ -67,6 +62,10 @@ func revocationVerifier(t *testing.T, now string) policy.Verifier {
 	t.Helper()
 	at := parseNow(t, now)
 	return policy.Verifier{RPID: "portal.hsulab.net", Origins: []string{"https://portal.hsulab.net"}, Now: func() time.Time { return at }}
+}
+
+func sameRevocations(a, b policy.Revocations) bool {
+	return maps.EqualFunc(a, b, maps.Equal[map[string]policy.RevokedKey, map[string]policy.RevokedKey])
 }
 
 // adminSet returns the administrator set of a vector: the user IDs it lists.
@@ -109,12 +108,8 @@ func TestRevocationSetVectors(t *testing.T) {
 	for _, c := range file.RevocationSets {
 		t.Run(c.Name, func(t *testing.T) {
 			set := v.ResolveRevocations(adminSet(c.Admins), file.UserPins, c.Revocations, c.Unsigned)
-			want := map[string]policy.RevokedKey{}
-			for id, at := range c.Expect.ChainRevoked {
-				want[id] = policy.RevokedKey{ChainSeq: at.ChainSeq, HeadHash: at.HeadHash}
-			}
-			if got := set.ChainRevoked(); !maps.Equal(got, want) {
-				t.Fatalf("chainRevoked %+v, want %+v", got, want)
+			if got := set.ChainRevoked(); !sameRevocations(got, c.Expect.ChainRevoked) {
+				t.Fatalf("chainRevoked %+v, want %+v", got, c.Expect.ChainRevoked)
 			}
 			got := set.Rejected()
 			if len(got) != len(c.Expect.Rejected) {
@@ -147,7 +142,7 @@ func TestRevocationSetOrderIndependent(t *testing.T) {
 			admins := adminSet(c.Admins)
 			forward := v.ResolveRevocations(admins, file.UserPins, c.Revocations, c.Unsigned).ChainRevoked()
 			reversed := v.ResolveRevocations(admins, file.UserPins, revs, unsigned).ChainRevoked()
-			if !maps.Equal(forward, reversed) {
+			if !sameRevocations(forward, reversed) {
 				t.Fatalf("forward %+v, reversed %+v", forward, reversed)
 			}
 		})

@@ -368,11 +368,17 @@ func TestVerifyViewRevokedSigner(t *testing.T) {
 	l0, h0 := link(0, "", root)
 	l1, h1 := link(1, h0, laptop)
 	links := []policy.Envelope{l0, l1}
-	sign := func(by viewSigner, p Policy) []byte {
-		env, err := policy.DecodeEnvelope(by.sign(t, p))
+	// The documents are salted, so the signature covers the commitment to the rules.
+	sign := func(by viewSigner, p Policy, raw []byte) []byte {
+		c, err := CommitmentFor(p)
 		if err != nil {
 			t.Fatal(err)
 		}
+		env, err := policy.DecodeEnvelope(by.sign(t, c))
+		if err != nil {
+			t.Fatal(err)
+		}
+		env.Payload = policy.EncodeBase64URL(raw)
 		env.Chains = []policy.ChainProof{{Links: links}}
 		b, err := env.Canonical()
 		if err != nil {
@@ -385,13 +391,13 @@ func TestVerifyViewRevokedSigner(t *testing.T) {
 		m := &controlv1.MeshMachine{MachineId: id, Address: ip, PublicKey: node.Public}
 		prev := ""
 		for i, by := range signers {
-			p := Policy{Type: PolicyType, Machine: id, Version: uint64(i + 1), PrevHash: prev, Grants: []Grant{}, Enrollment: &Enrollment{KeyID: node.ID, Name: id, Owner: user, Kind: "PERSONAL"}}
+			p := Policy{Type: PolicyType, Machine: id, Version: uint64(i + 1), PrevHash: prev, Salt: noise, Grants: []Grant{}, Enrollment: &Enrollment{KeyID: node.ID, Name: id, Owner: user, Kind: "PERSONAL"}}
 			raw, err := jcs.Marshal(p)
 			if err != nil {
 				t.Fatal(err)
 			}
 			prev = policy.HashBase64URL(raw)
-			m.Policies = append(m.Policies, sign(by, p))
+			m.Policies = append(m.Policies, sign(by, p, raw))
 		}
 		return m
 	}
@@ -400,7 +406,7 @@ func TestVerifyViewRevokedSigner(t *testing.T) {
 		machine("gpu", "10.77.8.2", 12, root, laptop),
 		machine("nas", "10.77.8.3", 13, laptop, laptop, root),
 	}}
-	verify := func(local string, revoked map[string]policy.RevokedKey) (Snapshot, error) {
+	verify := func(local string, revoked policy.Revocations) (Snapshot, error) {
 		return VerifyView(view, local, Trust{Machine: func(string, []byte, policy.PinnedKey) (identity.Authority, error) {
 			return identity.Authority{Chains: []policy.SignerChain{{UserID: user, RootKeyID: root.key.ID}}, Revoked: revoked}, nil
 		}}, nil)
@@ -408,15 +414,19 @@ func TestVerifyViewRevokedSigner(t *testing.T) {
 	if got, err := verify("desk", nil); err != nil || len(got.Machines) != 3 {
 		t.Fatal("fixture", err)
 	}
-	revoked := map[string]policy.RevokedKey{laptop.key.ID: {ChainSeq: 2, HeadHash: h1}}
+	revoked := policy.Revocations{user: {laptop.key.ID: {ChainSeq: 2, HeadHash: h1}}}
 	got, err := verify("desk", revoked)
 	if err != nil {
 		t.Fatal("a revoked key in the history stopped every machine", err)
 	}
-	if len(got.Machines) != 2 || got.Refused["gpu"] == nil || got.Machines["nas"].Policy.Head().Version != 3 {
-		t.Fatal("only the machine whose newest rules the revoked key signed is left out")
+	if len(got.Machines) != 2 || policy.CodeOf(got.Refused["gpu"]) != policy.CodeSignerRevoked || got.Machines["nas"].Policy.Head().Version != 3 {
+		t.Fatal("only the machine whose newest rules the revoked key signed is left out", got.Refused)
 	}
-	if _, err := verify("gpu", revoked); err == nil {
-		t.Fatal("the local machine accepted rules by a revoked key")
+	if _, err := verify("gpu", revoked); policy.CodeOf(err) != policy.CodeSignerRevoked {
+		t.Fatal("the local machine accepted rules by a revoked key", err)
+	}
+	other := policy.Revocations{"5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60": revoked.Of(user)}
+	if got, err := verify("gpu", other); err != nil || len(got.Machines) != 3 {
+		t.Fatal("another member's revocation of the same key counted", err)
 	}
 }

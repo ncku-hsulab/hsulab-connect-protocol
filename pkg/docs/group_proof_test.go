@@ -119,7 +119,7 @@ func TestGroupProof(t *testing.T) {
 		{},
 		{Keys: []policy.PinnedKey{testViewSigner(t, 12).key}},
 		{Keys: []policy.PinnedKey{session}},
-		{Keys: trust.Keys, Revoked: map[string]policy.RevokedKey{admin.key.ID: {}}},
+		{Keys: trust.Keys, Revoked: policy.Revocations{"user": {admin.key.ID: {}}}},
 	} {
 		if _, err := VerifyPairProof(p, wrong, g.GroupID, "source", "target"); err == nil {
 			t.Fatal("accepted untrusted administrator")

@@ -11,12 +11,13 @@ import (
 )
 
 // Authority holds the currently authorized keys selected by the caller from local trust state.
-// Never populate Keys from the document being verified.
+// Never populate Keys from the document being verified. Give either Keys, which the caller has already checked, or
+// Chains with the Revoked keys of their owners.
 type Authority struct {
 	Verifier policy.Verifier
 	Keys     []policy.PinnedKey
 	Chains   []policy.SignerChain
-	Revoked  map[string]policy.RevokedKey
+	Revoked  policy.Revocations
 }
 
 // Open verifies before decoding. A typed round trip also rejects case folding, unknown
@@ -25,10 +26,11 @@ func Open[T any](env policy.Envelope, a Authority) (T, string, error) {
 	var zero, doc T
 	var raw []byte
 	var err error
+	// A key without a chain has no owner, so no revocation can be matched to it.
+	if len(a.Keys) != 0 && (len(a.Chains) != 0 || len(a.Revoked) != 0) {
+		return zero, "", errors.New("ambiguous signer authority")
+	}
 	if len(a.Chains) > 0 {
-		if len(a.Keys) != 0 {
-			return zero, "", errors.New("ambiguous signer authority")
-		}
 		raw, err = a.Verifier.VerifySigners(env, a.Chains, a.Revoked)
 	} else {
 		raw, err = a.Verifier.VerifyEnvelope(env, a.Keys)

@@ -23,6 +23,7 @@ type vectorExpect struct {
 }
 
 type revokedKeyVector struct {
+	UserID            string `json:"userId"`
 	KeyID             string `json:"keyId"`
 	RevokedAtChainSeq uint64 `json:"revokedAtChainSeq"`
 	RevokedAtHeadHash string `json:"revokedAtHeadHash"`
@@ -137,7 +138,7 @@ func TestPolicyChainVectors(t *testing.T) {
 				state = state.WithRevocation(id)
 			}
 			for _, rk := range c.Initial.RevokedDeviceKeys {
-				state = state.WithDeviceKeyRevocation(rk.KeyID, policy.RevokedKey{ChainSeq: rk.RevokedAtChainSeq, HeadHash: rk.RevokedAtHeadHash})
+				state = state.WithDeviceKeyRevocation(rk.UserID, rk.KeyID, policy.RevokedKey{ChainSeq: rk.RevokedAtChainSeq, HeadHash: rk.RevokedAtHeadHash})
 			}
 			v := policy.Verifier{RPID: c.Verifier.RPID, Origins: c.Verifier.Origins}
 			now := parseNow(t, c.Now)
@@ -387,7 +388,7 @@ func TestSessionKeyVectors(t *testing.T) {
 			state.OwnerUserID = c.Initial.OwnerUserID
 			state.Kind = c.Initial.Kind
 			for _, rk := range c.Initial.RevokedDeviceKeys {
-				state = state.WithDeviceKeyRevocation(rk.KeyID, policy.RevokedKey{ChainSeq: rk.RevokedAtChainSeq, HeadHash: rk.RevokedAtHeadHash})
+				state = state.WithDeviceKeyRevocation(rk.UserID, rk.KeyID, policy.RevokedKey{ChainSeq: rk.RevokedAtChainSeq, HeadHash: rk.RevokedAtHeadHash})
 			}
 			raw, err := policy.DecodeBase64URL(c.Previous)
 			if err != nil {

@@ -93,11 +93,6 @@ func verifyCommitment(c Commitment, env policy.Envelope, a identity.Authority) e
 	if err != nil {
 		return err
 	}
-	for _, sig := range env.Signatures {
-		if _, bad := a.Revoked[sig.KeyID]; bad {
-			return errCommitment
-		}
-	}
 	// Change the local copy only. The caller stores and hashes the full policy.
 	env.Payload = policy.EncodeBase64URL(raw)
 	_, _, err = openDurable[Commitment](env, a)

@@ -81,7 +81,7 @@
           {
             "type": "webauthn",
             "keyId": "sha256:ca04bc811834cd9274c62e59feb0567de5ad749c1778e8d8c7773b747018d7d3",
-            "signature": "MEUCIEcyXBwYGgMBfg4VaXz4i6ydWqYqqCxSm9RmeSWZi27YAiEAyLSeH_Zo9lC0KkiA_6amsrwc5MQQ3EoXp-YxhzGGplY",
+            "signature": "MEYCIQDf1Ctp963FxjmPvJyARjO2u2yNfUd8pVW4koHeDOf0NwIhAJ5NNuP3tG4E6Go2Ieyo3yMrKFgTF0dFeMj0xKN5x4Ts",
             "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
             "clientDataJSON": "eyJjaGFsbGVuZ2UiOiIzOWtGenJ4UUlvZDB5dWdSei1uWEY0dFZYbm5NWnU0ZERlOUNPZklQdEIwIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
           }
@@ -145,6 +145,7 @@
       ],
       "revokedDeviceKeys": [
         {
+          "userId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
           "keyId": "sha256:786b1a9c3f616f8dd729ddd95e1ea7fac6b421cdb264df2ccdde3e4c509bbc1d",
           "revokedAtChainSeq": 5,
           "revokedAtHeadHash": ""
@@ -330,7 +331,7 @@
           {
             "type": "webauthn",
             "keyId": "sha256:ca04bc811834cd9274c62e59feb0567de5ad749c1778e8d8c7773b747018d7d3",
-            "signature": "MEUCIQC06m4gFxuudGQrSqE9XemRYEj4LD1I3cBytYBIeAGS_QIgVGSpHFpM0sQfd6fvpyL410lgtgWVE9pNNNEo0rHYJRw",
+            "signature": "MEYCIQCLWSOdNs4C2AygArZIX-eJp1Fhrg_2cekNBFVpFJcabQIhAIh9tW7ARzL5hVa6cLJKaaObLAJiMMFLP4PGjGgr9FD1",
             "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
             "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJPbjBVZkNkX3pzbHpjdk9tQVZKQmZJTkg4WUYzVWdIaGxrb2RObkF1bl9NIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
           }
@@ -943,6 +944,7 @@
       ],
       "revokedDeviceKeys": [
         {
+          "userId": "5a9e2b41-0c7d-4f3e-8b65-1d2c3e4f5a60",
           "keyId": "sha256:786b1a9c3f616f8dd729ddd95e1ea7fac6b421cdb264df2ccdde3e4c509bbc1d",
           "revokedAtChainSeq": 2,
           "revokedAtHeadHash": "cTLFzss40l40WeZUMobaB_vo8PHbvWMJxuI0w4qIRTU"

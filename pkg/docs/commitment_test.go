@@ -82,7 +82,7 @@ func TestCommitmentApproval(t *testing.T) {
 	q.Chains = env.Chains
 	reject(q, a)
 	reject(proof, identity.Authority{Keys: []policy.PinnedKey{node.key}})
-	reject(proof, identity.Authority{Keys: a.Keys, Revoked: map[string]policy.RevokedKey{human.key.ID: {}}})
+	reject(proof, identity.Authority{Keys: a.Keys, Revoked: policy.Revocations{"user": {human.key.ID: {}}}})
 
 	env.Chains = nil
 	for _, salt := range []string{"", p.Salt + "=", p.Salt + "\n", policy.EncodeBase64URL(make([]byte, 31)), policy.EncodeBase64URL(make([]byte, 33))} {

@@ -126,8 +126,8 @@ type MachineState struct {
 	HeadHash string
 	Signers  []SignerChain
 	Revoked  map[string]struct{}
-	// RevokedKeys maps revoked device key IDs to their revocation position (chain length and canonical head).
-	RevokedKeys map[string]RevokedKey
+	// RevokedKeys holds the revoked keys of each member with their position (chain length and canonical head).
+	RevokedKeys Revocations
 	// Previous is the last accepted version (nil before genesis, or when the caller does not have it). The
 	// session-key rules compare against it: what a new version grants, and that a session-signed high-risk
 	// version is not dated before it (PROTOCOL.md 12.3). Without it every SSH or admin grant counts as new.
@@ -168,7 +168,7 @@ func NewMachineState(machineID, machineKeyID string, genesisSigners []SignerChai
 		MachineKeyID: machineKeyID,
 		Signers:      slices.Clone(genesisSigners),
 		Revoked:      map[string]struct{}{},
-		RevokedKeys:  map[string]RevokedKey{},
+		RevokedKeys:  Revocations{},
 	}
 }
 
@@ -184,13 +184,12 @@ func (s MachineState) WithRevocation(grantID string) MachineState {
 	return next
 }
 
-// WithDeviceKeyRevocation records a device key revoked on the feed, with its revocation position. The
-// key can no longer sign, and it can no longer sign chain links from that position on, nor on a fork of
-// the chain (PROTOCOL.md 12.1a). Earlier versions are not changed.
-func (s MachineState) WithDeviceKeyRevocation(keyID string, revoked RevokedKey) MachineState {
+// WithDeviceKeyRevocation records a key revoked in userID's chain, with its revocation position. The key can no
+// longer sign as that user, and it can no longer sign links of that chain from that position on, nor on a fork of
+// it (PROTOCOL.md 12.1a). Earlier versions are not changed.
+func (s MachineState) WithDeviceKeyRevocation(userID, keyID string, at RevokedKey) MachineState {
 	next := s
-	next.RevokedKeys = cloneRevoked(s.RevokedKeys)
-	next.RevokedKeys[keyID] = revoked
+	next.RevokedKeys = s.RevokedKeys.With(userID, keyID, at)
 	return next
 }
 
@@ -229,7 +228,7 @@ func (s MachineState) AcceptPolicy(env Envelope, v Verifier, now time.Time) (Mac
 		return MachinePolicy{}, MachineState{}, fail(CodePolicyPrevHashMismatch, "prevHash does not match the chain head")
 	}
 	var extra []PinnedKey
-	if s.MachineKey.Public != nil {
+	if s.MachineKey.Public != nil && !s.RevokedKeys.Has(s.OwnerUserID, s.MachineKey.ID) {
 		extra = []PinnedKey{s.MachineKey}
 	}
 	payload, signers, err := v.verifySigners(env, s.Signers, s.RevokedKeys, extra, now)

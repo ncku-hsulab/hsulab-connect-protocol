@@ -153,7 +153,7 @@ func sessionKeyVectors() sessionFile {
 	}
 
 	revoked := base("rejected: a revoked session key", lowRisk, expectJSON{Reject: policy.CodeSignerRevoked})
-	revoked.Initial.RevokedDeviceKeys = []revokedKeyJSON{revokedAtLen(browser.pin.ID, chainA.links, len(chainA.links))}
+	revoked.Initial.RevokedDeviceKeys = []revokedKeyJSON{revokedAtLen(chainA.userID, browser.pin.ID, chainA.links, len(chainA.links))}
 
 	// Backdated: version 1 was issued at 12:00; a high-risk version dated 11:59 inside its sign-in's window.
 	backdated := base("rejected: a session-signed high-risk version dated before the previous version",
