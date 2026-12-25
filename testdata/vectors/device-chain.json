@@ -54,7 +54,7 @@
               {
                 "type": "webauthn",
                 "keyId": "sha256:cc1a8f2d55bac8a09c0c49ebb587c296bc255ea4d1055c60190d6d983f816b51",
-                "signature": "MEQCIGc9FmbEjUMKmgxcY598MhdSNxLcyu4C36wBARm0BPQSAiAOt3O2d58wndesapJjg5ho3VKHK28OSb8BQ6eEi7P9CQ",
+                "signature": "MEUCIGHX7_cPVE-sSfYImtkTIubm1P12zizNhwP3CS9cYHJdAiEAvp0UWfAUhPybSMRb4CYBcChIL-jEih5l6bOsK6oo77k",
                 "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
                 "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJ2NGZBV2FNQV9QUjVVUHo1cUJHQ3dQQkFWQlNvVUtfbEhWM1lXVWIxU0lBIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
               }
@@ -526,7 +526,7 @@
               {
                 "type": "webauthn",
                 "keyId": "sha256:cc1a8f2d55bac8a09c0c49ebb587c296bc255ea4d1055c60190d6d983f816b51",
-                "signature": "MEQCIBx60hx5ltERyD5FhBu2id57yLzz1hdmJOAfeZzzMBn6AiBGgoWoMY059frg8TEcEOtlflAbAuEPkCik3g_BUXXQrA",
+                "signature": "MEUCIBtGUdWUSG-5oSdhuS4Byj2x1K-rQNN3PSW0aLyhSuYyAiEA-48ogobJSTH2K9GlTgZ375Kck__Y9Q7UjMcyh1o1zy8",
                 "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
                 "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJ2NGZBV2FNQV9QUjVVUHo1cUJHQ3dQQkFWQlNvVUtfbEhWM1lXVWIxU0lBIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
               }
@@ -564,7 +564,7 @@
               {
                 "type": "webauthn",
                 "keyId": "sha256:cc1a8f2d55bac8a09c0c49ebb587c296bc255ea4d1055c60190d6d983f816b51",
-                "signature": "MEUCIDeZAAsgPkyPd5cwJJxNiqFzMM4lnz_9qdqGQNlxs9zfAiEAkBgBBxfsItX--SgllIBLHwMVAiA3Cp3HONJQodeHpBE",
+                "signature": "MEUCIF5HwI_XdpuyeNPGrayvnaL25dwWFSYyTxXtQ2DlpCmpAiEA8u6yzi9elZy5JvPj1_Chv_RiKHDOJO8v8hCFHdmBlRU",
                 "authenticatorData": "TX2Gp6_b2PAmdszT5T6QvWWbwAbHSPXlrMJHsyFTdlgFAAAAAQ",
                 "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJiSzZ3bWFSZVpoZXFuRndLbUNVaGdYNUN4R3g5TGhXZFBFdFhhQUN0eFRFIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL3BvcnRhbC5oc3VsYWIubmV0IiwidHlwZSI6IndlYmF1dGhuLmdldCJ9"
               }

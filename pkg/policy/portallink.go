@@ -18,9 +18,10 @@ func addedByPortal(env Envelope) bool {
 }
 
 // verifyPortalLink checks a link that Portal signed. Portal vouches for its members' Passkeys and for nothing else:
-// a computer or a machine key still needs a key of the chain, and Portal never starts a chain.
+// a computer or a machine key still needs a key of the chain, and Portal never starts a chain. The link may follow an
+// implicit root: a chain counts only where its root is pinned or bound to the member, signed or not.
 func (v Verifier) verifyPortalLink(env Envelope, payload []byte, c DeviceChain, newKey PinnedKey) error {
-	if newKey.Type != KeyTypeWebAuthn || c.Length == 0 || c.pendingRoot != nil {
+	if newKey.Type != KeyTypeWebAuthn || c.Length == 0 {
 		return fail(CodePortalLinkInvalid, "Portal may only add a Passkey to an existing chain")
 	}
 	sig := env.Signatures[0]

@@ -66,6 +66,12 @@ func passkeyRootVectors() passkeyRootFile {
 	must(err)
 	descHash := policy.HashBase64URL(descPayload)
 
+	portal := ed25519Key("portal member key")
+	trusting := verifier()
+	trusting.MemberKeys = []string{policy.EncodeBase64URL(portal.pin.Public)}
+	portalLink := devicePayload(userA, 1, "", other.ref("second passkey"), "", "second passkey")
+	byPortal := policy.NewEnvelope(portalLink, policy.SignPortalLink(portal.ed, portalLink))
+
 	link1 := devicePayload(userA, 1, "", cli.ref("laptop"), noiseKeyB64("laptop"), "laptop")
 	link1Hash := policy.HashBase64URL(link1)
 	signedLink1 := policy.NewEnvelope(link1, passkey.assert(link1, assertionOpts{}))
@@ -89,6 +95,15 @@ func passkeyRootVectors() passkeyRootFile {
 	docB := rootDocPayloadFor(userB, credA, passkey)
 
 	return passkeyRootFile{Format: formatName, Suite: "passkey-root", Cases: []passkeyRootCase{
+		{
+			Name: "accepted: implicit passkey root, first link adds a passkey signed by Portal",
+			Now:  nowString(), Verifier: trusting, UserID: userA,
+			Links: []policy.Envelope{desc, byPortal},
+			Expect: passkeyRootExpect{
+				Accept: true, Length: 2, HeadHash: policy.HashBase64URL(portalLink),
+				Keys: []policy.SignerRef{passkey.ref("passkey root A"), other.ref("second passkey")},
+			},
+		},
 		{
 			Name: "accepted: implicit passkey root, first CLI link signed by the same passkey with UV",
 			Now:  nowString(), Verifier: verifier(), UserID: userA,

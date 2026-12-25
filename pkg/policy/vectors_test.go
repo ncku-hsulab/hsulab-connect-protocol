@@ -322,7 +322,7 @@ func TestPasskeyRootVectors(t *testing.T) {
 	loadVectors(t, "passkey-root.json", &file)
 	for _, c := range file.Cases {
 		t.Run(c.Name, func(t *testing.T) {
-			v := policy.Verifier{RPID: c.Verifier.RPID, Origins: c.Verifier.Origins}
+			v := policy.Verifier{RPID: c.Verifier.RPID, Origins: c.Verifier.Origins, MemberKey: c.Verifier.memberKey(t)}
 			chain, err := policy.VerifyChain(c.UserID, c.Links, v)
 			if c.Expect.Reject != "" {
 				if got := policy.CodeOf(err); got != c.Expect.Reject {

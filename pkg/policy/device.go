@@ -101,7 +101,7 @@ func (c DeviceChain) AcceptLink(env Envelope, v Verifier) (DeviceLink, DeviceCha
 		Machines: slices.Clone(c.Machines),
 	}
 	if c.pendingRoot != nil {
-		// The implicit root becomes a member only now, through the link it signed.
+		// The implicit root becomes a member with the first link after it.
 		next.Keys = []PinnedKey{*c.pendingRoot}
 	}
 	if link.Kind == KindMachine {
