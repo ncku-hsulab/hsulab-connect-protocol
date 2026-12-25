@@ -115,7 +115,7 @@ func (v Verifier) trustedChainKeys(env Envelope, pins []SignerChain, revoked Rev
 	}
 	var trusted []PinnedKey
 	for _, proof := range env.Chains {
-		chain, err := v.ReplayChain(proof.Links, revoked)
+		_, chain, err := v.ReplayChain(proof.Links, revoked)
 		if err != nil {
 			return nil, err
 		}
@@ -165,7 +165,7 @@ func (v Verifier) trustedChainKeys(env Envelope, pins []SignerChain, revoked Rev
 // userID is the owner the chain must belong to; it may be empty when the first link names it. A proof that ends in an
 // unlinked passkey root is refused, because such a root trusts no key.
 func VerifyChain(userID string, links []Envelope, v Verifier) (DeviceChain, error) {
-	chain, err := v.ReplayChain(links, nil)
+	_, chain, err := v.ReplayChain(links, nil)
 	if err != nil {
 		return DeviceChain{}, err
 	}
@@ -179,7 +179,8 @@ func VerifyChain(userID string, links []Envelope, v Verifier) (DeviceChain, erro
 }
 
 // ReplayChain replays a chain proof of 1 to MaxChainLinks links from the empty chain of the user it names, with that
-// user's revocations. The caller checks that the returned UserID and root are the ones it trusts.
+// user's revocations. Like AcceptLink it returns the last link accepted, the inner MACHINE link for an approval bundle and
+// an empty one for a chain root. The caller checks that the returned UserID and root are the ones it trusts.
 //
 //   - A link signed by a revoked key must sit below the key's ChainSeq (signer_revoked otherwise).
 //   - Every revoked key that signed a link in the proof must have its canonical head reached by the proof:
@@ -192,29 +193,30 @@ func VerifyChain(userID string, links []Envelope, v Verifier) (DeviceChain, erro
 // asks is live is checked where that key is used. A proof may end in an implicit passkey root (PROTOCOL.md 12.3.4).
 // Such a chain has no Keys, HasPendingRoot reports it, and the root is trusted only through a document that the same
 // Passkey signs (VerifyTerminalKey does this for terminal keys).
-func (v Verifier) ReplayChain(links []Envelope, revoked Revocations) (DeviceChain, error) {
+func (v Verifier) ReplayChain(links []Envelope, revoked Revocations) (DeviceLink, DeviceChain, error) {
 	if len(links) == 0 || len(links) > MaxChainLinks {
-		return DeviceChain{}, fail(CodeDocumentInvalid, "chain proof must have 1 to %d links", MaxChainLinks)
+		return DeviceLink{}, DeviceChain{}, fail(CodeDocumentInvalid, "chain proof must have 1 to %d links", MaxChainLinks)
 	}
 	userID, err := chainUserID(links)
 	if err != nil {
-		return DeviceChain{}, err
+		return DeviceLink{}, DeviceChain{}, err
 	}
+	var last DeviceLink
 	chain := NewDeviceChain(userID)
 	positions := revoked.Of(userID)
 	signedRevoked := map[string]bool{}
 	canonical := map[string]bool{}
-	for _, link := range links {
-		for _, sig := range link.Signatures {
+	for _, entry := range links {
+		for _, sig := range entry.Signatures {
 			if at, bad := positions[sig.KeyID]; bad {
 				if chain.Length >= at.ChainSeq {
-					return DeviceChain{}, fail(CodeSignerRevoked, "chain link %d signed by key %s revoked at chain length %d", chain.Length, sig.KeyID, at.ChainSeq)
+					return DeviceLink{}, DeviceChain{}, fail(CodeSignerRevoked, "chain link %d signed by key %s revoked at chain length %d", chain.Length, sig.KeyID, at.ChainSeq)
 				}
 				signedRevoked[sig.KeyID] = true
 			}
 		}
-		if _, chain, err = chain.AcceptLink(link, v); err != nil {
-			return DeviceChain{}, err
+		if last, chain, err = chain.AcceptLink(entry, v); err != nil {
+			return DeviceLink{}, DeviceChain{}, err
 		}
 		for id, at := range positions {
 			if at.ChainSeq == chain.Length && chain.HeadHash == at.HeadHash {
@@ -224,10 +226,10 @@ func (v Verifier) ReplayChain(links []Envelope, revoked Revocations) (DeviceChai
 	}
 	for id := range signedRevoked {
 		if !canonical[id] {
-			return DeviceChain{}, fail(CodeRevokedSignerFork, "a link signed by revoked key %s is not on the canonical chain", id)
+			return DeviceLink{}, DeviceChain{}, fail(CodeRevokedSignerFork, "a link signed by revoked key %s is not on the canonical chain", id)
 		}
 	}
-	return chain, nil
+	return last, chain, nil
 }
 
 // chainUserID returns the user that a chain proof names: the userId of its first entry that carries one.

@@ -144,7 +144,7 @@ func (v Verifier) checkRevocationPosition(doc KeyRevocation, links []Envelope) e
 	if n > uint64(len(links)) {
 		return fail(CodeRevocationPosition, "chain proof has %d links, the revocation names position %d", len(links), n)
 	}
-	prefix, err := v.ReplayChain(links[:n], nil)
+	_, prefix, err := v.ReplayChain(links[:n], nil)
 	if err != nil {
 		return fail(CodeRevocationPosition, "chain proof up to the position does not replay: %v", err)
 	}
@@ -227,7 +227,7 @@ func (v Verifier) verifyRevocation(env Envelope, admins map[string]bool, userPin
 	if err != nil {
 		return checkedRevocation{}, err
 	}
-	owner, err := v.ReplayChain(links, nil)
+	_, owner, err := v.ReplayChain(links, nil)
 	if err != nil {
 		return checkedRevocation{}, err
 	}

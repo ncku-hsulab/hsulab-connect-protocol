@@ -2,6 +2,7 @@ package policy_test
 
 import (
 	"encoding/json"
+	"reflect"
 	"testing"
 
 	"github.com/ncku-hsulab/hsulab-connect-protocol/pkg/policy"
@@ -60,9 +61,12 @@ func TestEnrollmentApprovalVectors(t *testing.T) {
 			}
 			// As a chain entry: the proof replays to the signer, then the bundle is the MACHINE link at its position.
 			links := append(append([]policy.Envelope(nil), c.Envelope.Chains[0].Links...), c.Envelope)
-			chain, err := policy.VerifyChain("", links, v)
+			last, chain, err := v.ReplayChain(links, nil)
 			if err != nil {
 				t.Fatalf("chain replay: %v", err)
+			}
+			if !reflect.DeepEqual(last, ap.MachineLink) {
+				t.Fatalf("the last link is %+v, want the bundle's MACHINE link", last)
 			}
 			if chain.Length != ap.MachineLink.ChainSeq+1 {
 				t.Fatalf("chain length %d, want %d", chain.Length, ap.MachineLink.ChainSeq+1)

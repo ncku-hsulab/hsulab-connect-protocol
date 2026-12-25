@@ -87,15 +87,15 @@ func TestReplayChainUsesItsOwnersRevocations(t *testing.T) {
 	_, laptop := testKey(t, 2)
 	links, _ := testChainOf(t, aliceID, rootPriv, root, laptop)
 	rootAt := RevokedKey{ChainSeq: 1, HeadHash: HashBase64URL([]byte("head"))}
-	if _, err := (Verifier{}).ReplayChain(links, Revocations{}.With(aliceID, root.ID, rootAt)); CodeOf(err) != CodeSignerRevoked {
+	if _, _, err := (Verifier{}).ReplayChain(links, Revocations{}.With(aliceID, root.ID, rootAt)); CodeOf(err) != CodeSignerRevoked {
 		t.Fatalf("own revocation: %v", err)
 	}
-	chain, err := Verifier{}.ReplayChain(links, Revocations{}.With(bobID, root.ID, rootAt))
-	if err != nil || chain.UserID != aliceID || chain.Length != 2 {
+	last, chain, err := Verifier{}.ReplayChain(links, Revocations{}.With(bobID, root.ID, rootAt))
+	if err != nil || chain.UserID != aliceID || chain.Length != 2 || last.NewKey.KeyID != laptop.ID {
 		t.Fatalf("another member's revocation stopped the chain: %v", err)
 	}
 	for _, bad := range [][]Envelope{nil, make([]Envelope, MaxChainLinks+1)} {
-		if _, err := (Verifier{}).ReplayChain(bad, nil); CodeOf(err) != CodeDocumentInvalid {
+		if _, _, err := (Verifier{}).ReplayChain(bad, nil); CodeOf(err) != CodeDocumentInvalid {
 			t.Fatalf("%d links: %v", len(bad), err)
 		}
 	}

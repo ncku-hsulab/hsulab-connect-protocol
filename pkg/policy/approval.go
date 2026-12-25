@@ -228,7 +228,7 @@ func (v Verifier) AcceptApproval(env Envelope, pins []SignerChain, revoked Revoc
 	signerID := env.Signatures[0].KeyID
 	var chain *DeviceChain
 	for _, proof := range env.Chains {
-		state, err := v.ReplayChain(proof.Links, revoked)
+		_, state, err := v.ReplayChain(proof.Links, revoked)
 		if err != nil {
 			return VerifiedApproval{}, err
 		}
