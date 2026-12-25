@@ -347,6 +347,47 @@ func TestVerifyViewMachineVersion(t *testing.T) {
 	}
 }
 
+// Older versions are checked as a hash chain only (PROTOCOL.md 12.35 rule 1). The newest version is correct in every case.
+func TestVerifyViewPastVersions(t *testing.T) {
+	owner, node := testViewSigner(t, 1), testViewSigner(t, 3).key
+	trust := Trust{Machine: func(string, []byte, policy.PinnedKey) (identity.Authority, error) {
+		return identity.Authority{Keys: []policy.PinnedKey{owner.key}}, nil
+	}}
+	for name, tc := range map[string]struct {
+		change func(*Policy)
+		ok     bool
+	}{
+		"correct":       {func(*Policy) {}, true},
+		"other type":    {func(p *Policy) { p.Type = "hsulab.machine-policy/1" }, false},
+		"other machine": {func(p *Policy) { p.Machine = "gpu" }, false},
+		"version gap":   {func(p *Policy) { p.Version = 5 }, false},
+		"other hash":    {func(p *Policy) { p.PrevHash = policy.HashBase64URL([]byte("other")) }, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			m := &controlv1.MeshMachine{MachineId: "desk", Address: "10.77.9.3", PublicKey: node.Public}
+			var head Head
+			for i := range 3 {
+				p := Policy{Type: PolicyType, Machine: "desk", Version: head.Version + 1, PrevHash: head.Hash, Grants: []Grant{}, Enrollment: &Enrollment{
+					KeyID: node.ID, Name: "desk", Owner: "alice", Kind: "PERSONAL",
+				}}
+				if i == 1 {
+					tc.change(&p)
+				}
+				raw, err := jcs.Marshal(p)
+				if err != nil {
+					t.Fatal(err)
+				}
+				head = Head{p.Version, policy.HashBase64URL(raw)}
+				m.Policies = append(m.Policies, owner.sign(t, p))
+			}
+			_, err := VerifyView(&controlv1.MeshView{Machines: []*controlv1.MeshMachine{m}}, "desk", trust, nil)
+			if (err == nil) != tc.ok {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
 // A revoked key that signed earlier versions does not matter once another key has signed the newest one; a revoked
 // newest signer stops that machine only.
 func TestVerifyViewRevokedSigner(t *testing.T) {
